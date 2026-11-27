@@ -104,7 +104,7 @@ var _noise_timer: float = 0.0
 var held_pivot: Node3D = null
 var held_mesh: MeshInstance3D = null
 var _bob_time: float = 0.0
-var _hands_empty: bool = false   # true = guardou o item (só a mão, sem nada)
+var _hands_empty: bool = true    # true = item guardado (só a mão). Aperte o número do slot pra sacar.
 var _step_player: AudioStreamPlayer = null
 var _step_timer: float = 0.0
 

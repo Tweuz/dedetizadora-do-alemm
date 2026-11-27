@@ -40,7 +40,15 @@ enum State {
 @export_group("Caçada")
 @export var hunt_wait_min: float = 0.5           # Pausa curta nos pontos
 @export var hunt_wait_max: float = 1.5
-@export var hunt_player_bias: float = 0.6        # Chance de ir pra perto de um jogador em vez de ponto aleatório
+@export var hunt_player_bias: float = 0.4        # Chance de ir pra perto de um jogador vivo
+@export var hunt_roam_chance: float = 0.4        # Chance de ir pra um ponto qualquer do mapa (onde o jogador pode andar)
+@export var hunt_near_player_radius: float = 22.0 # "Perto" do jogador = até esse raio (ele procura, não sabe o ponto exato)
+@export var min_roam_distance: float = 18.0      # Destino precisa ser pelo menos tão longe quanto isso
+@export var leg_speed_min: float = 0.85          # Cada trecho tem velocidade um pouco diferente
+@export var leg_speed_max: float = 1.25
+@export var listen_pause_chance: float = 0.05    # Chance por segundo de parar pra escutar enquanto anda
+@export var listen_pause_min: float = 1.5
+@export var listen_pause_max: float = 3.0
 
 # Spawn do Fantasma
 @export_group("Spawn da Presença")
@@ -114,6 +122,18 @@ var _vigil_elapsed: float = 0.0
 var _rage_timer: float = 0.0
 var _recent_markers: Array = []
 
+# Visual procedural (provisório, até ter modelo de verdade)
+var _visual: Node3D = null
+var _head: Node3D = null
+var _arm_l: Node3D = null
+var _arm_r: Node3D = null
+var _prev_pos: Vector3 = Vector3.ZERO
+var _anim_speed: float = 0.0
+var _anim_t: float = 0.0
+var _leg_speed_factor: float = 1.0
+var _wait_picks_next: bool = true
+var _listen_check_timer: float = 0.0
+
 var _current_target_player: CharacterBody3D = null
 var _last_seen_player_pos: Vector3 = Vector3.ZERO
 var _lose_sight_timer: float = 0.0
@@ -164,6 +184,151 @@ func _ready() -> void:
 
 	# Conecta com os eventos de item (para saber quando alguém o provoca)
 	_connect_to_item_events()
+
+	_build_visual()
+
+# ------------------------------------------------------------------------------
+# VISUAL PROCEDURAL: figura alta e magra de manto, cabeça pálida alongada e braços
+# compridos. Só aparência (a colisão continua a mesma). Anima flutuando/balançando.
+# ------------------------------------------------------------------------------
+func _build_visual() -> void:
+	if mesh_instance:
+		mesh_instance.visible = false # esconde a cápsula antiga
+
+	_visual = Node3D.new()
+	_visual.name = "VisualFantasma"
+	add_child(_visual)
+
+	var manto := StandardMaterial3D.new()
+	manto.albedo_color = Color(0.05, 0.05, 0.065)
+	manto.roughness = 0.95
+	manto.rim_enabled = true
+	manto.rim = 0.7
+	manto.rim_tint = 0.4
+
+	var pele := StandardMaterial3D.new()
+	pele.albedo_color = Color(0.5, 0.52, 0.5)
+	pele.roughness = 0.85
+	pele.emission_enabled = true
+	pele.emission = Color(0.2, 0.22, 0.2)
+	pele.emission_energy_multiplier = 0.1
+
+	# Manto (cone comprido que quase toca o chão)
+	var manto_mesh := CylinderMesh.new()
+	manto_mesh.top_radius = 0.13
+	manto_mesh.bottom_radius = 0.52
+	manto_mesh.height = 1.75
+	manto_mesh.radial_segments = 14
+	var manto_node := MeshInstance3D.new()
+	manto_node.mesh = manto_mesh
+	manto_node.material_override = manto
+	manto_node.position = Vector3(0, 0.95, 0)
+	_visual.add_child(manto_node)
+
+	# Ombros
+	var ombro_mesh := SphereMesh.new()
+	ombro_mesh.radius = 0.22
+	ombro_mesh.height = 0.3
+	var ombros := MeshInstance3D.new()
+	ombros.mesh = ombro_mesh
+	ombros.material_override = manto
+	ombros.position = Vector3(0, 1.75, 0)
+	ombros.scale = Vector3(1.25, 0.75, 0.85)
+	_visual.add_child(ombros)
+
+	# Cabeça alongada, levemente inclinada
+	_head = Node3D.new()
+	_head.position = Vector3(0, 1.95, 0)
+	_visual.add_child(_head)
+	var cabeca_mesh := SphereMesh.new()
+	cabeca_mesh.radius = 0.2
+	cabeca_mesh.height = 0.4
+	var cabeca := MeshInstance3D.new()
+	cabeca.mesh = cabeca_mesh
+	cabeca.material_override = pele
+	cabeca.scale = Vector3(0.78, 1.15, 0.8)
+	cabeca.position = Vector3(0, 0, -0.05) # rosto fundo dentro do capuz
+	_head.add_child(cabeca)
+
+	# Capuz escuro em volta do rosto
+	var capuz_mesh := SphereMesh.new()
+	capuz_mesh.radius = 0.24
+	capuz_mesh.height = 0.48
+	var capuz := MeshInstance3D.new()
+	capuz.mesh = capuz_mesh
+	capuz.material_override = manto
+	capuz.scale = Vector3(0.95, 1.4, 1.05)
+	capuz.position = Vector3(0, 0.03, 0.06)
+	_head.add_child(capuz)
+
+	# Braços compridos (pivô no ombro, balançam ao andar)
+	_arm_l = _make_arm(manto, pele, -0.34)
+	_arm_r = _make_arm(manto, pele, 0.34)
+
+	# Olhos vermelhos agora ficam na "cara" da cabeça (e inclinam junto)
+	if eyes_node:
+		for c in eyes_node.get_children():
+			if c is Node3D:
+				c.position.z = -0.15
+		eyes_node.reparent(_head, false)
+		eyes_node.position = Vector3.ZERO
+
+	_prev_pos = global_position
+
+func _make_arm(manto: Material, pele: Material, x: float) -> Node3D:
+	var pivo := Node3D.new()
+	pivo.position = Vector3(x, 1.7, 0)
+	_visual.add_child(pivo)
+
+	var braco_mesh := CylinderMesh.new()
+	braco_mesh.top_radius = 0.045
+	braco_mesh.bottom_radius = 0.03
+	braco_mesh.height = 1.25
+	var braco := MeshInstance3D.new()
+	braco.mesh = braco_mesh
+	braco.material_override = manto
+	braco.position = Vector3(0, -0.62, 0)
+	pivo.add_child(braco)
+
+	var mao_mesh := SphereMesh.new()
+	mao_mesh.radius = 0.06
+	mao_mesh.height = 0.12
+	var mao := MeshInstance3D.new()
+	mao.mesh = mao_mesh
+	mao.material_override = pele
+	mao.position = Vector3(0, -1.28, 0)
+	mao.scale = Vector3(0.8, 1.6, 0.8)
+	pivo.add_child(mao)
+
+	pivo.rotation.z = -0.12 * signf(x)
+	return pivo
+
+# Roda em todos os jogadores (a posição do fantasma chega replicada pela rede)
+func _process(delta: float) -> void:
+	if not _visual or delta <= 0.0:
+		return
+	var vel: float = (global_position - _prev_pos).length() / delta
+	_prev_pos = global_position
+	_anim_speed = lerpf(_anim_speed, minf(vel, 6.0), 5.0 * delta)
+
+	_anim_t += delta * (1.0 + _anim_speed * 0.9)
+	var anda: float = clampf(_anim_speed / 3.0, 0.0, 1.0)
+
+	# Flutua de leve, inclina pra frente ao andar, balança de lado
+	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda, 5.0 * delta)
+	_visual.rotation.z = sin(_anim_t * 1.3) * 0.035 * (1.0 + anda)
+
+	# Cabeça inclinada, "escutando"
+	if _head:
+		_head.rotation.z = lerpf(_head.rotation.z, 0.18 + sin(_anim_t * 0.7) * 0.08, 3.0 * delta)
+		_head.rotation.x = lerpf(_head.rotation.x, 0.08 * anda, 3.0 * delta)
+
+	# Braços balançando em sentidos opostos
+	if _arm_l and _arm_r:
+		var balanco: float = sin(_anim_t * 2.2) * (0.12 + 0.35 * anda)
+		_arm_l.rotation.x = balanco
+		_arm_r.rotation.x = -balanco
 
 func _apply_appearance_visibility() -> void:
 	# Na Fase 0, o fantasma é invisível e sem colisão física
@@ -438,7 +603,8 @@ func _state_patrol_process(delta: float) -> void:
 		_wait_timer -= delta
 		if _wait_timer <= 0.0:
 			_is_waiting_at_point = false
-			_pick_next_patrol_point()
+			if _wait_picks_next:
+				_pick_next_patrol_point()
 		return
 
 	# Chegou ao ponto de patrulha atual?
@@ -446,20 +612,100 @@ func _state_patrol_process(delta: float) -> void:
 	if nav_agent.is_navigation_finished() or dist <= 0.8:
 		velocity = Vector3.ZERO
 		_is_waiting_at_point = true
+		_wait_picks_next = true
 		_wait_timer = randf_range(hunt_wait_min, hunt_wait_max)
 		_scan_time = 0.0
 		_scan_base_yaw = rotation.y
 		return
 
-	_move_along_path(patrol_speed * _rage_mult(), delta)
+	# De vez em quando para no meio do caminho pra escutar (fica imprevisível)
+	_listen_check_timer -= delta
+	if _listen_check_timer <= 0.0:
+		_listen_check_timer = 1.0
+		if current_phase == Phase.ACTIVE and _rage_timer <= 0.0 and randf() < listen_pause_chance:
+			_is_waiting_at_point = true
+			_wait_picks_next = false
+			_wait_timer = randf_range(listen_pause_min, listen_pause_max)
+			_scan_time = 0.0
+			_scan_base_yaw = rotation.y
+			velocity = Vector3.ZERO
+			return
+
+	_move_along_path(patrol_speed * _leg_speed_factor * _rage_mult(), delta)
 
 func _pick_next_patrol_point() -> void:
+	_leg_speed_factor = randf_range(leg_speed_min, leg_speed_max)
+
+	# Caçada: o destino vem de várias fontes, pra ele andar pelo mapa todo
+	if current_phase == Phase.ACTIVE:
+		var sorteio: float = randf()
+		var alvo: Vector3 = Vector3.ZERO
+		var achou: bool = false
+		if sorteio < hunt_player_bias:
+			achou = _try_point_near_player()
+			if achou:
+				alvo = _hunt_target
+		elif sorteio < hunt_player_bias + hunt_roam_chance:
+			achou = _try_random_nav_point()
+			if achou:
+				alvo = _hunt_target
+		if achou:
+			_current_patrol_marker = null
+			nav_agent.target_position = alvo
+			_is_waiting_at_point = false
+			return
+
+	_pick_marker_point()
+
+# Destino calculado (guardado aqui pelas funções abaixo)
+var _hunt_target: Vector3 = Vector3.ZERO
+
+func _nav_map() -> RID:
+	return nav_agent.get_navigation_map()
+
+# Ponto qualquer do mapa de navegação (qualquer lugar onde os jogadores também andam)
+func _try_random_nav_point() -> bool:
+	var map: RID = _nav_map()
+	if not map.is_valid():
+		return false
+	for i in range(8):
+		var p: Vector3 = NavigationServer3D.map_get_random_point(map, 1, true)
+		if p == Vector3.ZERO:
+			continue
+		if p.distance_to(global_position) < min_roam_distance:
+			continue
+		if _is_target_reachable(p):
+			_hunt_target = p
+			return true
+	return false
+
+# Vai pra perto de um jogador vivo (não no ponto exato: ele procura pela região)
+func _try_point_near_player() -> bool:
+	var vitima = _random_alive_player()
+	if not vitima:
+		return false
+	var map: RID = _nav_map()
+	if not map.is_valid():
+		return false
+	for i in range(6):
+		var ang: float = randf() * TAU
+		var raio: float = randf_range(5.0, hunt_near_player_radius)
+		var desejado: Vector3 = vitima.global_position + Vector3(cos(ang) * raio, 0.0, sin(ang) * raio)
+		var p: Vector3 = NavigationServer3D.map_get_closest_point(map, desejado)
+		if p.distance_to(global_position) < 6.0:
+			continue
+		if _is_target_reachable(p):
+			_hunt_target = p
+			return true
+	return false
+
+# Pontos marcados no mapa (salas, cripta, capela, etc.)
+func _pick_marker_point() -> void:
 	_ensure_patrol_points()
 	if _patrol_points.is_empty():
 		return
 
 	var candidates: Array = _patrol_points.duplicate()
-	# Evita voltar pros últimos pontos visitados (ele não fica rodando no mesmo canto)
 	for r in _recent_markers:
 		if candidates.size() > 1:
 			candidates.erase(r)
@@ -467,22 +713,11 @@ func _pick_next_patrol_point() -> void:
 		candidates.erase(_current_patrol_marker)
 	candidates.shuffle()
 
-	# Caçada: muitas vezes vai pra perto de um jogador vivo
-	if current_phase == Phase.ACTIVE and randf() < hunt_player_bias:
-		var vitima = _random_alive_player()
-		if vitima:
-			var vpos: Vector3 = vitima.global_position
-			candidates.sort_custom(func(a, b) -> bool:
-				return (a as Node3D).global_position.distance_to(vpos) < (b as Node3D).global_position.distance_to(vpos)
-			)
-
-	# Procura o primeiro candidato que seja comprovadamente alcançável
 	for c in candidates:
 		if c is Marker3D and _is_target_reachable(c.global_position):
 			_set_patrol_marker(c)
 			return
 
-	# Fallback caso a checagem rigorosa não encontre
 	var fallback = candidates.pick_random() as Marker3D
 	if fallback:
 		_set_patrol_marker(fallback)

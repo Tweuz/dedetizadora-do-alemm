@@ -55,6 +55,12 @@ func _ready() -> void:
 	# Configura o MultiplayerSpawner via código para garantir redundância
 	_setup_spawner()
 
+	# Polimento visual provisório (luz, névoa, texturas geradas por código)
+	var polimento := Node.new()
+	polimento.set_script(preload("res://scripts/visual_polish.gd"))
+	polimento.name = "VisualPolish"
+	add_child(polimento)
+
 func _connect_to_gate() -> void:
 	var gate = get_node_or_null("Cemiterio/Portao")
 	if not gate:
