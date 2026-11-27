@@ -42,6 +42,12 @@ var selected_slot_index: int = 0
 @export var run_noise_interval: float = 0.4    # De quanto em quanto tempo avisa enquanto corre
 @export var item_noise_radius: float = 12.0    # Alcance do barulho de pegar/soltar item
 
+# Passos
+@export_group("Passos")
+@export var walk_step_interval: float = 0.55
+@export var sprint_step_interval: float = 0.34
+@export var step_volume_db: float = -6.0
+
 # Item na mão
 @export_group("Item na Mão")
 @export var held_offset: Vector3 = Vector3(0.35, -0.3, -0.6)
@@ -98,6 +104,9 @@ var _noise_timer: float = 0.0
 var held_pivot: Node3D = null
 var held_mesh: MeshInstance3D = null
 var _bob_time: float = 0.0
+var _hands_empty: bool = false   # true = guardou o item (só a mão, sem nada)
+var _step_player: AudioStreamPlayer = null
+var _step_timer: float = 0.0
 
 func _enter_tree() -> void:
 	var peer_id: int = name.to_int()
@@ -122,6 +131,7 @@ func _ready() -> void:
 			detector.set_active(false)
 		
 		_setup_held_item()
+		_setup_footsteps()
 
 		if hud:
 			hud.visible = true
@@ -193,19 +203,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		# Seleção de Slots (1 a 4)
 		if event.is_action_pressed("slot_1"):
-			_select_slot(0)
+			_select_slot(0, true)
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("slot_2"):
-			_select_slot(1)
+			_select_slot(1, true)
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("slot_3"):
-			_select_slot(2)
+			_select_slot(2, true)
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("slot_4"):
-			_select_slot(3)
+			_select_slot(3, true)
 			get_viewport().set_input_as_handled()
 			return
 
@@ -291,6 +301,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	_process_run_noise(delta)
+	_process_footsteps(delta)
 	_update_held_bob(delta)
 
 func _physics_process_spectator(delta: float) -> void:
@@ -396,8 +407,14 @@ func rpc_sync_inventory(new_inventory: Array) -> void:
 		inventory.append(item)
 	_update_inventory_ui()   
 	
-func _select_slot(index: int) -> void:
-	selected_slot_index = clamp(index, 0, inventory_slots - 1)
+func _select_slot(index: int, from_key: bool = false) -> void:
+	var new_index: int = clamp(index, 0, inventory_slots - 1)
+	if from_key and new_index == selected_slot_index:
+		# Apertou o mesmo número de novo: guarda/saca o item (fica só a mão)
+		_hands_empty = not _hands_empty
+	else:
+		_hands_empty = false
+	selected_slot_index = new_index
 	_update_inventory_ui()
 
 func _update_inventory_ui() -> void:
@@ -498,6 +515,28 @@ func _server_make_noise(pos: Vector3, radius: float) -> void:
 		if is_instance_valid(g) and g.has_method("hear_noise"):
 			g.hear_noise(pos, radius)
 
+# Passos: som local de quem anda (mais rápido e mais alto ao correr)
+func _setup_footsteps() -> void:
+	_step_player = AudioStreamPlayer.new()
+	_step_player.name = "StepPlayer"
+	_step_player.stream = SoundBank.get_sound("passos")
+	add_child(_step_player)
+
+func _process_footsteps(delta: float) -> void:
+	if not _step_player:
+		return
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and horizontal_speed > 1.0:
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			var correndo: bool = Input.is_action_pressed("sprint") and horizontal_speed > 4.5
+			_step_timer = sprint_step_interval if correndo else walk_step_interval
+			_step_player.pitch_scale = randf_range(0.85, 1.15)
+			_step_player.volume_db = step_volume_db + (4.0 if correndo else 0.0)
+			_step_player.play()
+	else:
+		_step_timer = 0.0 # o primeiro passo sai logo ao começar a andar
+
 # Item na mão: bloco colorido na frente da câmera (provisório, até ter modelos)
 func _setup_held_item() -> void:
 	held_pivot = Node3D.new()
@@ -513,7 +552,7 @@ func _setup_held_item() -> void:
 func _update_held_item() -> void:
 	if not held_pivot or not held_mesh:
 		return
-	if selected_slot_index >= inventory.size():
+	if _hands_empty or selected_slot_index >= inventory.size():
 		held_pivot.visible = false
 		return
 
@@ -581,15 +620,17 @@ func _update_debug_overlay() -> void:
 		if p_num != null:
 			phase_str = str(p_num)
 			if p_num == 0:
-				phase_rem_str = "%.1fs" % ghost.get("_phase_0_timer")
+				phase_rem_str = "antes do portão"
 			elif p_num == 1:
-				phase_rem_str = "%.1fs" % ghost.get("_phase_1_timer")
+				phase_rem_str = "vigia, esperando provocação"
 			else:
-				phase_rem_str = "Ativa (Fim)"
+				phase_rem_str = "caçada"
 
 		var s_num = ghost.get("current_state")
 		if p_num == 0 or not ghost.visible:
 			ghost_state_str = "Invisível"
+		elif p_num == 1:
+			ghost_state_str = "Vigiando (parado)"
 		else:
 			if ghost.get("_chase_cooldown_timer") != null and ghost.get("_chase_cooldown_timer") > 0.0:
 				ghost_state_str = "Pausa (%.1fs)" % ghost.get("_chase_cooldown_timer")
@@ -632,7 +673,7 @@ func _update_debug_overlay() -> void:
 	debug_label.text = (
 		"=== DEPURAÇÃO [F3] ===\n" +
 		"Tempo Portão: %s\n" % gate_time_str +
-		"Fantasma Fase: %s (Restam %s)\n" % [phase_str, phase_rem_str] +
+		"Fantasma Fase: %s (%s)\n" % [phase_str, phase_rem_str] +
 		"Fantasma Estado: %s\n" % ghost_state_str +
 		"Distância Fantasma: %s\n" % ghost_dist_str +
 		ghost_extra +

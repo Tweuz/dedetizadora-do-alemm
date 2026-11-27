@@ -7,9 +7,9 @@ extends CharacterBody3D
 signal player_caught(jogador: CharacterBody3D)
 
 enum Phase {
-	CALM = 0,     # Fase 0: Invisível, sem colisão, postes distantes piscam raramente
-	PRESENCE = 1, # Fase 1: Aparece e apenas patrulha, apaga postes
-	ACTIVE = 2    # Fase 2: Patrulha, persegue e busca jogadores
+	CALM = 0,     # Antes do portão bater: invisível, sem colisão
+	PRESENCE = 1, # Vigia: parado e visível perto da luz que pisca (da capela). Não ataca.
+	ACTIVE = 2    # Caçada: começa quando alguém o provoca (item de puzzle). Patrulha, persegue, busca
 }
 
 enum State {
@@ -21,12 +21,26 @@ enum State {
 
 # --- PROPRIEDADES EXPORTADAS (CONFIGURAÇÃO E BALANCEAMENTO) ---
 
-# Fases e Tempos Globais
-@export_group("Fases de Atividade")
-@export var phase_0_duration: float = 200.0   # Duração da fase calma (segundos)
-@export var phase_1_duration: float = 120.0   # Duração da fase de presença antes de virar ativa
-@export var phase_0_flicker_min: float = 40.0 # Intervalo mín para poste distante piscar na fase 0
-@export var phase_0_flicker_max: float = 70.0 # Intervalo máx para poste distante piscar na fase 0
+# Vigia (fantasma parado perto da luz piscando)
+@export_group("Vigia")
+@export var vigil_offset: Vector3 = Vector3(1.8, 0.2, 0.0) # Onde fica em relação ao poste (se não houver marcador ghost_vigil)
+@export var vigil_flicker_interval: float = 3.5  # De quanto em quanto tempo a luz dele pisca
+@export var vigil_look_distance: float = 14.0    # Ele vira a cabeça devagar pra quem chega perto
+@export var vigil_look_speed: float = 1.5
+
+# Provocação (o que o faz virar caçador)
+@export_group("Provocação")
+@export var provoke_item_ids: Array[String] = ["livro", "chave_subsolo", "chave_cripta"]
+@export var provoke_on_pentagram_pieces: bool = true # Qualquer item_pentagrama* também provoca
+@export var auto_provoke_after: float = 0.0      # Segundos após o portão (0 = desligado, só por ação)
+@export var rage_duration: float = 25.0          # Tempo furioso logo após ser provocado
+@export var rage_speed_multiplier: float = 1.6   # Velocidade extra enquanto furioso
+
+# Caçada (movimentação)
+@export_group("Caçada")
+@export var hunt_wait_min: float = 0.5           # Pausa curta nos pontos
+@export var hunt_wait_max: float = 1.5
+@export var hunt_player_bias: float = 0.6        # Chance de ir pra perto de um jogador em vez de ponto aleatório
 
 # Spawn do Fantasma
 @export_group("Spawn da Presença")
@@ -93,7 +107,12 @@ enum State {
 
 # --- ESTADO INTERNO DA IA (SERVIDOR) ---
 var _gate_clock_started: bool = false
-var _phase_0_flicker_timer: float = 0.0
+var _item_signal_connected: bool = false
+var _vigil_lamp: Node3D = null
+var _vigil_flicker_timer: float = 0.0
+var _vigil_elapsed: float = 0.0
+var _rage_timer: float = 0.0
+var _recent_markers: Array = []
 
 var _current_target_player: CharacterBody3D = null
 var _last_seen_player_pos: Vector3 = Vector3.ZERO
@@ -143,11 +162,8 @@ func _ready() -> void:
 	# Conecta com o portão do cemitério para iniciar o relógio quando a pancada ocorrer
 	_connect_to_gate()
 
-	# Conecta com a área da capela caso já exista na árvore
-	_connect_to_chapel_area()
-
-	# Prepara temporizador aleatório da Fase 0
-	_phase_0_flicker_timer = randf_range(phase_0_flicker_min, phase_0_flicker_max)
+	# Conecta com os eventos de item (para saber quando alguém o provoca)
+	_connect_to_item_events()
 
 func _apply_appearance_visibility() -> void:
 	# Na Fase 0, o fantasma é invisível e sem colisão física
@@ -179,49 +195,145 @@ func _connect_to_gate() -> void:
 	else:
 		print("[FANTASMA] Portão não encontrado de imediato; aguardando detecção posterior...")
 
-func _connect_to_chapel_area() -> void:
-	var chapel_area = get_tree().get_first_node_in_group("chapel_entrance")
-	if not chapel_area:
-		chapel_area = get_tree().current_scene.find_child("ChapelEntranceArea", true, false)
-	
-	if chapel_area and chapel_area is Area3D:
-		if not chapel_area.body_entered.is_connected(_on_chapel_area_body_entered):
-			chapel_area.body_entered.connect(_on_chapel_area_body_entered)
-			print("[FANTASMA] Conectado à Area3D da Capela.")
+func _connect_to_item_events() -> bool:
+	if _item_signal_connected:
+		return true
+	var nm = get_tree().current_scene
+	if nm and nm.has_signal("item_picked_up"):
+		if not nm.item_picked_up.is_connected(_on_item_picked_up):
+			nm.item_picked_up.connect(_on_item_picked_up)
+		_item_signal_connected = true
+		print("[FANTASMA] Conectado aos eventos de item.")
+		return true
+	return false
+
+func _on_item_picked_up(jogador: Node, item_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var provoca: bool = provoke_item_ids.has(item_id)
+	if provoke_on_pentagram_pieces and item_id.begins_with("item_pentagrama"):
+		provoca = true
+	if provoca:
+		provoke(jogador, "pegou " + item_id)
 
 func _on_gate_slammed() -> void:
 	if not multiplayer.is_server():
 		return
-	_gate_clock_started = true
-	_phase_0_timer = phase_0_duration
-	print("[FANTASMA] Portão fechou! Relógio da Fase 0 (Calma) iniciado: %.1f s." % phase_0_duration)
-
-func _on_chapel_area_body_entered(body: Node) -> void:
-	if not multiplayer.is_server():
+	if _gate_clock_started:
 		return
-	# Se um jogador entrar na capela durante a Fase 0, avança imediatamente para a Fase 1!
-	if current_phase == Phase.CALM and body.is_in_group("players"):
-		print("[FANTASMA] Jogador %s adentrou a Capela! Despertando Presença imediatamente!" % body.name)
-		_start_phase_1()
+	_gate_clock_started = true
+	print("[FANTASMA] Portão fechou! O fantasma aparece e fica de vigia.")
+	_start_vigil()
+
 
 # ==============================================================================
 # TRANSIÇÕES DE FASE
 # ==============================================================================
 
-func _start_phase_1() -> void:
+func _start_vigil() -> void:
 	current_phase = Phase.PRESENCE
 	current_state = State.PATROL
-	_phase_1_timer = phase_1_duration
+	_vigil_elapsed = 0.0
 	_apply_appearance_visibility()
 
-	# Spawna num ponto de patrulha a >= 25 m de qualquer jogador e longe do portão
-	_spawn_at_safe_patrol_point()
-	_pick_next_patrol_point()
-	print("[FANTASMA] FASE 1 INICIADA (Presença). O fantasma surge na posição %v!" % global_position)
+	global_position = _vigil_position()
+	rotation.y = PI # Olhando pro sul (lado do portão)
+	velocity = Vector3.ZERO
+	_vigil_flicker_timer = 1.0
+	print("[FANTASMA] VIGIA: parado em %v, perto da luz que pisca." % global_position)
 
-func _start_phase_2() -> void:
+func _vigil_position() -> Vector3:
+	# 1) Marcador manual: coloque um Marker3D no grupo "ghost_vigil" onde quiser
+	var marker = get_tree().get_first_node_in_group("ghost_vigil")
+	if marker is Node3D:
+		_vigil_lamp = _nearest_street_light(marker.global_position)
+		return marker.global_position + Vector3(0, 0.2, 0)
+
+	# 2) Padrão: ao lado do poste mais próximo da entrada da capela
+	var ref: Vector3 = Vector3(0, 0.0, -20.0)
+	var chapel = get_tree().get_first_node_in_group("chapel_entrance")
+	if chapel is Node3D:
+		ref = chapel.global_position
+	_vigil_lamp = _nearest_street_light(ref)
+	if _vigil_lamp:
+		return _vigil_lamp.global_position + vigil_offset
+	return Vector3(ref.x, 0.2, ref.z)
+
+func _nearest_street_light(pos: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d: float = INF
+	for n in get_tree().get_nodes_in_group("street_lights"):
+		if n is Node3D:
+			var d = pos.distance_to(n.global_position)
+			if d < best_d:
+				best_d = d
+				best = n
+	return best
+
+# Parado e visível: a luz perto dele pisca, ele só vira a cabeça pra quem chega perto
+func _process_vigil(delta: float) -> void:
+	velocity = Vector3.ZERO
+
+	_vigil_flicker_timer -= delta
+	if _vigil_flicker_timer <= 0.0:
+		_vigil_flicker_timer = vigil_flicker_interval + randf_range(-1.0, 1.5)
+		if _vigil_lamp and is_instance_valid(_vigil_lamp):
+			_flicker_post_briefly.rpc(_vigil_lamp.get_path())
+
+	var closest: Node3D = null
+	var min_d: float = vigil_look_distance
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p) and p is Node3D and p.get("is_dead") != true:
+			var d = global_position.distance_to(p.global_position)
+			if d < min_d:
+				min_d = d
+				closest = p
+	if closest:
+		var dir = closest.global_position - global_position
+		dir.y = 0.0
+		if dir.length_squared() > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), vigil_look_speed * delta)
+
+	if auto_provoke_after > 0.0:
+		_vigil_elapsed += delta
+		if _vigil_elapsed >= auto_provoke_after:
+			provoke(null, "tempo")
+
+# Chamado quando alguém faz algo que o irrita (pegar item de puzzle, abrir a 1ª porta, etc.)
+# Pode ser chamado de qualquer script: ghost.provoke(jogador, "abriu a porta")
+func provoke(player: Node, reason: String = "") -> void:
+	if not multiplayer.is_server():
+		return
+	if current_phase != Phase.PRESENCE:
+		return # Só provoca quem ainda está de vigia
+
 	current_phase = Phase.ACTIVE
-	print("[FANTASMA] FASE 2 INICIADA (Ativa). O fantasma agora persegue jogadores!")
+	_rage_timer = rage_duration
+	_chase_cooldown_timer = 0.0
+	_is_waiting_at_point = false
+	_recent_markers.clear()
+	print("[FANTASMA] PROVOCADO (%s)! Vai atrás de vocês." % reason)
+
+	# Vai direto até onde o culpado está
+	if player is Node3D and is_instance_valid(player):
+		_last_seen_player_pos = player.global_position
+	else:
+		var alvo = _random_alive_player()
+		_last_seen_player_pos = alvo.global_position if alvo else global_position
+	_enter_search()
+
+func _random_alive_player() -> CharacterBody3D:
+	var vivos: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p) and p is CharacterBody3D and p.get("is_dead") != true:
+			vivos.append(p)
+	if vivos.is_empty():
+		return null
+	return vivos.pick_random()
+
+func _rage_mult() -> float:
+	return rage_speed_multiplier if _rage_timer > 0.0 else 1.0
+
 
 # ==============================================================================
 # LOOP PRINCIPAL DA FÍSICA E IA (APENAS SERVIDOR)
@@ -234,13 +346,20 @@ func _physics_process(delta: float) -> void:
 	# Fallback de conexão se o portão não estava pronto no _ready
 	if not _gate_clock_started:
 		_check_gate_status_fallback()
+	if not _item_signal_connected:
+		_connect_to_item_events()
 
-	# Atualização dos temporizadores de fase
-	_update_phase_timers(delta)
-
-	# Se estiver na Fase 0 (Calma), o fantasma não tem movimentação nem tomada de decisão
+	# Antes do portão bater o fantasma não faz nada
 	if current_phase == Phase.CALM:
-		_process_phase_0(delta)
+		return
+
+	if _rage_timer > 0.0:
+		_rage_timer -= delta
+
+	# Vigia: parado perto da luz piscando, esperando alguém provocá-lo
+	if current_phase == Phase.PRESENCE:
+		_process_vigil(delta)
+		_update_debug_text(delta)
 		return
 
 	# Reduz cooldown de perseguição (após perder o jogador na busca)
@@ -280,58 +399,9 @@ func _check_gate_status_fallback() -> void:
 		if gate.get("is_locked") == true:
 			_on_gate_slammed()
 
-func _update_phase_timers(delta: float) -> void:
-	if not _gate_clock_started:
-		return
-
-	if current_phase == Phase.CALM:
-		_phase_0_timer -= delta
-		if _phase_0_timer <= 0.0:
-			print("[FANTASMA] Tempo da Fase 0 esgotado.")
-			_start_phase_1()
-	elif current_phase == Phase.PRESENCE:
-		_phase_1_timer -= delta
-		if _phase_1_timer <= 0.0:
-			print("[FANTASMA] Tempo da Fase 1 esgotado.")
-			_start_phase_2()
 
 # --- FASE 0: COMPORTAMENTO SUTIL ---
-func _process_phase_0(delta: float) -> void:
-	if not _gate_clock_started:
-		return
 
-	_phase_0_flicker_timer -= delta
-	if _phase_0_flicker_timer <= 0.0:
-		_phase_0_flicker_timer = randf_range(phase_0_flicker_min, phase_0_flicker_max)
-		_flicker_random_distant_lamp()
-
-func _flicker_random_distant_lamp() -> void:
-	var posts = get_tree().get_nodes_in_group("street_lights")
-	var players = get_tree().get_nodes_in_group("players")
-	var valid_posts: Array[Node] = []
-
-	for p in posts:
-		if not (p is Node3D):
-			continue
-		# Apenas postes dentro do cemitério
-		if p.global_position.z > 35.0:
-			continue
-
-		# Deve estar distante de todos os jogadores (> 20 m)
-		var is_far: bool = true
-		for pl in players:
-			if is_instance_valid(pl) and pl.global_position.distance_to(p.global_position) < 20.0:
-				is_far = false
-				break
-		if is_far:
-			valid_posts.append(p)
-
-	if valid_posts.is_empty():
-		return
-
-	var chosen_post = valid_posts.pick_random()
-	print("[FANTASMA FASE 0] Poste distante piscando sutilmente em %v..." % chosen_post.global_position)
-	_flicker_post_briefly.rpc(chosen_post.get_path())
 
 @rpc("call_local", "reliable")
 func _flicker_post_briefly(post_path: NodePath) -> void:
@@ -376,36 +446,54 @@ func _state_patrol_process(delta: float) -> void:
 	if nav_agent.is_navigation_finished() or dist <= 0.8:
 		velocity = Vector3.ZERO
 		_is_waiting_at_point = true
-		_wait_timer = randf_range(2.0, 4.0)
+		_wait_timer = randf_range(hunt_wait_min, hunt_wait_max)
 		_scan_time = 0.0
 		_scan_base_yaw = rotation.y
 		return
 
-	_move_along_path(patrol_speed, delta)
+	_move_along_path(patrol_speed * _rage_mult(), delta)
 
 func _pick_next_patrol_point() -> void:
 	_ensure_patrol_points()
 	if _patrol_points.is_empty():
 		return
 
-	var candidates = _patrol_points.duplicate()
+	var candidates: Array = _patrol_points.duplicate()
+	# Evita voltar pros últimos pontos visitados (ele não fica rodando no mesmo canto)
+	for r in _recent_markers:
+		if candidates.size() > 1:
+			candidates.erase(r)
 	if _current_patrol_marker and candidates.size() > 1:
 		candidates.erase(_current_patrol_marker)
 	candidates.shuffle()
 
+	# Caçada: muitas vezes vai pra perto de um jogador vivo
+	if current_phase == Phase.ACTIVE and randf() < hunt_player_bias:
+		var vitima = _random_alive_player()
+		if vitima:
+			var vpos: Vector3 = vitima.global_position
+			candidates.sort_custom(func(a, b) -> bool:
+				return (a as Node3D).global_position.distance_to(vpos) < (b as Node3D).global_position.distance_to(vpos)
+			)
+
 	# Procura o primeiro candidato que seja comprovadamente alcançável
 	for c in candidates:
 		if c is Marker3D and _is_target_reachable(c.global_position):
-			_current_patrol_marker = c
-			nav_agent.target_position = c.global_position
-			_is_waiting_at_point = false
+			_set_patrol_marker(c)
 			return
 
 	# Fallback caso a checagem rigorosa não encontre
-	_current_patrol_marker = candidates.pick_random() as Marker3D
-	if _current_patrol_marker:
-		nav_agent.target_position = _current_patrol_marker.global_position
-		_is_waiting_at_point = false
+	var fallback = candidates.pick_random() as Marker3D
+	if fallback:
+		_set_patrol_marker(fallback)
+
+func _set_patrol_marker(m: Marker3D) -> void:
+	_current_patrol_marker = m
+	nav_agent.target_position = m.global_position
+	_is_waiting_at_point = false
+	_recent_markers.append(m)
+	if _recent_markers.size() > 3:
+		_recent_markers.pop_front()
 
 func _pick_distant_patrol_point() -> void:
 	_ensure_patrol_points()
@@ -540,7 +628,7 @@ func _state_chase_process(delta: float) -> void:
 
 	# Move-se na direção do jogador em velocidade de perseguição
 	nav_agent.target_position = _current_target_player.global_position
-	_move_along_path(chase_speed, delta)
+	_move_along_path(chase_speed * _rage_mult(), delta)
 
 # ==============================================================================
 # ESTADO 4: DESCONFIANÇA (OUVIU UM BARULHO)
@@ -614,7 +702,7 @@ func _state_search_process(delta: float) -> void:
 	var dist = global_position.distance_to(_last_seen_player_pos)
 	# Ainda indo em direção ao último local
 	if dist > 1.0 and not nav_agent.is_navigation_finished() and _search_spin_timer <= 0.0:
-		_move_along_path(search_speed, delta)
+		_move_along_path(search_speed * _rage_mult(), delta)
 		return
 
 	# Chegou ao último local: fica girando e procurando por ~6 segundos
@@ -712,7 +800,11 @@ func _update_debug_text(delta: float) -> void:
 		return
 	_debug_text_timer = 0.25
 
-	var txt = "Estado: %s\n" % _state_name()
+	var fase_nome = ["Calma (antes do portão)", "Vigia (parado, esperando provocação)", "Caçada"][clampi(current_phase, 0, 2)]
+	var txt = "Fase: %s\n" % fase_nome
+	if _rage_timer > 0.0:
+		txt += "FURIOSO por mais %.0f s\n" % _rage_timer
+	txt += "Estado: %s\n" % _state_name()
 	if _last_noise_msec >= 0:
 		txt += "Ouviu barulho há %.1f s\n" % ((Time.get_ticks_msec() - _last_noise_msec) / 1000.0)
 	else:
