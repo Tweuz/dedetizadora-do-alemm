@@ -460,6 +460,9 @@ func _try_drop_item() -> void:
 func server_request_drop_item(slot_idx: int, drop_pos: Vector3) -> void:
 	if not multiplayer.is_server():
 		return
+	var _sender: int = multiplayer.get_remote_sender_id()
+	if _sender != 0 and _sender != name.to_int():
+		return
 	if slot_idx < 0 or slot_idx >= inventory.size():
 		return
 
@@ -760,10 +763,14 @@ func _server_set_player_dead() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func sync_lives(new_lives: int) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	lives = new_lives
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_play_distant_scream(at_pos: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	if is_multiplayer_authority() and not multiplayer.is_server():
 		return
 	if scream_audio_player:
@@ -775,6 +782,8 @@ func rpc_play_distant_scream(at_pos: Vector3) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_trigger_jumpscare(capture_index: int) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	if not is_multiplayer_authority():
 		return
 
@@ -863,6 +872,8 @@ func _play_jumpscare_sequence(phrase_text: String, capture_idx: int) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_become_spectator() -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	is_dead = true
 	remove_from_group("players")
 	if collision_shape:
@@ -877,11 +888,15 @@ func rpc_become_spectator() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_show_game_over() -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	if game_over_control:
 		game_over_control.visible = true
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_teleport(target_position: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	global_position = target_position
 	velocity = Vector3.ZERO
 

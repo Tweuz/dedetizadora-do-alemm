@@ -10,19 +10,29 @@ extends RefCounted
 
 static var _cached_streams: Dictionary = {}
 static var _whisper_pool: Array[AudioStreamWAV] = []
+static var _file_lists: Dictionary = {}   # prefixo -> arquivos .ogg achados (procura só uma vez)
+
+# Procura res://audio/<prefixo>.ogg e <prefixo>_1..9.ogg uma única vez e guarda o resultado.
+static func _find_audio_files(prefix: String) -> Array[String]:
+	if _file_lists.has(prefix):
+		return _file_lists[prefix]
+	var found: Array[String] = []
+	for n in range(1, 10):
+		var p: String = "res://audio/%s_%d.ogg" % [prefix, n]
+		if ResourceLoader.exists(p):
+			found.append(p)
+	var single: String = "res://audio/%s.ogg" % prefix
+	if ResourceLoader.exists(single):
+		found.append(single)
+	_file_lists[prefix] = found
+	return found
 
 static func get_sound(sound_name: String) -> AudioStream:
 	var s_name: String = sound_name.to_lower()
 
 	# Caso especial para sussurros: busca arquivos externos sussurro_N.ogg ou gera proceduralmente
 	if s_name.begins_with("sussurro"):
-		var ogg_files: Array[String] = []
-		for n in range(1, 10):
-			var p: String = "res://audio/sussurro_%d.ogg" % n
-			if ResourceLoader.exists(p):
-				ogg_files.append(p)
-		if ResourceLoader.exists("res://audio/sussurro.ogg"):
-			ogg_files.append("res://audio/sussurro.ogg")
+		var ogg_files: Array[String] = _find_audio_files("sussurro")
 
 		if not ogg_files.is_empty():
 			var picked_path: String = ogg_files.pick_random()
@@ -36,13 +46,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 
 	# Caso especial para grito: busca arquivos externos grito_N.ogg ou grito.ogg, ou gera proceduralmente
 	if s_name.begins_with("grito"):
-		var grito_files: Array[String] = []
-		for n in range(1, 10):
-			var p: String = "res://audio/grito_%d.ogg" % n
-			if ResourceLoader.exists(p):
-				grito_files.append(p)
-		if ResourceLoader.exists("res://audio/grito.ogg"):
-			grito_files.append("res://audio/grito.ogg")
+		var grito_files: Array[String] = _find_audio_files("grito")
 
 		if not grito_files.is_empty():
 			var picked_path: String = grito_files.pick_random()

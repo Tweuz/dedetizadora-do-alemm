@@ -57,8 +57,12 @@ func server_request_pickup(player_path: NodePath) -> void:
 	if not multiplayer.is_server():
 		return
 	var player = get_node_or_null(player_path)
-	if player:
-		_server_process_pickup(player)
+	if player == null:
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != str(player.name).to_int():
+		return
+	_server_process_pickup(player)
 
 func _server_process_pickup(player: Node) -> void:
 	if player.has_method("server_try_add_item"):
