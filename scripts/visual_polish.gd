@@ -21,6 +21,12 @@ extends Node
 @export var contrast: float = 1.1
 @export var saturation: float = 0.85
 
+@export_group("Estilo retrô (PS1)")
+@export var ps1_enabled: bool = true               # Pixelado + poucas cores + dither, como jogo de PS1
+@export var ps1_resolution: Vector2 = Vector2(427, 240) # Quanto menor, mais pixelado (ex.: 320x180)
+@export var ps1_color_levels: float = 24.0         # Níveis por canal (menos = mais "paleta limitada")
+@export var ps1_dither: float = 0.05
+
 @export_group("Tela")
 @export var vignette_strength: float = 0.7
 @export var grain_strength: float = 0.06
@@ -111,24 +117,53 @@ func _setup_screen_overlay() -> void:
 	var shader := Shader.new()
 	shader.code = """
 shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 uniform float vignette_strength = 0.7;
 uniform float grain_strength = 0.06;
+uniform bool ps1 = false;
+uniform vec2 pixel_res = vec2(427.0, 240.0);
+uniform float color_levels = 24.0;
+uniform float dither_strength = 0.05;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+// Matriz de Bayer 4x4 (dither ordenado, o "xadrez" típico de PS1)
+float bayer4(ivec2 p) {
+	int x = p.x % 4;
+	int y = p.y % 4;
+	float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return m[y * 4 + x] / 16.0;
+}
+
 void fragment() {
-	vec2 centered = UV - vec2(0.5);
+	vec2 centered = SCREEN_UV - vec2(0.5);
 	float v = smoothstep(0.30, 0.85, length(centered * vec2(1.0, 0.85)) * 1.25);
-	float g = (hash(UV * 1000.0 + vec2(TIME * 37.0, TIME * 11.0)) - 0.5) * grain_strength;
-	COLOR = vec4(vec3(0.0) + g, v * vignette_strength + abs(g));
+	float g = (hash(SCREEN_UV * 1000.0 + vec2(TIME * 37.0, TIME * 11.0)) - 0.5) * grain_strength;
+
+	if (ps1) {
+		vec2 cell = floor(SCREEN_UV * pixel_res);
+		vec2 uv = (cell + 0.5) / pixel_res;
+		vec3 c = texture(screen_tex, uv).rgb;
+		c += (bayer4(ivec2(cell)) - 0.5) * dither_strength;
+		c = floor(c * color_levels + 0.5) / color_levels;
+		c = mix(c, vec3(0.0), v * vignette_strength);
+		c += g;
+		COLOR = vec4(c, 1.0);
+	} else {
+		COLOR = vec4(vec3(0.0) + g, v * vignette_strength + abs(g));
+	}
 }
 """
 	_vignette_material = ShaderMaterial.new()
 	_vignette_material.shader = shader
 	_vignette_material.set_shader_parameter("vignette_strength", vignette_strength)
 	_vignette_material.set_shader_parameter("grain_strength", grain_strength)
+	_vignette_material.set_shader_parameter("ps1", ps1_enabled)
+	_vignette_material.set_shader_parameter("pixel_res", ps1_resolution)
+	_vignette_material.set_shader_parameter("color_levels", ps1_color_levels)
+	_vignette_material.set_shader_parameter("dither_strength", ps1_dither)
 	rect.material = _vignette_material
 	layer.add_child(rect)
 
