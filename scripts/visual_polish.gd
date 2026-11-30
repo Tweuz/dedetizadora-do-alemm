@@ -12,13 +12,13 @@ extends Node
 
 @export_group("Luz e Ambiente")
 @export var moon_color: Color = Color(0.45, 0.55, 0.85)
-@export var moon_energy: float = 1.4
+@export var moon_energy: float = 0.8
 @export var ambient_color: Color = Color(0.16, 0.20, 0.30)
-@export var ambient_energy: float = 0.9
+@export var ambient_energy: float = 0.45
 @export var fog_color: Color = Color(0.07, 0.09, 0.13)
-@export var fog_density: float = 0.02
+@export var fog_density: float = 0.028
 @export var glow_intensity: float = 0.8
-@export var contrast: float = 1.1
+@export var contrast: float = 1.15
 @export var saturation: float = 0.85
 
 @export_group("Estilo retrô (PS1)")
