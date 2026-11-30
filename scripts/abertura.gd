@@ -26,6 +26,9 @@ const SoundBank = preload("res://scripts/sound_bank.gd")
 	"CALE-SE"
 ]
 
+# Densidade da floresta: 1.0 = bem fechada, 0.4 = esparsa (menos árvores, mais fácil de olhar)
+@export_range(0.15, 1.0, 0.05) var forest_density: float = 0.4
+
 # 2. Configurações de Olhos Aleatórios na Floresta
 @export var eyes_min_interval: float = 2.0        # segundos mínimos entre eventos
 @export var eyes_max_interval: float = 6.0        # segundos máximos entre eventos
@@ -60,8 +63,8 @@ func _ready() -> void:
 	# 1. Gera a floresta densa otimizada nos MultiMeshInstances
 	_build_dense_forest()
 
-	# 2. Configura as placas de aviso ao longo da estrada e na floresta
-	_setup_signs()
+	# 2. Troca as placas por bilhetes de papel "NÃO ENTRE" com sangue
+	_setup_notes()
 
 	# 3. Inicia o som de vento contínuo em loop
 	if wind_player:
@@ -150,7 +153,7 @@ func _build_dense_forest() -> void:
 		while z <= 93.0:
 			var pos = Vector3(r_x + randf_range(-0.35, 0.35), 0.0, z + randf_range(-0.35, 0.35))
 			_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
-			z += randf_range(1.7, 2.5)
+			z += randf_range(1.7, 2.5) / forest_density
 
 	# 2. Floresta Leste: 4 fileiras de X = 6.4 até X = 16.0, Z = 35.0 a 93.0
 	var east_rows = [6.4, 9.2, 12.4, 15.8]
@@ -159,7 +162,7 @@ func _build_dense_forest() -> void:
 		while z <= 93.0:
 			var pos = Vector3(r_x + randf_range(-0.35, 0.35), 0.0, z + randf_range(-0.35, 0.35))
 			_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
-			z += randf_range(1.7, 2.5)
+			z += randf_range(1.7, 2.5) / forest_density
 
 	# 3. Floresta Sul (fundo atrás da van fechando o mapa): X = -16.0 a 16.0, Z = 94.0 a 103.0
 	var south_rows = [94.0, 97.5, 101.5]
@@ -168,7 +171,7 @@ func _build_dense_forest() -> void:
 		while x <= 16.0:
 			var pos = Vector3(x + randf_range(-0.35, 0.35), 0.0, r_z + randf_range(-0.35, 0.35))
 			_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
-			x += randf_range(1.8, 2.6)
+			x += randf_range(1.8, 2.6) / forest_density
 
 	# Restaura a semente aleatória para o gameplay
 	randomize()
@@ -294,7 +297,141 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 	return st.commit()
 
 # ==============================================================================
-# CONFIGURAÇÃO DAS PLACAS DE AVISO COM SANGUE
+# BILHETES "NÃO ENTRE" (PAPEL NO CHÃO OU PREGADO, CADA UM MAIS SUJO DE SANGUE)
+# ==============================================================================
+
+# Cada item: [posição, virado pra (graus em Y), "chao" ou "arvore", largura do papel, gravidade 0..1]
+const NOTES_DATA := [
+	[Vector3(-1.2, 0.03, 79.0), 20.0, "chao", 0.55, 0.10],
+	[Vector3(5.9, 1.6, 71.0), -90.0, "arvore", 0.55, 0.25],
+	[Vector3(1.4, 0.03, 63.0), -35.0, "chao", 0.60, 0.40],
+	[Vector3(-5.9, 1.5, 55.0), 90.0, "arvore", 0.60, 0.55],
+	[Vector3(-0.6, 0.03, 48.0), 160.0, "chao", 0.70, 0.75],
+	[Vector3(0.0, 0.03, 40.5), 0.0, "chao", 1.20, 1.00]  # A última, antes do portão: a pior
+]
+
+func _setup_notes() -> void:
+	# Remove as placas de madeira antigas (os nós continuam na cena, só ficam vazios)
+	if signs_container:
+		for c in signs_container.get_children():
+			c.queue_free()
+	var raiz := Node3D.new()
+	raiz.name = "Bilhetes"
+	add_child(raiz)
+	for i in range(NOTES_DATA.size()):
+		var d: Array = NOTES_DATA[i]
+		raiz.add_child(_make_note(i, d[0], d[1], d[2] == "chao", d[3], d[4]))
+
+func _make_note(indice: int, pos: Vector3, yaw_deg: float, no_chao: bool, largura: float, gravidade: float) -> Node3D:
+	var altura: float = largura * 1.35
+	var no := Node3D.new()
+	no.name = "Bilhete%d" % (indice + 1)
+	no.position = pos
+	no.rotation_degrees.y = yaw_deg
+	if no_chao:
+		no.rotation_degrees.x = -90.0
+	else:
+		no.rotation_degrees.z = (indice * 37 % 11) - 5.0 # tortinho
+
+	# Papel amarelado, manchado e com sangue (textura gerada por código, igual em todos os jogadores)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = _paper_texture(indice, gravidade)
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST # visual retrô
+	var quad := QuadMesh.new()
+	quad.size = Vector2(largura, altura)
+	var papel := MeshInstance3D.new()
+	papel.mesh = quad
+	papel.material_override = mat
+	no.add_child(papel)
+
+	# Texto escrito com sangue, meio torto; no último fica borrado e enorme
+	var texto := Label3D.new()
+	texto.text = "NÃO\nENTRE"
+	texto.font_size = 56
+	texto.pixel_size = largura / 330.0
+	texto.modulate = Color(0.30 - 0.12 * gravidade, 0.02, 0.02, 1.0)
+	texto.outline_size = 0
+	texto.rotation_degrees.z = ((indice * 53) % 17) - 8.0
+	texto.position = Vector3(0.0, altura * 0.05, 0.004)
+	texto.double_sided = true
+	no.add_child(texto)
+	if gravidade > 0.5:
+		# Camada de borrão por baixo do texto, deslocada (parece escorrido)
+		var borrao := Label3D.new()
+		borrao.text = texto.text
+		borrao.font_size = texto.font_size
+		borrao.pixel_size = texto.pixel_size * 1.06
+		borrao.modulate = Color(0.25, 0.0, 0.0, 0.55)
+		borrao.outline_size = 0
+		borrao.rotation_degrees.z = texto.rotation_degrees.z + 2.0
+		borrao.position = Vector3(0.012, altura * 0.05 - 0.02, 0.002)
+		borrao.double_sided = true
+		no.add_child(borrao)
+	return no
+
+func _paper_texture(indice: int, gravidade: float) -> ImageTexture:
+	var w: int = 64
+	var h: int = 86
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9100 + indice * 17
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var base := Color(0.62, 0.55, 0.40)
+	for y in range(h):
+		for x in range(w):
+			var ruido: float = rng.randf_range(-0.05, 0.05)
+			var borda: float = 0.0
+			var dx: float = minf(x, w - 1 - x) / float(w)
+			var dy: float = minf(y, h - 1 - y) / float(h)
+			if minf(dx, dy) < 0.05:
+				borda = -0.12 # borda escurecida e velha
+			img.set_pixel(x, y, Color(base.r + ruido + borda, base.g + ruido + borda, base.b + ruido + borda))
+
+	var cor_sangue := Color(0.22, 0.015, 0.015)
+	# Respingos redondos
+	var respingos: int = 2 + int(gravidade * 16.0)
+	for i in range(respingos):
+		var cx: int = rng.randi_range(0, w - 1)
+		var cy: int = rng.randi_range(0, h - 1)
+		var r: int = rng.randi_range(1, 2 + int(gravidade * 5.0))
+		for yy in range(-r, r + 1):
+			for xx in range(-r, r + 1):
+				if xx * xx + yy * yy <= r * r:
+					var px: int = cx + xx
+					var py: int = cy + yy
+					if px >= 0 and px < w and py >= 0 and py < h:
+						img.set_pixel(px, py, cor_sangue)
+	# Escorridos (fios que descem)
+	var fios: int = 1 + int(gravidade * 9.0)
+	for i in range(fios):
+		var fx: int = rng.randi_range(2, w - 3)
+		var fy: int = rng.randi_range(0, int(h * 0.5))
+		var comp: int = rng.randi_range(8, 14 + int(gravidade * 40.0))
+		for k in range(comp):
+			var py2: int = fy + k
+			if py2 < h:
+				img.set_pixel(fx, py2, cor_sangue)
+				if gravidade > 0.6 and fx + 1 < w:
+					img.set_pixel(fx + 1, py2, cor_sangue)
+	# Último bilhete: mancha enorme embaixo e marca de mão
+	if gravidade >= 0.99:
+		for y in range(int(h * 0.55), h):
+			for x in range(w):
+				if rng.randf() < 0.75:
+					img.set_pixel(x, y, cor_sangue.lerp(Color(0.1, 0.0, 0.0), rng.randf()))
+		for y in range(int(h * 0.25), int(h * 0.5)): # palma
+			for x in range(int(w * 0.3), int(w * 0.62)):
+				img.set_pixel(x, y, Color(0.30, 0.02, 0.02))
+		for f in range(4): # dedos
+			var dedo_x: int = int(w * 0.30) + f * 7
+			for y in range(int(h * 0.14), int(h * 0.25)):
+				for x in range(dedo_x, dedo_x + 4):
+					img.set_pixel(x, y, Color(0.30, 0.02, 0.02))
+	return ImageTexture.create_from_image(img)
+
+# ==============================================================================
+# CONFIGURAÇÃO DAS PLACAS DE AVISO COM SANGUE (antigo, não é mais usado)
 # ==============================================================================
 
 func _setup_signs() -> void:

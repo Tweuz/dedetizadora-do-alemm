@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const SoundBank = preload("res://scripts/sound_bank.gd")
+
 # ==============================================================================
 # SCRIPT DO FANTASMA (IA COMPLETA DE 3 FASES E ESTADOS - APENAS NO SERVIDOR)
 # ==============================================================================
@@ -23,6 +25,9 @@ enum State {
 
 # Vigia (fantasma parado perto da luz piscando)
 @export_group("Vigia")
+@export var seat_fallback_position: Vector3 = Vector3(0, 0.2, -26.0) # Onde senta se não achar a cadeira do padre
+@export var wake_duration: float = 3.5        # Segundos entre ser provocado e sair atrás de vocês (levantando, fazendo barulho)
+@export var vigil_flicker_enabled: bool = false # Pisca o poste perto dele enquanto espera (desligado: ele fica na capela)
 @export var vigil_offset: Vector3 = Vector3(1.8, 0.2, 0.0) # Onde fica em relação ao poste (se não houver marcador ghost_vigil)
 @export var vigil_flicker_interval: float = 3.5  # De quanto em quanto tempo a luz dele pisca
 @export var vigil_look_distance: float = 14.0    # Ele vira a cabeça devagar pra quem chega perto
@@ -119,6 +124,8 @@ var _item_signal_connected: bool = false
 var _vigil_lamp: Node3D = null
 var _vigil_flicker_timer: float = 0.0
 var _vigil_elapsed: float = 0.0
+var _wake_timer: float = 0.0       # Servidor: fantasma levantando antes de caçar
+var _seat_blend: float = 1.0       # Visual (todos): 1 = sentado, 0 = em pé
 var _rage_timer: float = 0.0
 var _recent_markers: Array = []
 
@@ -314,21 +321,26 @@ func _process(delta: float) -> void:
 	_anim_t += delta * (1.0 + _anim_speed * 0.9)
 	var anda: float = clampf(_anim_speed / 3.0, 0.0, 1.0)
 
+	# Sentado enquanto vigia; levanta devagar quando é provocado
+	var sentado: bool = (current_phase == Phase.PRESENCE)
+	_seat_blend = lerpf(_seat_blend, 1.0 if sentado else 0.0, 1.6 * delta)
+	var sb: float = _seat_blend
+
 	# Flutua de leve, inclina pra frente ao andar, balança de lado
-	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035
-	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda, 5.0 * delta)
+	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035 * (1.0 - 0.85 * sb) - 0.62 * sb
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda + 0.2 * sb, 5.0 * delta)
 	_visual.rotation.z = sin(_anim_t * 1.3) * 0.035 * (1.0 + anda)
 
 	# Cabeça inclinada, "escutando"
 	if _head:
 		_head.rotation.z = lerpf(_head.rotation.z, 0.18 + sin(_anim_t * 0.7) * 0.08, 3.0 * delta)
-		_head.rotation.x = lerpf(_head.rotation.x, 0.08 * anda, 3.0 * delta)
+		_head.rotation.x = lerpf(_head.rotation.x, 0.08 * anda + 0.7 * sb, 3.0 * delta)
 
 	# Braços balançando em sentidos opostos
 	if _arm_l and _arm_r:
-		var balanco: float = sin(_anim_t * 2.2) * (0.12 + 0.35 * anda)
-		_arm_l.rotation.x = balanco
-		_arm_r.rotation.x = -balanco
+		var balanco: float = sin(_anim_t * 2.2) * (0.12 + 0.35 * anda) * (1.0 - sb)
+		_arm_l.rotation.x = balanco - 1.1 * sb
+		_arm_r.rotation.x = -balanco - 1.1 * sb
 
 func _apply_appearance_visibility() -> void:
 	# Na Fase 0, o fantasma é invisível e sem colisão física
@@ -387,7 +399,7 @@ func _on_gate_slammed() -> void:
 	if _gate_clock_started:
 		return
 	_gate_clock_started = true
-	print("[FANTASMA] Portão fechou! O fantasma aparece e fica de vigia.")
+	print("[FANTASMA] Portão fechou! O fantasma está sentado na capela.")
 	_start_vigil()
 
 
@@ -405,7 +417,7 @@ func _start_vigil() -> void:
 	rotation.y = PI # Olhando pro sul (lado do portão)
 	velocity = Vector3.ZERO
 	_vigil_flicker_timer = 1.0
-	print("[FANTASMA] VIGIA: parado em %v, perto da luz que pisca." % global_position)
+	print("[FANTASMA] VIGIA: sentado em %v, esperando o primeiro puzzle." % global_position)
 
 func _vigil_position() -> Vector3:
 	# 1) Marcador manual: coloque um Marker3D no grupo "ghost_vigil" onde quiser
@@ -414,15 +426,15 @@ func _vigil_position() -> Vector3:
 		_vigil_lamp = _nearest_street_light(marker.global_position)
 		return marker.global_position + Vector3(0, 0.2, 0)
 
-	# 2) Padrão: ao lado do poste mais próximo da entrada da capela
-	var ref: Vector3 = Vector3(0, 0.0, -20.0)
-	var chapel = get_tree().get_first_node_in_group("chapel_entrance")
-	if chapel is Node3D:
-		ref = chapel.global_position
-	_vigil_lamp = _nearest_street_light(ref)
-	if _vigil_lamp:
-		return _vigil_lamp.global_position + vigil_offset
-	return Vector3(ref.x, 0.2, ref.z)
+	# 2) Padrão: sentado na cadeira do padre, dentro da capela
+	var cadeira = get_tree().get_first_node_in_group("padre_assento")
+	if cadeira is Node3D:
+		_vigil_lamp = null
+		return cadeira.global_position + Vector3(0, 0.2, 0)
+
+	# 3) Sem cadeira na cena: usa a posição padrão da capela
+	_vigil_lamp = null
+	return seat_fallback_position
 
 func _nearest_street_light(pos: Vector3) -> Node3D:
 	var best: Node3D = null
@@ -435,29 +447,15 @@ func _nearest_street_light(pos: Vector3) -> Node3D:
 				best = n
 	return best
 
-# Parado e visível: a luz perto dele pisca, ele só vira a cabeça pra quem chega perto
+# Sentado na capela, imóvel, de cabeça baixa, esperando alguém provocá-lo
 func _process_vigil(delta: float) -> void:
 	velocity = Vector3.ZERO
 
-	_vigil_flicker_timer -= delta
-	if _vigil_flicker_timer <= 0.0:
-		_vigil_flicker_timer = vigil_flicker_interval + randf_range(-1.0, 1.5)
-		if _vigil_lamp and is_instance_valid(_vigil_lamp):
+	if vigil_flicker_enabled and _vigil_lamp and is_instance_valid(_vigil_lamp):
+		_vigil_flicker_timer -= delta
+		if _vigil_flicker_timer <= 0.0:
+			_vigil_flicker_timer = vigil_flicker_interval + randf_range(-1.0, 1.5)
 			_flicker_post_briefly.rpc(_vigil_lamp.get_path())
-
-	var closest: Node3D = null
-	var min_d: float = vigil_look_distance
-	for p in get_tree().get_nodes_in_group("players"):
-		if is_instance_valid(p) and p is Node3D and p.get("is_dead") != true:
-			var d = global_position.distance_to(p.global_position)
-			if d < min_d:
-				min_d = d
-				closest = p
-	if closest:
-		var dir = closest.global_position - global_position
-		dir.y = 0.0
-		if dir.length_squared() > 0.01:
-			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), vigil_look_speed * delta)
 
 	if auto_provoke_after > 0.0:
 		_vigil_elapsed += delta
@@ -485,7 +483,10 @@ func provoke(player: Node, reason: String = "") -> void:
 	else:
 		var alvo = _random_alive_player()
 		_last_seen_player_pos = alvo.global_position if alvo else global_position
-	_enter_search()
+	# Primeiro ele levanta e faz barulho; só depois sai atrás de vocês (_physics_process)
+	_wake_timer = wake_duration
+	velocity = Vector3.ZERO
+	_wake_effects.rpc()
 
 func _random_alive_player() -> CharacterBody3D:
 	var vivos: Array = []
@@ -524,6 +525,20 @@ func _physics_process(delta: float) -> void:
 	# Vigia: parado perto da luz piscando, esperando alguém provocá-lo
 	if current_phase == Phase.PRESENCE:
 		_process_vigil(delta)
+		_update_debug_text(delta)
+		return
+
+	# Acordando: levanta devagar, olha pro culpado e faz barulho; depois começa a busca
+	if _wake_timer > 0.0:
+		_wake_timer -= delta
+		velocity = Vector3.ZERO
+		var dir_w: Vector3 = _last_seen_player_pos - global_position
+		dir_w.y = 0.0
+		if dir_w.length_squared() > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(-dir_w.x, -dir_w.z), 3.0 * delta)
+		if _wake_timer <= 0.0:
+			print("[FANTASMA] Levantou! Indo atrás de vocês.")
+			_enter_search()
 		_update_debug_text(delta)
 		return
 
@@ -567,6 +582,27 @@ func _check_gate_status_fallback() -> void:
 
 # --- FASE 0: COMPORTAMENTO SUTIL ---
 
+
+# Barulho de quando ele acorda (roda em todos): pancada, rangido e um grito abafado
+@rpc("call_local", "reliable")
+func _wake_effects() -> void:
+	_play_wake_sound("pancada", 4.0, 0.0)
+	_play_wake_sound("rangido", 2.0, 0.9)
+	_play_wake_sound("grito", -4.0, 2.2)
+
+func _play_wake_sound(nome: String, volume_db: float, atraso: float) -> void:
+	if atraso > 0.0:
+		await get_tree().create_timer(atraso).timeout
+	if not is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = SoundBank.get_sound(nome)
+	p.volume_db = volume_db
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 @rpc("call_local", "reliable")
 func _flicker_post_briefly(post_path: NodePath) -> void:
