@@ -35,7 +35,7 @@ enum State {
 
 # Provocação (o que o faz virar caçador)
 @export_group("Provocação")
-@export var provoke_item_ids: Array[String] = ["livro", "chave_subsolo", "chave_cripta"]
+@export var provoke_item_ids: Array[String] = []
 @export var provoke_on_pentagram_pieces: bool = true # Qualquer item_pentagrama* também provoca
 @export var auto_provoke_after: float = 0.0      # Segundos após o portão (0 = desligado, só por ação)
 @export var rage_duration: float = 25.0          # Tempo furioso logo após ser provocado

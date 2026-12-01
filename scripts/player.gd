@@ -397,6 +397,24 @@ func server_try_add_item(item_id: String, item_name: String, item_color: Color =
 	_server_make_noise(global_position, item_noise_radius)
 	return true
 
+# Usado pela história: confere e gasta itens (chaves, pertences) no servidor
+func tem_item(item_id: String) -> bool:
+	for slot in inventory:
+		if slot["id"] == item_id:
+			return true
+	return false
+
+func server_remove_item(item_id: String) -> bool:
+	if not multiplayer.is_server():
+		return false
+	for i in range(inventory.size()):
+		if inventory[i]["id"] == item_id:
+			inventory.remove_at(i)
+			selected_slot_index = clampi(selected_slot_index, 0, inventory_slots - 1)
+			rpc_sync_inventory.rpc(inventory)
+			return true
+	return false
+
 @rpc("any_peer", "call_local", "reliable")
 func rpc_notify_inventory_full() -> void:
 	if not is_multiplayer_authority():

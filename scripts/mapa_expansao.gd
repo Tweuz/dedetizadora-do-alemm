@@ -55,6 +55,10 @@ func _ready() -> void:
 	_postes_novos()
 	_pontos_de_item_novos()
 
+	var puzzles := Node3D.new()
+	puzzles.set_script(preload("res://scripts/puzzles_mundo.gd"))
+	add_child(puzzles)
+
 	var cadeira := get_parent().get_node_or_null("PadreAssento") as Node3D
 	if cadeira:
 		cadeira.position = Vector3(0, 0, -41.0)

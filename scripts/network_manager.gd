@@ -113,6 +113,9 @@ func _on_host_requested(p_name: String) -> void:
 	print("[MULTIPLAYER] Servidor criado com sucesso na porta %d. Máximo de %d jogadores." % [PORT, MAX_PLAYERS])
 
 	_ensure_navmesh()
+	var hist_nova = get_node_or_null("Historia")
+	if hist_nova:
+		hist_nova.iniciar_partida(debug_seed)
 	_spawn_player(1, _my_player_name)
 	_spawn_ghost()
 
@@ -311,32 +314,15 @@ func _server_spawn_items() -> void:
 
 	print("\n========== [SORTEIO DE ITENS NO CEMITÉRIO] ==========")
 
-	# 1. Livro: capela, cripta ou túmulos antigos
-	var pool_livro: Array[Marker3D] = chapel_points + crypt_points + old_graves_points
-	var marker_livro = pick_marker_func.call(pool_livro)
-	_spawn_item_at_marker("livro", "Livro Antigo", Color(0.85, 0.45, 0.1), marker_livro)
-
-	# 2. Chave Subsolo: capela, cripta ou túmulos antigos (nunca no mesmo ponto do livro)
-	var marker_chave_sub = pick_marker_func.call(pool_livro)
-	_spawn_item_at_marker("chave_subsolo", "Chave do Subsolo", Color(0.2, 0.8, 0.9), marker_chave_sub)
-
-	# 3. Chave Cripta: casa do coveiro, galpão ou túmulos novos
-	var pool_chave_cripta: Array[Marker3D] = gravedigger_points + shed_points + new_graves_points
-	var marker_chave_cripta = pick_marker_func.call(pool_chave_cripta)
-	_spawn_item_at_marker("chave_cripta", "Chave da Cripta", Color(0.9, 0.85, 0.1), marker_chave_cripta)
-
-	# 4. Arma: casa do coveiro ou galpão
+	# 1. Arma: casa do coveiro ou galpão
 	var pool_arma: Array[Marker3D] = gravedigger_points + shed_points
 	var marker_arma = pick_marker_func.call(pool_arma)
 	_spawn_item_at_marker("arma", "Revólver Velho", Color(0.15, 0.15, 0.2), marker_arma)
 
-	# 5. Itens do Pentagrama (1 a 5) em pontos espalhados
-	for i in range(1, 6):
-		var item_id = "item_pentagrama_%d" % i
-		var display_name = "Relíquia %d" % i
-		var p_color = Color(0.9, 0.1, 0.3)
-		var marker_pent = pick_marker_func.call(valid_spawns)
-		_spawn_item_at_marker(item_id, display_name, p_color, marker_pent)
+	# Chaves, pertences e o diário agora vêm dos puzzles (scripts/historia.gd)
+	var hist = get_node_or_null("Historia")
+	if hist:
+		hist.spawn_fixos()
 
 	# 6. Balas (6 unidades) em pontos aleatórios
 	for i in range(6):

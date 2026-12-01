@@ -39,5 +39,11 @@ func usar(_player: Node) -> void:
 	if not enabled:
 		return
 	var h: Node = get_tree().root.find_child("Historia", true, false)
-	if h and h.has_method("pedir"):
+	if h == null:
+		return
+	# Bilhetes e diário: só abre a leitura aqui (o diário ainda avisa o servidor)
+	if id.begins_with("n_") or id == "diario":
+		h.ler_nota(id, global_position)
+		return
+	if h.has_method("pedir"):
 		h.pedir.rpc_id(1, id)

@@ -1,0 +1,586 @@
+extends Node3D
+
+# ==============================================================================
+# OBJETOS DOS PUZZLES NO MUNDO (velas, cofre, portas, retratos, alavancas,
+# caixa de ferro, pentagrama, diário e bilhetes)
+# ==============================================================================
+# Só desenha e posiciona as coisas. Quem decide o que acontece é o Historia
+# (servidor); este script escuta o sinal "mudou" e atualiza o visual em todos.
+
+const Interagivel := preload("res://scripts/interagivel.gd")
+const SoundBank := preload("res://scripts/sound_bank.gd")
+
+const Y_SUBSOLO := -3.5
+const COR_VELAS: Array[Color] = [
+	Color(0.9, 0.12, 0.1), Color(0.2, 0.4, 1.0), Color(1.0, 0.68, 0.1), Color(0.15, 0.85, 0.3)]
+const NOMES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde"]
+const VITIMAS: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás"]
+const PENT_CENTRO := Vector3(15.0, Y_SUBSOLO, -24.0)
+
+# id, posição, ficar ou não longe de túmulos (só ao ar livre)
+const NOTAS: Array = [
+	["n_portao", Vector3(5.0, 0.03, 29.0), true],
+	["n_tumulo_1", Vector3(-28.0, 0.03, 22.0), true],
+	["n_tumulo_2", Vector3(30.0, 0.03, -12.0), true],
+	["n_tumulo_3", Vector3(-32.0, 0.03, -48.0), true],
+	["n_ruinas", Vector3(3.0, 0.03, -78.0), false],
+	["n_capela_1", Vector3(-4.2, 0.52, -29.4), false],
+	["n_capela_2", Vector3(-0.9, 1.13, -44.3), false],
+	["n_coveiro_1", Vector3(-14.5, 0.03, 17.6), false],
+	["n_coveiro_2", Vector3(-21.5, 0.03, 14.5), false],
+	["n_galpao", Vector3(18.0, 0.03, 16.0), false],
+	["n_cripta", Vector3(-21.5, 0.03, -22.5), false],
+	["n_subsolo_1", Vector3(19.0, Y_SUBSOLO + 0.03, -23.0), false],
+	["n_subsolo_2", Vector3(13.2, Y_SUBSOLO + 0.03, -21.6), false],
+	["n_subsolo_3", Vector3(11.0, Y_SUBSOLO + 0.03, -26.8), false],
+]
+
+var _mapa: Node = null
+var _h: Node = null
+var _mats: Dictionary = {}
+
+var _velas: Array = []          # [{chama, luz, inter}]
+var _digitos: Dictionary = {}   # id -> Label3D
+var _retratos: Array = []       # [{mat, nome}]
+var _alavancas: Dictionary = {} # id -> pivô
+var _porta_subsolo: Node3D = null
+var _porta_cripta: Node3D = null
+var _pent_mat: StandardMaterial3D = null
+var _pent_luz: OmniLight3D = null
+var _pent_inter: Node3D = null
+var _pent_marcas: Array[MeshInstance3D] = []
+var _diario: Node3D = null
+var _diario_inter: Node3D = null
+var _cofre_led: MeshInstance3D = null
+var _caixa_led: MeshInstance3D = null
+
+func _ready() -> void:
+	name = "PuzzlesMundo"
+	_mapa = get_parent()
+	_construir_velas()
+	_construir_porta_subsolo()
+	_construir_cripta()
+	_construir_cofre_coveiro()
+	_construir_retratos()
+	_construir_alavancas()
+	_construir_caixa_ferro()
+	_construir_pentagrama()
+	_construir_notas()
+	_luz_subsolo()
+
+func _process(_d: float) -> void:
+	if _h == null:
+		_h = get_tree().root.find_child("Historia", true, false)
+		if _h:
+			_h.mudou.connect(_on_mudou)
+			# Se já aconteceu alguma coisa antes de eu existir, aplica agora
+			for k in _h.estado:
+				_on_mudou(k, _h.estado[k])
+		return
+
+# ==============================================================================
+# AJUDANTES
+# ==============================================================================
+
+func _cor(c: Color, emissivo: float = 0.0, rugoso: float = 0.9) -> StandardMaterial3D:
+	var key := "%s_%s" % [c.to_html(), emissivo]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rugoso
+	if emissivo > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emissivo
+	_mats[key] = m
+	return m
+
+func _caixa(pai: Node, pos: Vector3, tam: Vector3, mat: Material, colisao: bool = false) -> Node3D:
+	var n: Node3D
+	if colisao:
+		var corpo := StaticBody3D.new()
+		corpo.collision_layer = 1
+		corpo.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = tam
+		cs.shape = sh
+		corpo.add_child(cs)
+		n = corpo
+	else:
+		n = Node3D.new()
+	n.position = pos
+	pai.add_child(n)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = tam
+	mi.mesh = bm
+	mi.material_override = mat
+	n.add_child(mi)
+	return n
+
+func _rotulo(pai: Node, texto: String, pos: Vector3, giro_y: float, tamanho: int = 48, cor: Color = Color(0.9, 0.85, 0.7)) -> Label3D:
+	var l := Label3D.new()
+	l.text = texto
+	l.font_size = tamanho
+	l.pixel_size = 0.004
+	l.modulate = cor
+	l.outline_size = 8
+	l.outline_modulate = Color(0, 0, 0)
+	l.position = pos
+	l.rotation.y = giro_y
+	l.shaded = false
+	pai.add_child(l)
+	return l
+
+func _interagivel(pai: Node, id: String, prompt: String, pos: Vector3, area: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.set_script(Interagivel)
+	n.set("id", id)
+	n.set("prompt_text", prompt)
+	n.set("area_size", area)
+	n.position = pos
+	pai.add_child(n)
+	return n
+
+func _som(nome: String, pos: Vector3, vol: float = 0.0) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = SoundBank.get_sound(nome)
+	p.unit_size = 10.0
+	p.volume_db = vol
+	add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
+	p.play()
+
+func _rebake() -> void:
+	if not multiplayer.is_server():
+		return
+	var regiao: NavigationRegion3D = _mapa.get("_region") as NavigationRegion3D
+	if regiao:
+		regiao.bake_navigation_mesh(true)
+
+# ==============================================================================
+# 1) VELAS DO ALTAR
+# ==============================================================================
+
+func _construir_velas() -> void:
+	var xs: Array[float] = [-1.5, -0.5, 0.5, 1.5]
+	for i in range(4):
+		var pos := Vector3(xs[i], 0.2, -43.15)
+		var base := _caixa(self, pos + Vector3(0, 0.05, 0), Vector3(0.22, 0.1, 0.22), _cor(COR_VELAS[i] * 0.6, 0.4))
+		base.name = "VelaBase%d" % i
+		var cera := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.05
+		cm.bottom_radius = 0.06
+		cm.height = 0.45
+		cera.mesh = cm
+		cera.material_override = _cor(COR_VELAS[i] * 0.8)
+		cera.position = pos + Vector3(0, 0.1 + 0.225, 0)
+		add_child(cera)
+		var chama := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.16
+		chama.mesh = sm
+		chama.material_override = _cor(COR_VELAS[i], 4.0)
+		chama.position = pos + Vector3(0, 0.1 + 0.45 + 0.08, 0)
+		chama.visible = false
+		add_child(chama)
+		var luz := OmniLight3D.new()
+		luz.light_color = COR_VELAS[i]
+		luz.light_energy = 1.2
+		luz.omni_range = 5.0
+		luz.position = chama.position
+		luz.visible = false
+		add_child(luz)
+		var inter := _interagivel(self, "vela_%d" % i, "Acender a vela %s" % NOMES_VELAS[i],
+			pos + Vector3(0, 0.3, 0), Vector3(0.75, 1.1, 0.9))
+		_velas.append({"chama": chama, "luz": luz, "inter": inter})
+
+func _vela_visual(i: int, aceso: bool) -> void:
+	var v: Dictionary = _velas[i]
+	v["chama"].visible = aceso
+	v["luz"].visible = aceso
+	v["inter"].set("enabled", not aceso)
+
+# ==============================================================================
+# 2) PORTAS: SUBSOLO E CRIPTA
+# ==============================================================================
+
+func _construir_porta_subsolo() -> void:
+	var raiz: Node = _mapa.get_parent()
+	_porta_subsolo = raiz.get_node_or_null("NavigationRegion3D/Buildings/Basement/LockedBasementDoor") as Node3D
+	if _porta_subsolo:
+		_interagivel(_porta_subsolo, "porta_subsolo", "Abrir a porta do subsolo",
+			Vector3(-0.8, 0, 0), Vector3(1.8, 3.0, 3.2))
+
+func _construir_cripta() -> void:
+	var predios: Node = _mapa.get("_buildings")
+	if predios == null:
+		return
+	# Grade de ferro na entrada (vão de x -19 a -17, z -21)
+	var grade := StaticBody3D.new()
+	grade.name = "PortaCripta"
+	grade.collision_layer = 1
+	grade.collision_mask = 0
+	grade.position = Vector3(-18.0, 1.75, -21.0)
+	predios.add_child(grade)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(2.05, 3.5, 0.3)
+	cs.shape = sh
+	grade.add_child(cs)
+	var ferro := _cor(Color(0.12, 0.12, 0.14), 0.0, 0.5)
+	for i in range(7):
+		_caixa(grade, Vector3(-0.9 + i * 0.3, 0, 0), Vector3(0.07, 3.5, 0.07), ferro)
+	for y in [-1.2, 0.0, 1.2]:
+		_caixa(grade, Vector3(0, y, 0), Vector3(2.05, 0.09, 0.09), ferro)
+	_porta_cripta = grade
+	_interagivel(grade, "porta_cripta", "Abrir a grade da cripta", Vector3(0, -0.4, 0.9), Vector3(2.4, 2.8, 1.6))
+
+	# Sarcófago onde fica o primeiro pertence
+	var pedra := _cor(Color(0.35, 0.34, 0.36))
+	_caixa(predios, Vector3(-18.0, 0.4, -25.5), Vector3(2.2, 0.8, 1.0), pedra, true)
+	_caixa(predios, Vector3(-18.0, 0.85, -25.5), Vector3(2.4, 0.1, 1.2), pedra, false)
+
+func _abrir_porta_subsolo() -> void:
+	if _porta_subsolo == null:
+		return
+	_som("rangido", _porta_subsolo.global_position, 4.0)
+	var tw := create_tween()
+	tw.tween_property(_porta_subsolo, "position:y", _porta_subsolo.position.y - 3.8, 1.8).set_trans(Tween.TRANS_SINE)
+	tw.finished.connect(_rebake)
+	for c in _porta_subsolo.get_children():
+		if c.is_in_group("interactables"):
+			c.set("enabled", false)
+
+func _abrir_porta_cripta() -> void:
+	if _porta_cripta == null:
+		return
+	_som("rangido", _porta_cripta.global_position, 4.0)
+	var tw := create_tween()
+	tw.tween_property(_porta_cripta, "position:x", _porta_cripta.position.x - 2.3, 1.6).set_trans(Tween.TRANS_SINE)
+	tw.finished.connect(_rebake)
+	for c in _porta_cripta.get_children():
+		if c.is_in_group("interactables"):
+			c.set("enabled", false)
+
+# ==============================================================================
+# 3) COFRE DO COVEIRO (casa do coveiro, parede sul)
+# ==============================================================================
+
+func _construir_cofre_coveiro() -> void:
+	var predios: Node = _mapa.get("_buildings")
+	var ferro := _cor(Color(0.16, 0.17, 0.2), 0.0, 0.45)
+	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4), Vector3(1.5, 1.2, 0.7), ferro, true)
+	corpo.name = "CofreCoveiro"
+	_cofre_led = _luz_indicador(self, Vector3(-17.45, 1.0, 18.02))
+	for i in range(3):
+		_disco(self, "cofre_d%d" % i, Vector3(-18.45 + i * 0.45, 0.78, 18.03), PI, "Girar o disco")
+
+func _luz_indicador(pai: Node, pos: Vector3) -> MeshInstance3D:
+	var led := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.04
+	sm.height = 0.08
+	led.mesh = sm
+	led.material_override = _cor(Color(0.7, 0.05, 0.05), 2.0)
+	led.position = pos
+	pai.add_child(led)
+	return led
+
+# Um disco numerado que gira a cada E (0..9)
+func _disco(pai: Node, id: String, pos: Vector3, giro_y: float, prompt: String) -> void:
+	_caixa(pai, pos + Vector3(0, 0, -0.02 * cos(giro_y)), Vector3(0.3, 0.3, 0.05), _cor(Color(0.3, 0.3, 0.33), 0.0, 0.4))
+	var normal := Vector3(sin(giro_y), 0, cos(giro_y))
+	var rot := _rotulo(pai, "0", pos + normal * 0.035, giro_y, 64, Color(1.0, 0.9, 0.6))
+	_digitos[id] = rot
+	_interagivel(pai, id, prompt, pos + normal * 0.25, Vector3(0.4, 0.45, 0.5))
+
+# ==============================================================================
+# 4) RETRATOS (subsolo, parede norte)
+# ==============================================================================
+
+func _construir_retratos() -> void:
+	var madeira := _cor(Color(0.2, 0.12, 0.07))
+	for i in range(4):
+		var x: float = 12.2 + i * 2.2
+		_caixa(self, Vector3(x, -2.0, -27.7), Vector3(1.0, 1.3, 0.08), madeira)
+		var quad := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.8, 1.05)
+		quad.mesh = qm
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _textura_retrato(i)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.emission_enabled = true
+		m.emission = Color(0.9, 0.1, 0.05)
+		m.emission_energy_multiplier = 0.0
+		quad.material_override = m
+		quad.position = Vector3(x, -2.0, -27.65)
+		add_child(quad)
+		var nome := _rotulo(self, VITIMAS[i], Vector3(x, -2.85, -27.66), 0.0, 40)
+		_retratos.append({"mat": m, "nome": nome})
+		_interagivel(self, "retrato_%d" % i, "Tocar o retrato de %s" % VITIMAS[i],
+			Vector3(x, -2.0, -27.0), Vector3(1.0, 1.5, 1.2))
+
+func _textura_retrato(i: int) -> ImageTexture:
+	var larg := 48
+	var alt := 64
+	var img := Image.create(larg, alt, false, Image.FORMAT_RGBA8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 777 + i
+	var fundo := Color(0.30, 0.22, 0.14)
+	var pele: Color = [Color(0.72, 0.55, 0.42), Color(0.55, 0.4, 0.3), Color(0.8, 0.65, 0.55), Color(0.65, 0.5, 0.38)][i]
+	var cabelo: Color = [Color(0.12, 0.08, 0.06), Color(0.3, 0.3, 0.3), Color(0.5, 0.25, 0.1), Color(0.08, 0.06, 0.05)][i]
+	var roupa: Color = [Color(0.25, 0.1, 0.12), Color(0.12, 0.15, 0.2), Color(0.18, 0.22, 0.14), Color(0.2, 0.17, 0.12)][i]
+	for y in range(alt):
+		for x in range(larg):
+			var ruido: float = r.randf_range(-0.04, 0.04)
+			var c := fundo
+			# ombros
+			if y > 44 and absf(x - 24.0) < (y - 38.0) * 1.6:
+				c = roupa
+			# pescoço
+			if y > 36 and y <= 46 and absf(x - 24.0) < 5.0:
+				c = pele * 0.9
+			# cabeça (elipse)
+			var dx: float = (x - 24.0) / 12.0
+			var dy: float = (y - 24.0) / 15.0
+			if dx * dx + dy * dy < 1.0:
+				c = pele
+				if dy < -0.35:
+					c = cabelo
+			elif dx * dx + dy * dy < 1.35 and dy < 0.0:
+				c = cabelo
+			img.set_pixel(x, y, Color(c.r + ruido, c.g + ruido, c.b + ruido, 1.0))
+	# olhos escuros e boca
+	for ex in [19, 28]:
+		for ey in [23, 24]:
+			for k in range(3):
+				img.set_pixel(ex + k, ey, Color(0.05, 0.03, 0.03))
+	for mx in range(21, 28):
+		img.set_pixel(mx, 32, Color(0.35, 0.1, 0.1))
+	return ImageTexture.create_from_image(img)
+
+func _retrato_visual(i: int, aceso: bool) -> void:
+	var m: StandardMaterial3D = _retratos[i]["mat"]
+	m.emission_energy_multiplier = 0.9 if aceso else 0.0
+	(_retratos[i]["nome"] as Label3D).modulate = Color(1.0, 0.3, 0.2) if aceso else Color(0.9, 0.85, 0.7)
+
+# ==============================================================================
+# 5) ALAVANCAS (subsolo, parede leste; duas pessoas ao mesmo tempo)
+# ==============================================================================
+
+func _construir_alavancas() -> void:
+	var ferro := _cor(Color(0.15, 0.15, 0.17), 0.0, 0.5)
+	var ids := ["alavanca_a", "alavanca_b"]
+	var zs := [-27.0, -21.0]
+	for k in range(2):
+		_caixa(self, Vector3(19.68, -2.5, zs[k]), Vector3(0.12, 0.7, 0.45), ferro)
+		var pivo := Node3D.new()
+		pivo.position = Vector3(19.55, -2.5, zs[k])
+		pivo.rotation.z = 0.7
+		add_child(pivo)
+		_caixa(pivo, Vector3(0, 0.3, 0), Vector3(0.07, 0.6, 0.07), _cor(Color(0.4, 0.25, 0.12)))
+		var bola := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.09
+		sm.height = 0.18
+		bola.mesh = sm
+		bola.material_override = _cor(Color(0.7, 0.1, 0.1), 0.6)
+		bola.position = Vector3(0, 0.62, 0)
+		pivo.add_child(bola)
+		_alavancas[ids[k]] = pivo
+		_interagivel(self, ids[k], "Puxar a alavanca", Vector3(19.3, -2.4, zs[k]), Vector3(0.9, 1.1, 1.1))
+
+func _alavanca_visual(id: String, ligada: bool) -> void:
+	var pivo: Node3D = _alavancas.get(id)
+	if pivo == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(pivo, "rotation:z", -0.7 if ligada else 0.7, 0.25)
+	if ligada:
+		_som("pancada", pivo.global_position, -6.0)
+
+# ==============================================================================
+# 6) CAIXA DE FERRO (subsolo, parede sul; 4 dígitos)
+# ==============================================================================
+
+func _construir_caixa_ferro() -> void:
+	var ferro := _cor(Color(0.14, 0.14, 0.16), 0.0, 0.45)
+	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6), Vector3(2.2, 1.3, 0.6), ferro, true)
+	_caixa_led = _luz_indicador(self, Vector3(15.9, Y_SUBSOLO + 1.05, -20.92))
+	for i in range(4):
+		_disco(self, "caixa_d%d" % i, Vector3(14.25 + i * 0.5, Y_SUBSOLO + 0.7, -20.9), PI, "Girar o disco")
+
+func _luz_subsolo() -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.9, 0.55, 0.35)
+	l.light_energy = 1.0
+	l.omni_range = 9.0
+	l.position = Vector3(15.0, -1.6, -24.0)
+	add_child(l)
+
+# ==============================================================================
+# 7) PENTAGRAMA E DIÁRIO (subsolo, centro)
+# ==============================================================================
+
+func _construir_pentagrama() -> void:
+	var quad := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(4.2, 4.2)
+	quad.mesh = qm
+	_pent_mat = StandardMaterial3D.new()
+	_pent_mat.albedo_texture = _textura_pentagrama()
+	_pent_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_pent_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_pent_mat.emission_enabled = true
+	_pent_mat.emission = Color(0.8, 0.05, 0.05)
+	_pent_mat.emission_energy_multiplier = 0.25
+	quad.material_override = _pent_mat
+	quad.rotation.x = -PI / 2.0
+	quad.position = PENT_CENTRO + Vector3(0, 0.02, 0)
+	add_child(quad)
+
+	_pent_luz = OmniLight3D.new()
+	_pent_luz.light_color = Color(0.9, 0.1, 0.1)
+	_pent_luz.light_energy = 0.0
+	_pent_luz.omni_range = 7.0
+	_pent_luz.position = PENT_CENTRO + Vector3(0, 1.0, 0)
+	add_child(_pent_luz)
+
+	# As cinco pontas da estrela: aparece um pertence em cada uma
+	for k in range(5):
+		var ang: float = -PI / 2.0 + k * TAU / 5.0
+		var p := PENT_CENTRO + Vector3(cos(ang) * 1.65, 0.12, sin(ang) * 1.65)
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.11
+		sm.height = 0.22
+		mi.mesh = sm
+		mi.material_override = _cor(Color(0.95, 0.8, 0.35), 1.2)
+		mi.position = p
+		mi.visible = false
+		add_child(mi)
+		_pent_marcas.append(mi)
+
+	_pent_inter = _interagivel(self, "pentagrama", "Colocar os pertences no pentagrama",
+		PENT_CENTRO + Vector3(0, 0.5, 0), Vector3(3.4, 1.4, 3.4))
+
+	# Diário do padre (só aparece quando o pentagrama está completo)
+	_diario = Node3D.new()
+	_diario.position = PENT_CENTRO + Vector3(0, 0.05, 0)
+	_diario.visible = false
+	add_child(_diario)
+	_caixa(_diario, Vector3.ZERO, Vector3(0.38, 0.07, 0.28), _cor(Color(0.18, 0.06, 0.05), 0.2))
+	_caixa(_diario, Vector3(0, 0.04, 0), Vector3(0.1, 0.01, 0.2), _cor(Color(0.8, 0.7, 0.3), 0.6))
+	_diario_inter = _interagivel(_diario, "diario", "Ler o diário do padre", Vector3(0, 0.5, 0), Vector3(1.6, 1.2, 1.6))
+	_diario_inter.set("enabled", false)
+
+func _textura_pentagrama() -> ImageTexture:
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var centro := Vector2(n / 2.0, n / 2.0)
+	var sangue := Color(0.55, 0.02, 0.02, 0.95)
+	# círculos
+	for y in range(n):
+		for x in range(n):
+			var d: float = Vector2(x, y).distance_to(centro)
+			if (d > 117.0 and d < 122.0) or (d > 108.0 and d < 110.0):
+				img.set_pixel(x, y, sangue)
+	# estrela de cinco pontas (liga os pontos de dois em dois)
+	var pts: Array[Vector2] = []
+	for k in range(5):
+		var ang: float = -PI / 2.0 + k * TAU / 5.0
+		pts.append(centro + Vector2(cos(ang), sin(ang)) * 108.0)
+	for k in range(5):
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[(k + 2) % 5]
+		for s in range(0, 400):
+			var t: float = s / 399.0
+			var p: Vector2 = a.lerp(b, t)
+			for ox in range(-1, 2):
+				for oy in range(-1, 2):
+					var px: int = int(p.x) + ox
+					var py: int = int(p.y) + oy
+					if px >= 0 and px < n and py >= 0 and py < n:
+						img.set_pixel(px, py, sangue)
+	return ImageTexture.create_from_image(img)
+
+# ==============================================================================
+# 8) BILHETES
+# ==============================================================================
+
+func _construir_notas() -> void:
+	var papel := _cor(Color(0.85, 0.8, 0.62), 0.35)
+	var r := RandomNumberGenerator.new()
+	r.seed = 99
+	for n in NOTAS:
+		var pos: Vector3 = n[1]
+		if n[2] and _mapa.has_method("_livre"):
+			# Ao ar livre: se caiu em cima de túmulo/árvore, anda um pouco
+			var tentativas := 0
+			while not _mapa._livre(pos.x, pos.z, 1.0) and tentativas < 10:
+				pos.x += 1.5
+				tentativas += 1
+		var raiz := Node3D.new()
+		raiz.position = pos
+		raiz.rotation.y = r.randf_range(0.0, TAU)
+		add_child(raiz)
+		var folha := _caixa(raiz, Vector3.ZERO, Vector3(0.34, 0.012, 0.25), papel)
+		folha.rotation.z = r.randf_range(-0.04, 0.04)
+		# Rabisco escuro pra parecer escrito
+		_caixa(raiz, Vector3(0, 0.008, 0), Vector3(0.24, 0.004, 0.02), _cor(Color(0.1, 0.07, 0.05)))
+		_caixa(raiz, Vector3(0, 0.008, 0.06), Vector3(0.2, 0.004, 0.02), _cor(Color(0.1, 0.07, 0.05)))
+		_caixa(raiz, Vector3(0, 0.008, -0.06), Vector3(0.22, 0.004, 0.02), _cor(Color(0.1, 0.07, 0.05)))
+		_interagivel(raiz, n[0], "Ler o bilhete", Vector3(0, 0.12, 0), Vector3(0.9, 0.5, 0.9))
+
+# ==============================================================================
+# REAÇÃO ÀS MUDANÇAS DE ESTADO
+# ==============================================================================
+
+func _on_mudou(id: String, valor) -> void:
+	if id.begins_with("vela_"):
+		var i: int = id.get_slice("_", 1).to_int()
+		if i >= 0 and i < _velas.size():
+			_vela_visual(i, valor == true)
+	elif id == "porta_subsolo_aberta":
+		if valor == true:
+			_abrir_porta_subsolo()
+	elif id == "porta_cripta_aberta":
+		if valor == true:
+			_abrir_porta_cripta()
+	elif _digitos.has(id):
+		(_digitos[id] as Label3D).text = str(int(valor))
+	elif id == "cofre_aberto":
+		if valor == true and _cofre_led:
+			_cofre_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
+			_som("pancada", Vector3(-18, 1, 18), -2.0)
+	elif id == "caixa_aberto":
+		if valor == true and _caixa_led:
+			_caixa_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
+			_som("pancada", Vector3(15, -3, -21), -2.0)
+	elif id.begins_with("retrato_"):
+		var j: int = id.get_slice("_", 1).to_int()
+		if j >= 0 and j < _retratos.size():
+			_retrato_visual(j, valor == true)
+	elif id.begins_with("alavanca_") and id != "alavancas_ok":
+		_alavanca_visual(id, valor == true)
+	elif id.begins_with("pentagrama_p"):
+		var n: int = id.trim_prefix("pentagrama_p").to_int()
+		if n >= 1 and n <= 5 and valor == true:
+			_pent_marcas[n - 1].visible = true
+			_pent_mat.emission_energy_multiplier = 0.25 + 0.3 * n
+	elif id == "pentagrama_completo":
+		if valor == true:
+			_pent_mat.emission_energy_multiplier = 2.5
+			_pent_luz.light_energy = 2.0
+			_pent_inter.set("enabled", false)
+			_diario.visible = true
+			_diario_inter.set("enabled", true)
+			_som("grito", PENT_CENTRO, -10.0)
