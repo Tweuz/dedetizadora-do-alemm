@@ -325,14 +325,50 @@ func _reconstruir_capela() -> void:
 	inter.position = Vector3(0, 1.0, 0)
 	secreto.add_child(inter)
 
-	# Luz fraca de lua entrando pelos vitrais (barata: só 3 luzes)
-	for z in [-26.0, -34.0, -42.0]:
+	# Luz fria entrando pelos vitrais (poucas luzes: o modo compatível limita 8 por objeto)
+	for z in [-31.0, -40.0]:
 		var l := OmniLight3D.new()
-		l.light_color = Color(0.45, 0.5, 0.9)
-		l.light_energy = 0.6
-		l.omni_range = 9.0
-		l.position = Vector3(0, 3.8, z)
+		l.light_color = Color(0.5, 0.55, 1.0)
+		l.light_energy = 1.5
+		l.omni_range = 14.0
+		l.position = Vector3(0, 4.2, z)
 		enfeite.add_child(l)
+	# Velas no corredor central, mais perto da porta
+	_vela(enfeite, Vector3(-2.2, 0.0, -32.0), 1.0)
+	_vela(enfeite, Vector3(2.2, 0.0, -32.0), 1.0)
+
+func _mat_vitral(cor: Color) -> StandardMaterial3D:
+	var key := "vitral_%s" % cor.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	var w := 24
+	var h := 48
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(key)
+	var chumbo := Color(0.03, 0.03, 0.04)
+	for cy in range(0, h, 6):
+		for cx in range(0, w, 6):
+			var k: float = r.randf_range(0.5, 1.25)
+			var c := Color(clampf(cor.r * k, 0, 1), clampf(cor.g * k, 0, 1), clampf(cor.b * k, 0, 1))
+			for y in range(6):
+				for x in range(6):
+					var borda: bool = x == 0 or y == 0
+					img.set_pixel(cx + x, cy + y, chumbo if borda else c)
+	# cruz de chumbo no meio
+	for y in range(h):
+		img.set_pixel(w / 2, y, chumbo)
+	for x in range(w):
+		img.set_pixel(x, h / 2, chumbo)
+	var tex := ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.emission_enabled = true
+	m.emission_texture = tex
+	m.emission_energy_multiplier = 1.6
+	_mats[key] = m
+	return m
 
 func _parede_lateral(cap: Node3D, enfeite: Node3D, x: float, janelas: Array, buracos: Array, mat: Material) -> void:
 	# Lista de aberturas: [z0, z1, y0, y1]
@@ -353,9 +389,9 @@ func _parede_lateral(cap: Node3D, enfeite: Node3D, x: float, janelas: Array, bur
 		# Vitral colorido (só visual, sem colisão)
 		if ab[2] > 0.0:
 			var cores: Array = [Color(0.7, 0.12, 0.1), Color(0.15, 0.25, 0.75), Color(0.75, 0.55, 0.12), Color(0.2, 0.55, 0.3)]
-			var idx: int = int(absf(ab[0])) % 4
+			var idx: int = int((absf(ab[0]) - 27.0) / 4.5) % 4
 			var vidro := _caixa(enfeite, Vector3(x, (ab[2] + ab[3]) / 2.0, (ab[0] + ab[1]) / 2.0),
-				Vector3(0.08, ab[3] - ab[2], ab[1] - ab[0]), _mat_cor(cores[idx] * 0.7, 0.55), false)
+				Vector3(0.08, ab[3] - ab[2], ab[1] - ab[0]), _mat_vitral(cores[idx]), false)
 			vidro.name = "Vitral"
 		z_atual = ab[1]
 	if z_atual < CAP_SUL:
