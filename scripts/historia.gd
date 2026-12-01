@@ -42,6 +42,7 @@ const SPOTS: Dictionary = {
 	"s_capela_1": ["capela", Vector3(-4.2, 0.52, -29.4)],
 	"s_capela_2": ["capela", Vector3(3.9, 0.52, -34.2)],
 	"s_altar": ["capela", Vector3(-0.9, 1.13, -43.3)],
+	"s_banco_leste": ["capela", Vector3(4.6, 0.03, -21.8)],
 	"s_coveiro_1": ["coveiro", Vector3(-14.5, 0.03, 17.6)],
 	"s_coveiro_2": ["coveiro", Vector3(-21.5, 0.03, 14.5)],
 	"s_galpao_1": ["galpao", Vector3(18.0, 0.03, 16.0)],
@@ -52,7 +53,7 @@ const SPOTS: Dictionary = {
 	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8)],
 }
 # Bilhetes que sempre ficam no mesmo lugar (história)
-const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3"}
+const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3", "s_banco_leste": "n_banco"}
 # Onde cada pista NÃO pode ficar
 const PROIBIDO: Dictionary = {
 	"n_h_velas": ["capela", "cripta", "subsolo"],
@@ -637,6 +638,8 @@ func texto_nota(id: String) -> String:
 		# ---------------- HISTÓRIA (lugar fixo) ----------------
 		"n_portao":
 			return "ORDEM DE SERVIÇO — Pragas & Cia\n\nCliente: ANÔNIMO. Pagou adiantado, em dinheiro: 40 mil.\nLocal: cemitério. Praga: \"umas coisinhas\".\n\nObs.: nunca me pagaram tanto pra matar barata. Se der certo, compro uma churrasqueira.\n\n(Gil disse que o portão fechou sozinho atrás da gente. Gil exagera.)\n\n— Ivo"
+		"n_banco":
+			return "Marcas de arrasto no chão da capela, na parede do lado direito de quem entra.\n\nO último banco ali está fora do lugar. Alguém empurrava ele toda noite.\n\nEmpurrem o banco. Tem uma escada atrás. É lá embaixo que ele guardava tudo.\n\n— Ivo"
 		"n_capela_2":
 			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
 		"n_subsolo_3":

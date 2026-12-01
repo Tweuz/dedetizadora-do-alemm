@@ -339,6 +339,12 @@ func _reconstruir_capela() -> void:
 	inter.position = Vector3(0, 1.0, 0)
 	secreto.add_child(inter)
 
+	# Marcas de arrasto no chão, na frente do banco secreto (a pista visual da passagem)
+	var marca := _mat_cor(Color(0.05, 0.03, 0.02))
+	for k in range(4):
+		var mk := _caixa(cap, Vector3(5.3 + k * 0.28, 0.025, -24.0 + (k - 1.5) * 0.35), Vector3(0.05, 0.01, 2.2), marca, false)
+		mk.rotation.y = (k - 1.5) * 0.04
+
 	# Luz fria entrando pelos vitrais (poucas luzes: o modo compatível limita 8 por objeto)
 	for z in [-31.0, -40.0]:
 		var l := OmniLight3D.new()
