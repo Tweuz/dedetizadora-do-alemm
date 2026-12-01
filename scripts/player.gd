@@ -5,6 +5,7 @@ extends CharacterBody3D
 # ==============================================================================
 
 const SoundBank = preload("res://scripts/sound_bank.gd")
+const Susto = preload("res://scripts/susto.gd")
 const ItemPickupScene = preload("res://scenes/item_pickup.tscn")
 
 # Velocidades de locomoção
@@ -828,74 +829,129 @@ func _play_jumpscare_sequence(phrase_text: String, capture_idx: int) -> void:
 	if not jumpscare_control:
 		return
 
-	var idx = clamp(capture_idx, 0, 2)
-	var duration = jumpscare_durations[idx]
-	var p_pitch = jumpscare_pitches[idx]
-	var p_vol = jumpscare_volumes_db[idx]
-	var shake_mult = jumpscare_shake_multipliers[idx]
+	var idx: int = clampi(capture_idx, 0, 2)
+	var duration: float = jumpscare_durations[idx]
+	var p_pitch: float = jumpscare_pitches[idx]
+	var p_vol: float = jumpscare_volumes_db[idx]
+	var shake_mult: float = jumpscare_shake_multipliers[idx]
 
-	var black_rect = jumpscare_control.get_node_or_null("BlackRect") as ColorRect
-	var white_flash = jumpscare_control.get_node_or_null("WhiteFlashRect") as ColorRect
-	var monster_face = jumpscare_control.get_node_or_null("MonsterFace") as Control
+	# O susto antigo (tela preta + rosto quadrado) fica escondido
+	for nome in ["BlackRect", "WhiteFlashRect", "MonsterFace"]:
+		var velho := jumpscare_control.get_node_or_null(nome) as CanvasItem
+		if velho:
+			velho.visible = false
 	var phrase_label = jumpscare_control.get_node_or_null("PhraseLabel") as Label
-
-	jumpscare_control.visible = true
-	if monster_face:
-		monster_face.visible = false
 	if phrase_label:
-		phrase_label.text = phrase_text
 		phrase_label.visible = false
-	if white_flash:
-		white_flash.visible = false
-	if black_rect:
-		black_rect.color = Color(0, 0, 0, 1)
 
-	# 1. Tela preta por 0.4 s
-	await get_tree().create_timer(0.4).timeout
-	if not is_inside_tree():
-		return
+	var tela_size: Vector2 = jumpscare_control.get_viewport_rect().size
+	jumpscare_control.visible = true
 
-	# Flash branco rápido na Captura 3 antes do rosto
-	if idx == 2 and white_flash:
-		white_flash.visible = true
-		await get_tree().create_timer(0.08).timeout
-		white_flash.visible = false
+	# Camadas novas, criadas na hora: vinheta, rosto, flash vermelho, frase
+	var vinheta := TextureRect.new()
+	vinheta.texture = Susto.fazer_vinheta()
+	vinheta.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vinheta.stretch_mode = TextureRect.STRETCH_SCALE
+	vinheta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jumpscare_control.add_child(vinheta)
 
-	# Toca o grito escalado
+	var rosto := TextureRect.new()
+	var tex_a: ImageTexture = Susto.fazer_rosto(0.2, 11)
+	var tex_b: ImageTexture = Susto.fazer_rosto(1.0, 12)
+	rosto.texture = tex_a
+	rosto.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rosto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rosto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var altura: float = tela_size.y * (0.95 + 0.12 * idx)
+	var largura: float = altura * 0.75
+	rosto.size = Vector2(largura, altura)
+	rosto.pivot_offset = rosto.size / 2.0
+	rosto.position = (tela_size - rosto.size) / 2.0
+	rosto.scale = Vector2(0.15, 0.15)
+	rosto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jumpscare_control.add_child(rosto)
+
+	var flash := ColorRect.new()
+	flash.color = Color(0.9, 0.0, 0.0, 0.0)
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jumpscare_control.add_child(flash)
+
+	var frase := Label.new()
+	frase.text = phrase_text
+	frase.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	frase.position = Vector2(-tela_size.x / 2.0, -tela_size.y * 0.22)
+	frase.size = Vector2(tela_size.x, 90)
+	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	frase.add_theme_font_size_override("font_size", 40 + 6 * idx)
+	frase.add_theme_color_override("font_color", Color(0.85, 0.05, 0.05))
+	frase.add_theme_color_override("font_outline_color", Color.BLACK)
+	frase.add_theme_constant_override("outline_size", 10)
+	frase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jumpscare_control.add_child(frase)
+
+	# Som: grito alto + batida grave + camada grave do grito
 	if scream_audio_player:
 		scream_audio_player.stream = SoundBank.get_sound("grito")
 		scream_audio_player.pitch_scale = p_pitch
-		scream_audio_player.volume_db = p_vol
+		scream_audio_player.volume_db = p_vol + 3.0
 		scream_audio_player.play()
+	_tocar_camada("pancada", 8.0, 0.55)
+	_tocar_camada("grito", p_vol - 2.0, p_pitch * 0.5)
+	# A voz fala o nome, logo depois do pulo
+	get_tree().create_timer(0.25).timeout.connect(func(): Susto.falar(phrase_text))
 
-	# 2. Rosto grande + frase + tremor
-	if monster_face:
-		monster_face.visible = true
-	if phrase_label:
-		phrase_label.visible = true
+	# O rosto salta pra frente em 0.12 s, depois cresce devagar e treme
+	var pulo := create_tween()
+	pulo.tween_property(rosto, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	flash.color.a = 0.8
+	var piscar := create_tween()
+	piscar.tween_property(flash, "color:a", 0.0, 0.35)
 
 	var elapsed: float = 0.0
-	var base_shake: float = 14.0 * shake_mult
-
+	var base_shake: float = 10.0 * shake_mult
+	var proximo_quadro: float = 0.0
+	var quadro_b: bool = false
 	while elapsed < duration:
-		var delta_t = get_process_delta_time()
+		var delta_t: float = get_process_delta_time()
 		elapsed += delta_t
-		if monster_face:
-			monster_face.position = Vector2(randf_range(-base_shake, base_shake), randf_range(-base_shake, base_shake))
+		var cresce: float = 1.0 + 0.25 * (elapsed / duration)
+		rosto.scale = Vector2(cresce, cresce) if elapsed > 0.12 else rosto.scale
+		rosto.position = (tela_size - rosto.size) / 2.0 + Vector2(randf_range(-base_shake, base_shake), randf_range(-base_shake, base_shake))
+		rosto.rotation = randf_range(-0.03, 0.03) * shake_mult
+		proximo_quadro -= delta_t
+		if proximo_quadro <= 0.0:
+			quadro_b = not quadro_b
+			rosto.texture = tex_b if quadro_b else tex_a
+			proximo_quadro = randf_range(0.05, 0.12)
+			if randf() < 0.3:
+				flash.color.a = 0.35
+				var f2 := create_tween()
+				f2.tween_property(flash, "color:a", 0.0, 0.15)
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 
-	# 3. Fade para preto
-	if monster_face:
-		monster_face.visible = false
-	if phrase_label:
-		phrase_label.visible = false
-
-	var tween = create_tween()
-	if black_rect:
-		black_rect.color = Color(0, 0, 0, 1)
-		tween.tween_property(black_rect, "color:a", 0.0, 0.8)
-	await tween.finished
+	# Corte seco, depois o escuro some devagar (a tela de morte/espectador assume)
+	rosto.visible = false
+	frase.visible = false
+	vinheta.visible = false
+	flash.color = Color(0, 0, 0, 1)
+	var fim := create_tween()
+	fim.tween_property(flash, "color:a", 0.0, 0.8)
+	await fim.finished
+	for n in [vinheta, rosto, flash, frase]:
+		n.queue_free()
 	jumpscare_control.visible = false
+
+func _tocar_camada(nome: String, volume_db: float, pitch: float) -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = SoundBank.get_sound(nome)
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_become_spectator() -> void:
