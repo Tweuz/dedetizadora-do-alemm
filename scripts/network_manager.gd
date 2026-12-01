@@ -61,6 +61,12 @@ func _ready() -> void:
 	polimento.name = "VisualPolish"
 	add_child(polimento)
 
+	# Nó da história/puzzles (mesmo nome em todos os jogadores, senão os RPCs não casam)
+	var historia := Node.new()
+	historia.set_script(preload("res://scripts/historia.gd"))
+	historia.name = "Historia"
+	add_child(historia)
+
 func _connect_to_gate() -> void:
 	var gate = get_node_or_null("Cemiterio/Portao")
 	if not gate:
@@ -131,6 +137,9 @@ func _on_peer_connected(id: int) -> void:
 	print("[MULTIPLAYER] Novo peer conectado com ID: ", id)
 	if multiplayer.is_server():
 		_spawn_player(id)
+		var hist = get_node_or_null("Historia")
+		if hist:
+			hist.enviar_estado_para(id)
 		# Se os itens já foram gerados, envia o estado do portão e dos itens para o novo cliente
 		if gate_slammed_time > 0.0:
 			rpc_id(id, "rpc_sync_gate_time", gate_slammed_time)
@@ -213,11 +222,11 @@ func _ensure_navmesh() -> void:
 	if not region or not region.navigation_mesh:
 		push_warning("[NAV] NavigationRegion3D não encontrado.")
 		return
-	if region.navigation_mesh.get_polygon_count() > 0:
+	if region.navigation_mesh.get_polygon_count() > 0 and not region.has_meta("rebake"):
 		return
 	var t0: int = Time.get_ticks_msec()
 	region.bake_navigation_mesh(false)
-	print("[NAV] NavigationMesh estava vazio. Gerado na hora: %d polígonos (%d ms)." % [
+	print("[NAV] NavigationMesh gerado na hora (mapa novo): %d polígonos (%d ms)." % [
 		region.navigation_mesh.get_polygon_count(), Time.get_ticks_msec() - t0])
 
 func _spawn_ghost() -> void:

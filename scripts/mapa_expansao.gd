@@ -1,0 +1,607 @@
+extends Node3D
+
+# ==============================================================================
+# EXPANSÃO DO CEMITÉRIO + CAPELA NOVA
+# ==============================================================================
+# Este script roda dentro do Cemiterio (todos os jogadores montam o mesmo mapa,
+# porque tudo aqui é determinístico: a semente é fixa).
+#
+#  - Mapa bem maior (mais túmulos, árvores secas, ruínas da igreja queimada)
+#  - Capela grande: nave comprida, bancos, altar, vitrais, cadeira do padre
+#  - Entrada do subsolo escondida atrás de um banco (empurra com E)
+#  - Marca a navegação do fantasma pra ser refeita (rebake) com o mapa novo
+
+const LampScene := preload("res://scenes/lamp_post.tscn")
+const Interagivel := preload("res://scripts/interagivel.gd")
+
+# Limites do cemitério novo
+@export var oeste_x: float = -46.0
+@export var leste_x: float = 46.0
+@export var norte_z: float = -96.0
+@export var sul_z: float = 35.0
+
+# Capela: x de -7 a 7, z de -46 (altar, norte) a -20 (porta, sul)
+const CAP_X := 7.0
+const CAP_NORTE := -46.0
+const CAP_SUL := -20.0
+const ALTURA := 6.0
+const ESPESSURA := 0.5
+
+var _region: NavigationRegion3D
+var _buildings: Node3D
+var _mats: Dictionary = {}
+var _texs: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+var _ocupados: Array[Vector3] = []  # posições já usadas por túmulos/árvores (x, 0, z)
+
+func _ready() -> void:
+	_rng.seed = 424242
+	_region = get_parent().get_node_or_null("NavigationRegion3D") as NavigationRegion3D
+	if _region == null:
+		push_warning("[MAPA] NavigationRegion3D não encontrado; expansão cancelada.")
+		return
+	_buildings = _region.get_node_or_null("Buildings") as Node3D
+	if _buildings == null:
+		return
+
+	var t0: int = Time.get_ticks_msec()
+	_reservar_areas_antigas()
+	_reconstruir_perimetro()
+	_estender_chao()
+	_reconstruir_capela()
+	_ruinas_igreja_queimada()
+	_espalhar_tumulos()
+	_arvores_secas()
+	_postes_novos()
+	_pontos_de_item_novos()
+
+	var cadeira := get_parent().get_node_or_null("PadreAssento") as Node3D
+	if cadeira:
+		cadeira.position = Vector3(0, 0, -41.0)
+
+	_region.set_meta("rebake", true)
+	print("[MAPA] Expansão montada em %d ms." % (Time.get_ticks_msec() - t0))
+
+# ==============================================================================
+# TEXTURAS E MATERIAIS (geradas por código, sem arquivos)
+# ==============================================================================
+
+func _tex(tipo: String) -> ImageTexture:
+	if _texs.has(tipo):
+		return _texs[tipo]
+	var n := FastNoiseLite.new()
+	n.seed = hash(tipo)
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.fractal_octaves = 4
+	n.frequency = 0.06
+	var lo := Color(0.1, 0.1, 0.1)
+	var hi := Color(0.3, 0.3, 0.3)
+	match tipo:
+		"pedra":
+			lo = Color(0.14, 0.15, 0.18); hi = Color(0.30, 0.31, 0.35); n.frequency = 0.08
+		"reboco":
+			lo = Color(0.26, 0.24, 0.21); hi = Color(0.46, 0.43, 0.38)
+		"madeira":
+			lo = Color(0.05, 0.03, 0.018); hi = Color(0.20, 0.12, 0.07)
+		"terra":
+			lo = Color(0.04, 0.06, 0.04); hi = Color(0.11, 0.14, 0.09); n.frequency = 0.1
+		"carvao":
+			lo = Color(0.015, 0.015, 0.015); hi = Color(0.09, 0.08, 0.07)
+		"telha":
+			lo = Color(0.07, 0.04, 0.035); hi = Color(0.18, 0.1, 0.08)
+	var tam: int = 96
+	var img := Image.create(tam, tam, false, Image.FORMAT_RGB8)
+	for y in range(tam):
+		for x in range(tam):
+			var v: float = n.get_noise_2d(x, y) * 0.5 + 0.5
+			if tipo == "madeira":
+				v = 0.5 + 0.5 * sin(y * 0.55 + n.get_noise_2d(x * 0.15, y * 0.15) * 6.0)
+				v = clampf(v * 0.8 + 0.1, 0.0, 1.0)
+			elif tipo == "telha":
+				v = 0.5 + 0.5 * sin(y * 0.4) * (0.6 + 0.4 * n.get_noise_2d(x, y))
+			img.set_pixel(x, y, lo.lerp(hi, clampf(v, 0.0, 1.0)))
+	var t := ImageTexture.create_from_image(img)
+	_texs[tipo] = t
+	return t
+
+func _mat(tipo: String, ladrilho: float = 3.0, tint: Color = Color.WHITE) -> StandardMaterial3D:
+	var chave: String = "%s_%s_%s" % [tipo, ladrilho, tint.to_html()]
+	if _mats.has(chave):
+		return _mats[chave]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _tex(tipo)
+	m.albedo_color = tint
+	m.roughness = 0.95
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / ladrilho
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_mats[chave] = m
+	return m
+
+func _mat_cor(cor: Color, emissivo: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = 1.0
+	if emissivo > 0.0:
+		m.emission_enabled = true
+		m.emission = cor
+		m.emission_energy_multiplier = emissivo
+	return m
+
+# Caixa com colisão (opcional). Retorna o nó criado.
+func _caixa(pai: Node, centro: Vector3, tam: Vector3, mat: Material, colisao: bool = true, camada: int = 1) -> Node3D:
+	var malha := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = tam
+	malha.mesh = bm
+	malha.material_override = mat
+	if not colisao:
+		malha.position = centro
+		pai.add_child(malha)
+		return malha
+	var corpo := StaticBody3D.new()
+	corpo.position = centro
+	corpo.collision_layer = camada
+	corpo.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = tam
+	cs.shape = shape
+	corpo.add_child(cs)
+	corpo.add_child(malha)
+	pai.add_child(corpo)
+	return corpo
+
+# ==============================================================================
+# ÁREAS JÁ OCUPADAS (pra não nascer túmulo dentro de prédio)
+# ==============================================================================
+
+func _reservar_areas_antigas() -> void:
+	# Cada item: centro x, z e raio de folga
+	for a in [Vector3(0, 0, -33), Vector3(15, 0, -24), Vector3(-18, 0, -24)]:
+		_ocupados.append(a)
+
+func _livre(x: float, z: float, folga: float) -> bool:
+	# Dentro da capela (com folga)
+	if absf(x) < CAP_X + folga + 1.0 and z > CAP_NORTE - folga and z < CAP_SUL + folga:
+		return false
+	# Subsolo e cripta
+	if x > 8.0 - folga and x < 21.0 + folga and z > -29.0 - folga and z < -19.0 + folga:
+		return false
+	if x > -24.0 - folga and x < -12.0 + folga and z > -28.0 - folga and z < -20.0 + folga:
+		return false
+	# Ruínas da igreja queimada
+	if x > -10.0 - folga and x < 10.0 + folga and z > -86.0 - folga and z < -66.0 + folga:
+		return false
+	return true
+
+# ==============================================================================
+# PERÍMETRO E CHÃO
+# ==============================================================================
+
+func _reconstruir_perimetro() -> void:
+	var muros := _region.get_node_or_null("PerimeterWalls")
+	if muros == null:
+		return
+	for nome in ["WallEast", "WallWest", "WallNorth"]:
+		var antigo := muros.get_node_or_null(nome)
+		if antigo:
+			muros.remove_child(antigo)
+			antigo.queue_free()
+
+	var mat := _mat("pedra", 2.5, Color(0.8, 0.8, 0.85))
+	var altura: float = 2.2
+	var comp_z: float = sul_z - norte_z
+	var cz: float = (sul_z + norte_z) / 2.0
+	_caixa(muros, Vector3(oeste_x, altura / 2.0, cz), Vector3(0.6, altura, comp_z), mat)
+	_caixa(muros, Vector3(leste_x, altura / 2.0, cz), Vector3(0.6, altura, comp_z), mat)
+	_caixa(muros, Vector3(0, altura / 2.0, norte_z), Vector3(leste_x - oeste_x, altura, 0.6), mat)
+	# Continuação do muro sul (dos 30 m antigos até os novos limites)
+	var extra: float = leste_x - 30.0
+	_caixa(muros, Vector3(30.0 + extra / 2.0, altura / 2.0, sul_z), Vector3(extra, altura, 0.6), mat)
+	_caixa(muros, Vector3(-30.0 - extra / 2.0, altura / 2.0, sul_z), Vector3(extra, altura, 0.6), mat)
+
+func _estender_chao() -> void:
+	var comp_x: float = leste_x - oeste_x + 2.0
+	var comp_z: float = sul_z - norte_z + 2.0
+	var cz: float = (sul_z + norte_z) / 2.0
+	# Um pouco abaixo do chão antigo pra não brigar com ele (z-fighting)
+	_caixa(_region, Vector3(0, -0.53, cz), Vector3(comp_x, 1.0, comp_z), _mat("terra", 4.0))
+
+# ==============================================================================
+# CAPELA
+# ==============================================================================
+
+func _reconstruir_capela() -> void:
+	var antiga := _buildings.get_node_or_null("Chapel")
+	if antiga:
+		_buildings.remove_child(antiga)
+		antiga.queue_free()
+
+	var cap := Node3D.new()
+	cap.name = "Capela"
+	_buildings.add_child(cap)
+	# Telhado, vitrais e enfeites ficam FORA da região de navegação
+	# (senão o telhado vira "chão" andável pro fantasma)
+	var enfeite := Node3D.new()
+	enfeite.name = "CapelaEnfeites"
+	add_child(enfeite)
+
+	var parede := _mat("reboco", 3.0, Color(0.85, 0.85, 0.92))
+	var madeira := _mat("madeira", 2.0)
+	var comp: float = CAP_SUL - CAP_NORTE
+	var cz: float = (CAP_NORTE + CAP_SUL) / 2.0
+
+	# Piso de tábuas
+	_caixa(cap, Vector3(0, -0.04, cz), Vector3(CAP_X * 2.0, 0.12, comp), madeira)
+
+	# Paredes laterais com vitrais; a leste tem a passagem do subsolo (z -25 a -23)
+	var janelas: Array = [-28.5, -33.0, -37.5, -42.0]
+	_parede_lateral(cap, enfeite, -CAP_X, janelas, [], parede)
+	_parede_lateral(cap, enfeite, CAP_X, janelas, [Vector2(-25.0, -23.0)], parede)
+
+	# Parede do fundo (altar) e da frente (porta de 4 m)
+	_caixa(cap, Vector3(0, ALTURA / 2.0, CAP_NORTE), Vector3(CAP_X * 2.0 + ESPESSURA, ALTURA, ESPESSURA), parede)
+	var larg_lado: float = CAP_X - 2.0 + ESPESSURA / 2.0
+	_caixa(cap, Vector3(-(2.0 + larg_lado / 2.0), ALTURA / 2.0, CAP_SUL), Vector3(larg_lado, ALTURA, ESPESSURA), parede)
+	_caixa(cap, Vector3((2.0 + larg_lado / 2.0), ALTURA / 2.0, CAP_SUL), Vector3(larg_lado, ALTURA, ESPESSURA), parede)
+	_caixa(cap, Vector3(0, (3.6 + ALTURA) / 2.0, CAP_SUL), Vector3(4.0, ALTURA - 3.6, ESPESSURA), parede)
+
+	# Telhado de duas águas (sem colisão, fora da navegação)
+	var tel := _mat("telha", 2.0)
+	var meia: float = CAP_X + 0.7
+	var subida: float = 2.6
+	var ang: float = atan2(subida, meia)
+	var larg_tel: float = sqrt(meia * meia + subida * subida)
+	for lado in [-1, 1]:
+		var placa := _caixa(enfeite, Vector3(lado * meia / 2.0, ALTURA + subida / 2.0 + 0.1, cz),
+			Vector3(larg_tel, 0.3, comp + 1.4), tel, false)
+		placa.rotation.z = -lado * ang
+	# Empenas (triângulos nas paredes da frente e do fundo)
+	for z in [CAP_NORTE, CAP_SUL]:
+		var prisma := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(CAP_X * 2.0 + 1.0, subida, ESPESSURA)
+		prisma.mesh = pm
+		prisma.material_override = parede
+		prisma.position = Vector3(0, ALTURA + subida / 2.0, z)
+		enfeite.add_child(prisma)
+	# Vigas aparentes
+	for i in range(7):
+		var zz: float = CAP_NORTE + 2.0 + i * (comp - 4.0) / 6.0
+		_caixa(enfeite, Vector3(0, ALTURA + 0.2, zz), Vector3(CAP_X * 2.0, 0.28, 0.3), madeira, false)
+
+	# Rosácea (vitral redondo) atrás do altar
+	var rosa := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 1.5
+	cil.bottom_radius = 1.5
+	cil.height = 0.1
+	cil.radial_segments = 16
+	rosa.mesh = cil
+	rosa.material_override = _mat_cor(Color(0.75, 0.15, 0.1), 1.2)
+	rosa.rotation.x = PI / 2.0
+	rosa.position = Vector3(0, 4.3, CAP_NORTE + 0.3)
+	enfeite.add_child(rosa)
+
+	# Altar de pedra com cruz e velas
+	var pedra := _mat("pedra", 2.0)
+	_caixa(cap, Vector3(0, 0.55, -44.3), Vector3(2.8, 1.1, 1.1), pedra)
+	_caixa(cap, Vector3(0, 0.1, -43.4), Vector3(3.4, 0.2, 1.2), pedra)
+	_caixa(enfeite, Vector3(0, 2.6, -45.5), Vector3(0.18, 2.2, 0.18), madeira, false)
+	_caixa(enfeite, Vector3(0, 3.1, -45.5), Vector3(1.0, 0.18, 0.18), madeira, false)
+	for vx in [-1.0, 1.0]:
+		_vela(enfeite, Vector3(vx, 1.1, -44.3))
+	_vela(enfeite, Vector3(-2.2, 0.0, -41.0), 1.0)
+	_vela(enfeite, Vector3(2.2, 0.0, -41.0), 1.0)
+
+	# Bancos: duas colunas, sete fileiras. O lado leste deixa um corredor junto à parede.
+	for i in range(7):
+		var zz: float = -27.0 - i * 2.4
+		_banco(cap, Vector3(-4.2, 0, zz), 4.4, 0.0, madeira)
+		_banco(cap, Vector3(3.9, 0, zz), 3.8, 0.0, madeira)
+	# Bancos junto à parede oeste (fazem o banco secreto não destoar)
+	_banco(cap, Vector3(-6.3, 0, -23.8), 2.6, PI / 2.0, madeira)
+	_banco(cap, Vector3(-6.3, 0, -21.6), 1.2, PI / 2.0, madeira)
+
+	# O BANCO SECRETO: encosta na parede leste, na frente da passagem do subsolo.
+	# Camada 2: bloqueia jogadores mas o fantasma (que é fantasma) atravessa.
+	var secreto := Node3D.new()
+	secreto.name = "BancoSecreto"
+	secreto.position = Vector3(6.25, 0, -24.0)
+	secreto.add_to_group("banco_secreto")
+	add_child(secreto)  # fora da navegação: o buraco da passagem fica "aberto" pro fantasma
+	_banco(secreto, Vector3.ZERO, 2.6, PI / 2.0, madeira, 2)
+	var inter := Node3D.new()
+	inter.set_script(Interagivel)
+	inter.set("id", "banco_secreto")
+	inter.set("prompt_text", "Empurrar o banco")
+	inter.set("area_size", Vector3(2.6, 2.6, 3.4))
+	inter.position = Vector3(0, 1.0, 0)
+	secreto.add_child(inter)
+
+	# Luz fraca de lua entrando pelos vitrais (barata: só 3 luzes)
+	for z in [-26.0, -34.0, -42.0]:
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.45, 0.5, 0.9)
+		l.light_energy = 0.6
+		l.omni_range = 9.0
+		l.position = Vector3(0, 3.8, z)
+		enfeite.add_child(l)
+
+func _parede_lateral(cap: Node3D, enfeite: Node3D, x: float, janelas: Array, buracos: Array, mat: Material) -> void:
+	# Lista de aberturas: [z0, z1, y0, y1]
+	var aberturas: Array = []
+	for jz in janelas:
+		aberturas.append([jz - 0.9, jz + 0.9, 1.7, 4.4])
+	for b in buracos:
+		aberturas.append([b.x, b.y, 0.0, 2.8])
+	aberturas.sort_custom(func(a, b): return a[0] < b[0])
+
+	var z_atual: float = CAP_NORTE
+	for ab in aberturas:
+		if ab[0] > z_atual:
+			_trecho_parede(cap, x, z_atual, ab[0], 0.0, ALTURA, mat)
+		if ab[2] > 0.0:
+			_trecho_parede(cap, x, ab[0], ab[1], 0.0, ab[2], mat)
+		_trecho_parede(cap, x, ab[0], ab[1], ab[3], ALTURA, mat)
+		# Vitral colorido (só visual, sem colisão)
+		if ab[2] > 0.0:
+			var cores: Array = [Color(0.7, 0.12, 0.1), Color(0.15, 0.25, 0.75), Color(0.75, 0.55, 0.12), Color(0.2, 0.55, 0.3)]
+			var idx: int = int(absf(ab[0])) % 4
+			var vidro := _caixa(enfeite, Vector3(x, (ab[2] + ab[3]) / 2.0, (ab[0] + ab[1]) / 2.0),
+				Vector3(0.08, ab[3] - ab[2], ab[1] - ab[0]), _mat_cor(cores[idx] * 0.7, 0.55), false)
+			vidro.name = "Vitral"
+		z_atual = ab[1]
+	if z_atual < CAP_SUL:
+		_trecho_parede(cap, x, z_atual, CAP_SUL, 0.0, ALTURA, mat)
+
+func _trecho_parede(cap: Node3D, x: float, z0: float, z1: float, y0: float, y1: float, mat: Material) -> void:
+	if z1 - z0 < 0.05 or y1 - y0 < 0.05:
+		return
+	_caixa(cap, Vector3(x, (y0 + y1) / 2.0, (z0 + z1) / 2.0), Vector3(ESPESSURA, y1 - y0, z1 - z0), mat)
+
+func _banco(pai: Node3D, pos: Vector3, comprimento: float, giro: float, mat: Material, camada: int = 1) -> void:
+	var b := Node3D.new()
+	b.position = pos
+	b.rotation.y = giro
+	pai.add_child(b)
+	# Colisão única
+	var corpo := StaticBody3D.new()
+	corpo.collision_layer = camada
+	corpo.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(comprimento, 0.95, 0.6)
+	cs.shape = sh
+	cs.position = Vector3(0, 0.475, 0)
+	corpo.add_child(cs)
+	b.add_child(corpo)
+	# Visual: assento, encosto, laterais
+	_caixa(corpo, Vector3(0, 0.45, 0.05), Vector3(comprimento, 0.07, 0.5), mat, false)
+	_caixa(corpo, Vector3(0, 0.82, -0.25), Vector3(comprimento, 0.6, 0.06), mat, false)
+	for sx in [-1.0, 1.0]:
+		_caixa(corpo, Vector3(sx * (comprimento / 2.0 - 0.05), 0.45, 0.0), Vector3(0.08, 0.9, 0.6), mat, false)
+
+func _vela(pai: Node3D, pos: Vector3, altura: float = 0.0) -> void:
+	var cera := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.04
+	cm.bottom_radius = 0.05
+	cm.height = 0.3 + altura * 0.7
+	cera.mesh = cm
+	cera.material_override = _mat_cor(Color(0.85, 0.8, 0.65))
+	cera.position = pos + Vector3(0, cm.height / 2.0, 0)
+	pai.add_child(cera)
+	var chama := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.04
+	sm.height = 0.1
+	chama.mesh = sm
+	chama.material_override = _mat_cor(Color(1.0, 0.7, 0.2), 3.0)
+	chama.position = pos + Vector3(0, cm.height + 0.04, 0)
+	pai.add_child(chama)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.65, 0.3)
+	luz.light_energy = 0.7
+	luz.omni_range = 4.5
+	luz.position = chama.position
+	pai.add_child(luz)
+
+# ==============================================================================
+# RUÍNAS DA IGREJA QUEIMADA (onde a história começou)
+# ==============================================================================
+
+func _ruinas_igreja_queimada() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "RuinasIgreja"
+	_buildings.add_child(raiz)
+	var carvao := _mat("carvao", 2.0)
+	var pedra := _mat("pedra", 2.0, Color(0.55, 0.52, 0.5))
+	# Paredes quebradas em volta de um retângulo de 16 x 18
+	var segs: Array = [
+		[Vector3(-8, 1.2, -85), Vector3(0.6, 2.4, 6.0)],
+		[Vector3(-8, 0.8, -77), Vector3(0.6, 1.6, 7.0)],
+		[Vector3(-8, 1.6, -69), Vector3(0.6, 3.2, 5.0)],
+		[Vector3(8, 1.0, -84), Vector3(0.6, 2.0, 7.0)],
+		[Vector3(8, 2.0, -75), Vector3(0.6, 4.0, 5.0)],
+		[Vector3(8, 0.7, -69), Vector3(0.6, 1.4, 4.0)],
+		[Vector3(-4, 1.4, -86), Vector3(7.0, 2.8, 0.6)],
+		[Vector3(4.5, 0.9, -86), Vector3(5.0, 1.8, 0.6)],
+		[Vector3(-5, 0.9, -67), Vector3(6.0, 1.8, 0.6)],
+		[Vector3(5, 1.8, -67), Vector3(5.0, 3.6, 0.6)],
+	]
+	for s in segs:
+		_caixa(raiz, s[0], s[1], carvao if _rng.randf() < 0.7 else pedra)
+	# Vigas caídas e escombros
+	for i in range(14):
+		var p := Vector3(_rng.randf_range(-6.5, 6.5), 0.2, _rng.randf_range(-84.0, -68.0))
+		var viga := _caixa(raiz, p, Vector3(_rng.randf_range(0.2, 0.3), 0.3, _rng.randf_range(1.5, 3.5)), carvao)
+		viga.rotation.y = _rng.randf_range(0.0, PI)
+		viga.rotation.z = _rng.randf_range(-0.12, 0.12)
+	# Um altar queimado no fundo
+	_caixa(raiz, Vector3(0, 0.6, -83.5), Vector3(2.4, 1.2, 1.0), carvao)
+
+# ==============================================================================
+# TÚMULOS, ÁRVORES SECAS, POSTES, ITENS
+# ==============================================================================
+
+func _espalhar_tumulos() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "TumulosNovos"
+	_region.add_child(raiz)
+	var pedra := _mat("pedra", 2.0, Color(0.85, 0.85, 0.9))
+	var lapide_mesh := BoxMesh.new()
+	lapide_mesh.size = Vector3(0.75, 1.15, 0.18)
+	var tentativas: int = 0
+	var criados: int = 0
+	while criados < 110 and tentativas < 2000:
+		tentativas += 1
+		var x: float = _rng.randf_range(oeste_x + 2.5, leste_x - 2.5)
+		var z: float = _rng.randf_range(norte_z + 2.5, sul_z - 6.0)
+		# Só na parte nova do mapa (a parte antiga já tem túmulos)
+		if absf(x) < 30.0 and z > -35.0:
+			continue
+		if not _livre(x, z, 3.0):
+			continue
+		var perto: bool = false
+		for o in _ocupados:
+			if Vector2(o.x, o.z).distance_to(Vector2(x, z)) < 3.4:
+				perto = true
+				break
+		if perto:
+			continue
+		_ocupados.append(Vector3(x, 0, z))
+		criados += 1
+		var yaw: float = _rng.randf_range(-0.35, 0.35) + (PI if _rng.randf() < 0.5 else 0.0)
+		var tipo: float = _rng.randf()
+		var g := Node3D.new()
+		g.position = Vector3(x, 0, z)
+		g.rotation.y = yaw
+		raiz.add_child(g)
+		if tipo < 0.55:
+			# Lápide em pé (levemente torta) + montinho de terra
+			var l := _caixa(g, Vector3(0, 0.55, 0), lapide_mesh.size, pedra)
+			l.rotation.z = _rng.randf_range(-0.12, 0.12)
+			_caixa(g, Vector3(0, 0.12, 1.1), Vector3(0.9, 0.24, 1.8), _mat("terra", 1.5), false)
+		elif tipo < 0.85:
+			# Cruz de madeira
+			var madeira := _mat("madeira", 1.5)
+			_caixa(g, Vector3(0, 0.7, 0), Vector3(0.12, 1.4, 0.12), madeira)
+			_caixa(g, Vector3(0, 1.0, 0), Vector3(0.7, 0.12, 0.12), madeira, false)
+			_caixa(g, Vector3(0, 0.1, 1.0), Vector3(0.9, 0.2, 1.8), _mat("terra", 1.5), false)
+		else:
+			# Túmulo de pedra (caixa baixa)
+			_caixa(g, Vector3(0, 0.35, 0.5), Vector3(1.2, 0.7, 2.2), pedra)
+	print("[MAPA] %d túmulos novos." % criados)
+
+func _arvores_secas() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "ArvoresSecas"
+	_region.add_child(raiz)
+	var tronco_mat := _mat("carvao", 1.5, Color(1.3, 1.2, 1.1))
+	var criadas: int = 0
+	var tentativas: int = 0
+	while criadas < 45 and tentativas < 1500:
+		tentativas += 1
+		var x: float = _rng.randf_range(oeste_x + 1.5, leste_x - 1.5)
+		var z: float = _rng.randf_range(norte_z + 1.5, sul_z - 6.0)
+		if absf(x) < 31.0 and z > -36.0:
+			continue
+		if not _livre(x, z, 2.0):
+			continue
+		var perto: bool = false
+		for o in _ocupados:
+			if Vector2(o.x, o.z).distance_to(Vector2(x, z)) < 2.8:
+				perto = true
+				break
+		if perto:
+			continue
+		_ocupados.append(Vector3(x, 0, z))
+		criadas += 1
+		var alt: float = _rng.randf_range(3.2, 5.5)
+		var corpo := StaticBody3D.new()
+		corpo.position = Vector3(x, 0, z)
+		corpo.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = 0.28
+		sh.height = alt
+		cs.shape = sh
+		cs.position = Vector3(0, alt / 2.0, 0)
+		corpo.add_child(cs)
+		raiz.add_child(corpo)
+		var tronco := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.1
+		cm.bottom_radius = 0.3
+		cm.height = alt
+		cm.radial_segments = 6
+		tronco.mesh = cm
+		tronco.material_override = tronco_mat
+		tronco.position = Vector3(0, alt / 2.0, 0)
+		corpo.add_child(tronco)
+		# Galhos tortos
+		for i in range(_rng.randi_range(3, 5)):
+			var galho := MeshInstance3D.new()
+			var gm := CylinderMesh.new()
+			gm.top_radius = 0.02
+			gm.bottom_radius = 0.07
+			gm.height = _rng.randf_range(1.2, 2.2)
+			gm.radial_segments = 4
+			galho.mesh = gm
+			galho.material_override = tronco_mat
+			var h: float = alt * _rng.randf_range(0.5, 0.95)
+			galho.position = Vector3(0, h, 0)
+			galho.rotation = Vector3(_rng.randf_range(-0.9, 0.9), _rng.randf_range(0, TAU), _rng.randf_range(0.7, 1.2))
+			corpo.add_child(galho)
+
+func _postes_novos() -> void:
+	var raiz := get_parent().get_node_or_null("StreetLights")
+	if raiz == null:
+		return
+	var posicoes: Array = [
+		Vector3(-12.0, 0, -45.0), Vector3(12.0, 0, -45.0),
+		Vector3(-12.0, 0, -62.0), Vector3(12.0, 0, -62.0),
+		Vector3(-36.0, 0, -50.0), Vector3(36.0, 0, -50.0),
+		Vector3(-38.0, 0, -15.0), Vector3(38.0, 0, -15.0),
+		Vector3(-38.0, 0, 15.0), Vector3(38.0, 0, 15.0),
+		Vector3(0.0, 0, -90.0), Vector3(-30.0, 0, -80.0), Vector3(30.0, 0, -80.0),
+	]
+	var n: int = 1
+	for p in posicoes:
+		var poste := LampScene.instantiate()
+		poste.name = "LampPost_Novo%d" % n
+		n += 1
+		poste.position = p
+		raiz.add_child(poste)
+
+func _pontos_de_item_novos() -> void:
+	var raiz := get_parent().get_node_or_null("ItemSpawnPoints")
+	if raiz == null:
+		return
+	var criados: int = 0
+	var tentativas: int = 0
+	while criados < 28 and tentativas < 2000:
+		tentativas += 1
+		var x: float = _rng.randf_range(oeste_x + 3.0, leste_x - 3.0)
+		var z: float = _rng.randf_range(norte_z + 3.0, sul_z - 8.0)
+		if absf(x) < 30.0 and z > -35.0:
+			continue
+		if not _livre(x, z, 1.0):
+			continue
+		var perto: bool = false
+		for o in _ocupados:
+			if Vector2(o.x, o.z).distance_to(Vector2(x, z)) < 2.2:
+				perto = true
+				break
+		if perto:
+			continue
+		_ocupados.append(Vector3(x, 0, z))
+		criados += 1
+		var m := Marker3D.new()
+		m.name = "Item_Norte_%d" % criados
+		m.position = Vector3(x, 0.3, z)
+		m.add_to_group("item_spawn")
+		raiz.add_child(m)

@@ -340,6 +340,13 @@ func _update_interact_ray() -> void:
 				item_node = col
 			elif col.get_parent() and col.get_parent().is_in_group("items"):
 				item_node = col.get_parent()
+			elif col.get_parent() and col.get_parent().is_in_group("interactables"):
+				var inter: Node = col.get_parent()
+				if inter.get("enabled") != false:
+					_current_target_item = inter
+					interact_prompt_label.text = "[E] " + str(inter.get("prompt_text"))
+					interact_prompt_label.visible = true
+					return
 
 		if item_node and is_instance_valid(item_node):
 			_current_target_item = item_node
@@ -355,8 +362,10 @@ func _update_interact_ray() -> void:
 
 func _try_interact() -> void:
 	if _current_target_item and is_instance_valid(_current_target_item):
+		if _current_target_item.is_in_group("interactables"):
+			_current_target_item.usar(self)
 		# Solicita pegar o item
-		if _current_target_item.has_method("interact_pickup"):
+		elif _current_target_item.has_method("interact_pickup"):
 			_current_target_item.interact_pickup(self)
 
 # Executado no servidor para validar adição de item
