@@ -17,24 +17,6 @@ const NOMES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde"]
 const VITIMAS: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás"]
 const PENT_CENTRO := Vector3(15.0, Y_SUBSOLO, -24.0)
 
-# id, posição, ficar ou não longe de túmulos (só ao ar livre)
-const NOTAS: Array = [
-	["n_portao", Vector3(5.0, 0.03, 29.0), true],
-	["n_tumulo_1", Vector3(-28.0, 0.03, 22.0), true],
-	["n_tumulo_2", Vector3(30.0, 0.03, -12.0), true],
-	["n_tumulo_3", Vector3(-32.0, 0.03, -48.0), true],
-	["n_ruinas", Vector3(3.0, 0.03, -78.0), false],
-	["n_capela_1", Vector3(-4.2, 0.52, -29.4), false],
-	["n_capela_2", Vector3(-0.9, 1.13, -44.3), false],
-	["n_coveiro_1", Vector3(-14.5, 0.03, 17.6), false],
-	["n_coveiro_2", Vector3(-21.5, 0.03, 14.5), false],
-	["n_galpao", Vector3(18.0, 0.03, 16.0), false],
-	["n_cripta", Vector3(-21.5, 0.03, -22.5), false],
-	["n_subsolo_1", Vector3(19.0, Y_SUBSOLO + 0.03, -23.0), false],
-	["n_subsolo_2", Vector3(13.2, Y_SUBSOLO + 0.03, -21.6), false],
-	["n_subsolo_3", Vector3(11.0, Y_SUBSOLO + 0.03, -26.8), false],
-]
-
 var _mapa: Node = null
 var _h: Node = null
 var _mats: Dictionary = {}
@@ -53,6 +35,8 @@ var _diario: Node3D = null
 var _diario_inter: Node3D = null
 var _cofre_led: MeshInstance3D = null
 var _caixa_led: MeshInstance3D = null
+var _tentativas: Dictionary = {}   # "cofre"/"caixa" -> Label3D
+var _notas_criadas: bool = false
 
 func _ready() -> void:
 	name = "PuzzlesMundo"
@@ -65,7 +49,6 @@ func _ready() -> void:
 	_construir_alavancas()
 	_construir_caixa_ferro()
 	_construir_pentagrama()
-	_construir_notas()
 	_luz_subsolo()
 
 func _process(_d: float) -> void:
@@ -168,7 +151,7 @@ func _rebake() -> void:
 func _construir_velas() -> void:
 	var xs: Array[float] = [-1.5, -0.5, 0.5, 1.5]
 	for i in range(4):
-		var pos := Vector3(xs[i], 0.2, -43.15)
+		var pos := Vector3(xs[i], 0.2, -42.4)
 		var base := _caixa(self, pos + Vector3(0, 0.05, 0), Vector3(0.22, 0.1, 0.22), _cor(COR_VELAS[i] * 0.6, 0.4))
 		base.name = "VelaBase%d" % i
 		var cera := MeshInstance3D.new()
@@ -275,11 +258,13 @@ func _abrir_porta_cripta() -> void:
 func _construir_cofre_coveiro() -> void:
 	var predios: Node = _mapa.get("_buildings")
 	var ferro := _cor(Color(0.16, 0.17, 0.2), 0.0, 0.45)
-	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4), Vector3(1.5, 1.2, 0.7), ferro, true)
+	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4), Vector3(2.3, 1.2, 0.7), ferro, true)
 	corpo.name = "CofreCoveiro"
-	_cofre_led = _luz_indicador(self, Vector3(-17.45, 1.0, 18.02))
-	for i in range(3):
-		_disco(self, "cofre_d%d" % i, Vector3(-18.45 + i * 0.45, 0.78, 18.03), PI, "Girar o disco")
+	_cofre_led = _luz_indicador(self, Vector3(-17.05, 1.0, 18.02))
+	for i in range(6):
+		_disco(self, "cofre_d%d" % i, Vector3(-17.35 - i * 0.26, 0.7, 18.03), PI, "Girar o disco", 0.23)
+	_botao_ok(self, "cofre_ok", Vector3(-18.9, 0.7, 18.03), PI)
+	_tentativas["cofre"] = _rotulo(self, "Tentativas: 2", Vector3(-18.0, 1.02, 18.0), PI, 30, Color(0.7, 0.9, 0.7))
 
 func _luz_indicador(pai: Node, pos: Vector3) -> MeshInstance3D:
 	var led := MeshInstance3D.new()
@@ -293,12 +278,33 @@ func _luz_indicador(pai: Node, pos: Vector3) -> MeshInstance3D:
 	return led
 
 # Um disco numerado que gira a cada E (0..9)
-func _disco(pai: Node, id: String, pos: Vector3, giro_y: float, prompt: String) -> void:
-	_caixa(pai, pos + Vector3(0, 0, -0.02 * cos(giro_y)), Vector3(0.3, 0.3, 0.05), _cor(Color(0.3, 0.3, 0.33), 0.0, 0.4))
+func _disco(pai: Node, id: String, pos: Vector3, giro_y: float, prompt: String, largura: float = 0.3) -> void:
 	var normal := Vector3(sin(giro_y), 0, cos(giro_y))
-	var rot := _rotulo(pai, "0", pos + normal * 0.035, giro_y, 64, Color(1.0, 0.9, 0.6))
+	_caixa(pai, pos + normal * 0.0, Vector3(largura, largura, 0.05), _cor(Color(0.3, 0.3, 0.33), 0.0, 0.4))
+	var rot := _rotulo(pai, "0", pos + normal * 0.035, giro_y, 56, Color(1.0, 0.9, 0.6))
 	_digitos[id] = rot
-	_interagivel(pai, id, prompt, pos + normal * 0.25, Vector3(0.4, 0.45, 0.5))
+	_interagivel(pai, id, prompt, pos + normal * 0.25, Vector3(largura + 0.04, largura + 0.1, 0.5))
+
+# Botão de confirmar o código
+func _botao_ok(pai: Node, id: String, pos: Vector3, giro_y: float) -> void:
+	var normal := Vector3(sin(giro_y), 0, cos(giro_y))
+	_caixa(pai, pos, Vector3(0.24, 0.24, 0.06), _cor(Color(0.1, 0.45, 0.15), 0.8, 0.4))
+	_rotulo(pai, "OK", pos + normal * 0.035, giro_y, 44, Color(0.85, 1.0, 0.85))
+	_interagivel(pai, id, "Confirmar o código", pos + normal * 0.25, Vector3(0.3, 0.34, 0.5))
+
+func _atualizar_tentativas(prefixo: String) -> void:
+	var l: Label3D = _tentativas.get(prefixo)
+	if l == null or _h == null:
+		return
+	if _h.tem(prefixo + "_aberto"):
+		l.text = "ABERTO"
+		l.modulate = Color(0.4, 1.0, 0.4)
+	elif _h.tem(prefixo + "_travado"):
+		l.text = "TRAVADO"
+		l.modulate = Color(1.0, 0.25, 0.2)
+	else:
+		l.text = "Tentativas: %d" % (_h.MAX_ERROS - int(_h.estado.get(prefixo + "_erros", 0)))
+		l.modulate = Color(0.7, 0.9, 0.7)
 
 # ==============================================================================
 # 4) RETRATOS (subsolo, parede norte)
@@ -412,10 +418,12 @@ func _alavanca_visual(id: String, ligada: bool) -> void:
 
 func _construir_caixa_ferro() -> void:
 	var ferro := _cor(Color(0.14, 0.14, 0.16), 0.0, 0.45)
-	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6), Vector3(2.2, 1.3, 0.6), ferro, true)
-	_caixa_led = _luz_indicador(self, Vector3(15.9, Y_SUBSOLO + 1.05, -20.92))
-	for i in range(4):
-		_disco(self, "caixa_d%d" % i, Vector3(14.25 + i * 0.5, Y_SUBSOLO + 0.7, -20.9), PI, "Girar o disco")
+	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6), Vector3(2.9, 1.3, 0.6), ferro, true)
+	_caixa_led = _luz_indicador(self, Vector3(16.2, Y_SUBSOLO + 1.05, -20.92))
+	for i in range(6):
+		_disco(self, "caixa_d%d" % i, Vector3(15.75 - i * 0.3, Y_SUBSOLO + 0.7, -20.9), PI, "Girar o disco", 0.26)
+	_botao_ok(self, "caixa_ok", Vector3(13.85, Y_SUBSOLO + 0.7, -20.9), PI)
+	_tentativas["caixa"] = _rotulo(self, "Tentativas: 2", Vector3(15.0, Y_SUBSOLO + 1.1, -20.92), PI, 30, Color(0.7, 0.9, 0.7))
 
 func _luz_subsolo() -> void:
 	var l := OmniLight3D.new()
@@ -517,12 +525,29 @@ func _textura_pentagrama() -> ImageTexture:
 # ==============================================================================
 
 func _construir_notas() -> void:
-	var papel := _cor(Color(0.85, 0.8, 0.62), 0.35)
+	if _notas_criadas or _h == null:
+		return
+	var mapa: Dictionary = _h.dados.get("notas", {})
+	if mapa.is_empty():
+		return
+	_notas_criadas = true
+	var papeis: Array[StandardMaterial3D] = []
+	for v in range(3):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _textura_papel(v)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.emission_enabled = true
+		m.emission_texture = m.albedo_texture
+		m.emission_energy_multiplier = 0.12
+		m.albedo_color = Color(0.85, 0.85, 0.85)
+		m.roughness = 1.0
+		papeis.append(m)
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
-	for n in NOTAS:
-		var pos: Vector3 = n[1]
-		if n[2] and _mapa.has_method("_livre"):
+	for spot in mapa:
+		var info: Array = _h.SPOTS[spot]
+		var pos: Vector3 = info[1]
+		if info[0] == "livre" and _mapa.has_method("_livre"):
 			# Ao ar livre: se caiu em cima de túmulo/árvore, anda um pouco
 			var tentativas := 0
 			while not _mapa._livre(pos.x, pos.z, 1.0) and tentativas < 10:
@@ -532,20 +557,65 @@ func _construir_notas() -> void:
 		raiz.position = pos
 		raiz.rotation.y = r.randf_range(0.0, TAU)
 		add_child(raiz)
-		var folha := _caixa(raiz, Vector3.ZERO, Vector3(0.34, 0.012, 0.25), papel)
+		var folha := _caixa(raiz, Vector3.ZERO, Vector3(0.42, 0.012, 0.31), papeis[r.randi_range(0, 2)])
 		folha.rotation.z = r.randf_range(-0.04, 0.04)
-		# Rabisco escuro pra parecer escrito
-		_caixa(raiz, Vector3(0, 0.008, 0), Vector3(0.24, 0.004, 0.02), _cor(Color(0.1, 0.07, 0.05)))
-		_caixa(raiz, Vector3(0, 0.008, 0.06), Vector3(0.2, 0.004, 0.02), _cor(Color(0.1, 0.07, 0.05)))
-		_caixa(raiz, Vector3(0, 0.008, -0.06), Vector3(0.22, 0.004, 0.02), _cor(Color(0.1, 0.07, 0.05)))
-		_interagivel(raiz, n[0], "Ler o bilhete", Vector3(0, 0.12, 0), Vector3(0.9, 0.5, 0.9))
+		_interagivel(raiz, mapa[spot], "Ler o bilhete", Vector3(0, 0.12, 0), Vector3(0.9, 0.5, 0.9))
+
+# Papel amarelado com manchas, bordas rasgadas e letra de mão (linhas tortas)
+func _textura_papel(variacao: int) -> ImageTexture:
+	var w := 68
+	var h := 50
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 4000 + variacao
+	var base: Color = [Color(0.86, 0.8, 0.62), Color(0.8, 0.74, 0.58), Color(0.9, 0.86, 0.74)][variacao]
+	for y in range(h):
+		for x in range(w):
+			var ruido: float = r.randf_range(-0.05, 0.05)
+			var borda: float = minf(minf(x, w - 1 - x), minf(y, h - 1 - y))
+			var escuro: float = clampf(1.0 - borda / 4.0, 0.0, 1.0) * 0.22
+			var c := Color(base.r + ruido - escuro, base.g + ruido - escuro, base.b + ruido - escuro, 1.0)
+			img.set_pixel(x, y, c)
+	# manchas de umidade/sangue
+	for k in range(3 + variacao):
+		var cx: float = r.randf_range(8.0, w - 8.0)
+		var cy: float = r.randf_range(8.0, h - 8.0)
+		var rr: float = r.randf_range(3.0, 8.0)
+		var cor := Color(0.4, 0.28, 0.12, 0.5) if k % 2 == 0 else Color(0.45, 0.04, 0.04, 0.55)
+		for y in range(int(cy - rr), int(cy + rr) + 1):
+			for x in range(int(cx - rr), int(cx + rr) + 1):
+				if x >= 0 and x < w and y >= 0 and y < h and Vector2(x, y).distance_to(Vector2(cx, cy)) < rr:
+					var o: Color = img.get_pixel(x, y)
+					img.set_pixel(x, y, o.lerp(Color(cor.r, cor.g, cor.b), cor.a))
+	# linhas de escrita: pedacinhos pretos com altura tremida, palavras separadas por vãos
+	var tinta := Color(0.1, 0.07, 0.06)
+	var y0: int = 6
+	while y0 < h - 5:
+		var x := 6
+		var fim: int = w - 6 - r.randi_range(0, 18)
+		while x < fim:
+			var palavra: int = r.randi_range(3, 9)
+			for i in range(palavra):
+				if x + i >= w - 4:
+					break
+				var yy: int = y0 + r.randi_range(-1, 1)
+				img.set_pixel(x + i, yy, tinta)
+				if r.randf() < 0.5:
+					img.set_pixel(x + i, yy - 1, tinta)
+			x += palavra + 2
+		y0 += 6
+	return ImageTexture.create_from_image(img)
 
 # ==============================================================================
 # REAÇÃO ÀS MUDANÇAS DE ESTADO
 # ==============================================================================
 
 func _on_mudou(id: String, valor) -> void:
-	if id.begins_with("vela_"):
+	if id == "semente":
+		_construir_notas()
+	elif id.ends_with("_erros") or id.ends_with("_travado"):
+		_atualizar_tentativas(id.get_slice("_", 0))
+	elif id.begins_with("vela_"):
 		var i: int = id.get_slice("_", 1).to_int()
 		if i >= 0 and i < _velas.size():
 			_vela_visual(i, valor == true)
@@ -558,10 +628,12 @@ func _on_mudou(id: String, valor) -> void:
 	elif _digitos.has(id):
 		(_digitos[id] as Label3D).text = str(int(valor))
 	elif id == "cofre_aberto":
+		_atualizar_tentativas("cofre")
 		if valor == true and _cofre_led:
 			_cofre_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
 			_som("pancada", Vector3(-18, 1, 18), -2.0)
 	elif id == "caixa_aberto":
+		_atualizar_tentativas("caixa")
 		if valor == true and _caixa_led:
 			_caixa_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
 			_som("pancada", Vector3(15, -3, -21), -2.0)

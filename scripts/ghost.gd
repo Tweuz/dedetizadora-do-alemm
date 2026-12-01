@@ -62,20 +62,20 @@ enum State {
 
 # Velocidades de Locomoção
 @export_group("Velocidades")
-@export var patrol_speed: float = 2.0  # Velocidade lenta de patrulha (~2.0 m/s)
-@export var chase_speed: float = 3.2   # Velocidade de perseguição (~3.2 m/s)
-@export var search_speed: float = 2.0  # Velocidade ao ir pro último local visto (~2.0 m/s)
+@export var patrol_speed: float = 2.6  # Velocidade lenta de patrulha (~2.0 m/s)
+@export var chase_speed: float = 4.2   # Velocidade de perseguição (~3.2 m/s)
+@export var search_speed: float = 2.9  # Velocidade ao ir pro último local visto (~2.0 m/s)
 @export var rotation_speed: float = 4.0 # Velocidade angular de rotação suave
 
 # Detecção e Percepção
 @export_group("Percepção")
-@export var fov_angle_deg: float = 90.0        # Cone de visão total (graus)
-@export var max_view_distance: float = 20.0    # Alcance máximo de visão (metros)
+@export var fov_angle_deg: float = 130.0        # Cone de visão total (graus)
+@export var max_view_distance: float = 30.0    # Alcance máximo de visão (metros)
 @export var eye_height_offset: float = 1.95    # Altura dos olhos para checagem de Raycast
 @export var target_chest_height: float = 1.2   # Altura do peito do jogador (1º raycast)
 @export var target_head_height: float = 1.6    # Altura da cabeça do jogador (2º raycast)
-@export var suspicion_time: float = 3.0        # Tempo parado olhando na direção do barulho
-@export var suspicion_turn_speed: float = 3.0  # Velocidade de giro até o barulho
+@export var suspicion_time: float = 2.5        # Tempo parado olhando na direção do barulho
+@export var suspicion_turn_speed: float = 7.0  # Velocidade de giro até o barulho
 @export var wait_scan_angle_deg: float = 60.0  # Quanto ele gira pra cada lado nos pontos de espera
 @export var wait_scan_speed: float = 1.2       # Velocidade do giro nos pontos de espera
 @export var catch_distance: float = 1.2        # Distância para capturar o jogador
@@ -84,8 +84,8 @@ enum State {
 @export_group("Busca e Cooldown")
 @export var lose_sight_time: float = 3.0    # Tempo sem ver antes de mudar de perseguição para busca
 @export var search_spin_duration: float = 6.0 # Duração girando e procurando no último ponto visto
-@export var chase_cooldown_time: float = 40.0 # Pausa pós-busca sem perseguir ninguém (apenas patrulha)
-@export var caught_cooldown_time: float = 30.0 # Pausa após capturar alguém sem perseguir ninguém (~30 s)
+@export var chase_cooldown_time: float = 4.0 # Pausa pós-busca sem perseguir ninguém (apenas patrulha)
+@export var caught_cooldown_time: float = 0.0 # Pausa após capturar alguém sem perseguir ninguém (~30 s)
 
 # Apagão dos Postes
 @export_group("Apagão de Luzes")
@@ -134,6 +134,17 @@ var _visual: Node3D = null
 var _head: Node3D = null
 var _arm_l: Node3D = null
 var _arm_r: Node3D = null
+var _script_lock: bool = false      # Servidor: fantasma preso numa cena (ex.: trancando alguém na cela)
+var _stand_parts: Array[Node3D] = []   # Peças da forma "em pé" (esconde quando senta ou vira bicho)
+var _sit_root: Node3D = null           # Corpo sentado (cabeça baixa, mãos nos joelhos)
+var _creature_root: Node3D = null      # Forma de bicho rastejando (depois de acordar)
+var _creature_limbs: Array = []        # [{pivo, cotovelo, fase}]
+var _creature_head: Node3D = null
+var _creature_jaw: Node3D = null
+var _creature_blend: float = 0.0
+var _grin_t: float = 0.0
+var _head_meshes: Array[Node3D] = []
+var _wake_timer_visual: float = 0.0   # todos: conta o tempo da cena de acordar (pra só virar bicho depois)
 var _prev_pos: Vector3 = Vector3.ZERO
 var _anim_speed: float = 0.0
 var _anim_t: float = 0.0
@@ -231,6 +242,7 @@ func _build_visual() -> void:
 	manto_node.material_override = manto
 	manto_node.position = Vector3(0, 0.95, 0)
 	_visual.add_child(manto_node)
+	_stand_parts.append(manto_node)
 
 	# Ombros
 	var ombro_mesh := SphereMesh.new()
@@ -242,6 +254,7 @@ func _build_visual() -> void:
 	ombros.position = Vector3(0, 1.75, 0)
 	ombros.scale = Vector3(1.25, 0.75, 0.85)
 	_visual.add_child(ombros)
+	_stand_parts.append(ombros)
 
 	# Cabeça alongada, levemente inclinada
 	_head = Node3D.new()
@@ -256,6 +269,7 @@ func _build_visual() -> void:
 	cabeca.scale = Vector3(0.78, 1.15, 0.8)
 	cabeca.position = Vector3(0, 0, -0.05) # rosto fundo dentro do capuz
 	_head.add_child(cabeca)
+	_head_meshes.append(cabeca)
 
 	# Capuz escuro em volta do rosto
 	var capuz_mesh := SphereMesh.new()
@@ -267,10 +281,15 @@ func _build_visual() -> void:
 	capuz.scale = Vector3(0.95, 1.4, 1.05)
 	capuz.position = Vector3(0, 0.03, 0.06)
 	_head.add_child(capuz)
+	_head_meshes.append(capuz)
 
 	# Braços compridos (pivô no ombro, balançam ao andar)
 	_arm_l = _make_arm(manto, pele, -0.34)
 	_arm_r = _make_arm(manto, pele, 0.34)
+	_stand_parts.append(_arm_l)
+	_stand_parts.append(_arm_r)
+	_build_seated(manto, pele)
+	_build_creature(manto, pele)
 
 	# Olhos vermelhos agora ficam na "cara" da cabeça (e inclinam junto)
 	if eyes_node:
@@ -281,6 +300,112 @@ func _build_visual() -> void:
 		eyes_node.position = Vector3.ZERO
 
 	_prev_pos = global_position
+
+
+func _cilindro(pai: Node3D, mat: Material, topo: float, base: float, altura: float, pos: Vector3, rot_x: float = 0.0, rot_z: float = 0.0) -> MeshInstance3D:
+	var m := CylinderMesh.new()
+	m.top_radius = topo
+	m.bottom_radius = base
+	m.height = altura
+	m.radial_segments = 8
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.material_override = mat
+	n.position = pos
+	n.rotation.x = rot_x
+	n.rotation.z = rot_z
+	pai.add_child(n)
+	return n
+
+func _caixinha(pai: Node3D, mat: Material, tam: Vector3, pos: Vector3, rot_x: float = 0.0) -> MeshInstance3D:
+	var m := BoxMesh.new()
+	m.size = tam
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.material_override = mat
+	n.position = pos
+	n.rotation.x = rot_x
+	pai.add_child(n)
+	return n
+
+# Corpo sentado na cadeira: costas curvadas, mãos nos joelhos, cabeça pendendo.
+# (a origem do fantasma fica 0,2 m acima do chão; o assento está em y = +0,34)
+func _build_seated(manto: Material, pele: Material) -> void:
+	_sit_root = Node3D.new()
+	_sit_root.name = "CorpoSentado"
+	_sit_root.visible = false
+	_visual.add_child(_sit_root)
+	_cilindro(_sit_root, manto, 0.15, 0.27, 0.85, Vector3(0, 0.78, 0.08), -0.3)       # tronco curvado pra frente
+	_cilindro(_sit_root, manto, 0.17, 0.2, 0.3, Vector3(0, 1.22, -0.12), -0.5)        # ombros caídos
+	_caixinha(_sit_root, manto, Vector3(0.46, 0.17, 0.62), Vector3(0, 0.43, -0.22))   # coxas
+	for sx in [-1.0, 1.0]:
+		_caixinha(_sit_root, manto, Vector3(0.17, 0.62, 0.17), Vector3(sx * 0.14, 0.02, -0.5))  # canelas
+		_caixinha(_sit_root, pele, Vector3(0.14, 0.07, 0.3), Vector3(sx * 0.14, -0.22, -0.58))  # pés
+		# braço: do ombro até o joelho
+		_cilindro(_sit_root, manto, 0.055, 0.045, 0.66, Vector3(sx * 0.3, 0.82, -0.28), 0.55)
+		var mao := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.12
+		mao.mesh = sm
+		mao.material_override = pele
+		mao.position = Vector3(sx * 0.22, 0.58, -0.5)
+		mao.scale = Vector3(0.9, 0.7, 1.4)
+		_sit_root.add_child(mao)
+
+# Forma de bicho: rastejando, membros longos e dobrados, boca escancarada.
+func _build_creature(manto: Material, pele: Material) -> void:
+	_creature_root = Node3D.new()
+	_creature_root.name = "FormaBicho"
+	_creature_root.visible = false
+	_visual.add_child(_creature_root)
+	# tronco alongado, bem baixo (eixo ao longo de z)
+	_cilindro(_creature_root, manto, 0.2, 0.26, 1.15, Vector3(0, 0.72, 0.1), PI / 2.0 - 0.15)
+	# costelas/coluna aparecendo
+	for i in range(5):
+		_caixinha(_creature_root, pele, Vector3(0.08, 0.1, 0.1), Vector3(0, 0.98 - abs(i - 2) * 0.02, 0.5 - i * 0.22))
+	# pescoço comprido erguido e cabeça com mandíbula aberta
+	_cilindro(_creature_root, manto, 0.08, 0.13, 0.7, Vector3(0, 0.98, -0.62), -1.0)
+	_creature_head = Node3D.new()
+	_creature_head.position = Vector3(0, 1.28, -0.95)
+	_creature_root.add_child(_creature_head)
+	var crani := SphereMesh.new()
+	crani.radius = 0.2
+	crani.height = 0.4
+	var cr := MeshInstance3D.new()
+	cr.mesh = crani
+	cr.material_override = pele
+	cr.scale = Vector3(0.8, 0.9, 1.25)
+	_creature_head.add_child(cr)
+	_creature_jaw = Node3D.new()
+	_creature_jaw.position = Vector3(0, -0.08, -0.12)
+	_creature_head.add_child(_creature_jaw)
+	var boca_mat := StandardMaterial3D.new()
+	boca_mat.albedo_color = Color(0.12, 0.0, 0.0)
+	boca_mat.emission_enabled = true
+	boca_mat.emission = Color(0.4, 0.0, 0.0)
+	_caixinha(_creature_jaw, boca_mat, Vector3(0.22, 0.05, 0.38), Vector3(0, -0.05, -0.1))
+	for dx in [-0.07, -0.02, 0.03, 0.08]:
+		_caixinha(_creature_jaw, pele, Vector3(0.015, 0.07, 0.015), Vector3(dx, 0.0, -0.26))
+		_caixinha(_creature_head, pele, Vector3(0.015, 0.07, 0.015), Vector3(dx, -0.07, -0.34))
+	# quatro membros longos com cotovelo, abertos pros lados
+	_creature_limbs.clear()
+	for idx in range(4):
+		var lado: float = -1.0 if idx % 2 == 0 else 1.0
+		var frente: float = -0.4 if idx < 2 else 0.6
+		var pivo := Node3D.new()
+		pivo.position = Vector3(lado * 0.26, 0.82, frente)
+		_creature_root.add_child(pivo)
+		var base_rot_z: float = lado * 1.05
+		pivo.rotation.z = base_rot_z
+		_cilindro(pivo, manto, 0.05, 0.04, 0.8, Vector3(0, -0.4, 0))
+		var cot := Node3D.new()
+		cot.position = Vector3(0, -0.8, 0)
+		cot.rotation.z = -lado * 1.9
+		pivo.add_child(cot)
+		_cilindro(cot, manto, 0.04, 0.025, 0.85, Vector3(0, -0.42, 0))
+		_caixinha(cot, pele, Vector3(0.18, 0.03, 0.22), Vector3(0, -0.86, -0.04))
+		_creature_limbs.append({"pivo": pivo, "cot": cot, "fase": (0.0 if idx % 3 == 0 else PI), "base": base_rot_z})
 
 func _make_arm(manto: Material, pele: Material, x: float) -> Node3D:
 	var pivo := Node3D.new()
@@ -314,6 +439,8 @@ func _make_arm(manto: Material, pele: Material, x: float) -> Node3D:
 func _process(delta: float) -> void:
 	if not _visual or delta <= 0.0:
 		return
+	if _wake_timer_visual > 0.0:
+		_wake_timer_visual -= delta
 	var vel: float = (global_position - _prev_pos).length() / delta
 	_prev_pos = global_position
 	_anim_speed = lerpf(_anim_speed, minf(vel, 6.0), 5.0 * delta)
@@ -321,26 +448,77 @@ func _process(delta: float) -> void:
 	_anim_t += delta * (1.0 + _anim_speed * 0.9)
 	var anda: float = clampf(_anim_speed / 3.0, 0.0, 1.0)
 
-	# Sentado enquanto vigia; levanta devagar quando é provocado
+	# Fases do visual: sentado (vigia) -> bicho (depois que acorda)
 	var sentado: bool = (current_phase == Phase.PRESENCE)
-	_seat_blend = lerpf(_seat_blend, 1.0 if sentado else 0.0, 1.6 * delta)
+	var bicho: bool = (current_phase == Phase.ACTIVE) and _wake_timer_visual <= 0.0
+	_seat_blend = lerpf(_seat_blend, 1.0 if sentado else 0.0, 4.0 * delta)
+	_creature_blend = lerpf(_creature_blend, 1.0 if bicho else 0.0, 3.0 * delta)
 	var sb: float = _seat_blend
+	var cb: float = _creature_blend
+	var em_pe: bool = sb < 0.5 and cb < 0.5
+	for parte in _stand_parts:
+		parte.visible = em_pe
+	for hm in _head_meshes:
+		hm.visible = cb < 0.5
+	if _sit_root:
+		_sit_root.visible = sb >= 0.5
+	if _creature_root:
+		_creature_root.visible = cb >= 0.5
 
-	# Flutua de leve, inclina pra frente ao andar, balança de lado
-	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035 * (1.0 - 0.85 * sb) - 0.62 * sb
-	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda + 0.2 * sb, 5.0 * delta)
+	if sb >= 0.5:
+		# Sentado: quase imóvel, só respira e a cabeça balança de leve
+		_visual.position.y = 0.0
+		_visual.rotation = Vector3.ZERO
+		if _head:
+			_head.position = _head.position.lerp(Vector3(0, 1.42, -0.34), 6.0 * delta)
+			_head.rotation.x = lerpf(_head.rotation.x, -0.85 + sin(_anim_t * 0.6) * 0.03, 4.0 * delta)
+			_head.rotation.z = lerpf(_head.rotation.z, 0.12, 3.0 * delta)
+		return
+
+	if cb >= 0.5 and _creature_root:
+		# Bicho: corpo baixo, ondulando, membros alternados; boca abre e fecha
+		_visual.position.y = 0.0
+		_visual.rotation = Vector3.ZERO
+		var passo: float = _anim_t * 2.6
+		_creature_root.position.y = -0.1 + sin(passo * 2.0) * 0.03 * anda
+		_creature_root.rotation.z = sin(passo) * 0.05 * anda
+		for l in _creature_limbs:
+			var pv: Node3D = l["pivo"]
+			var ct: Node3D = l["cot"]
+			pv.rotation.x = sin(passo + l["fase"]) * 0.7 * (0.25 + anda)
+			pv.rotation.z = l["base"] + sin(passo + l["fase"] + 1.2) * 0.12 * anda
+			ct.rotation.x = maxf(0.0, sin(passo + l["fase"] + 1.2)) * 0.6 * anda
+		if _creature_head:
+			_creature_head.rotation.y = sin(_anim_t * 1.7) * 0.25
+			_creature_head.rotation.x = 0.15 + sin(_anim_t * 2.3) * 0.08
+			if _head:
+				_head.position = _creature_root.position + _creature_head.position
+				_head.rotation = Vector3(_creature_head.rotation.x, _creature_head.rotation.y, 0.0)
+		if _creature_jaw:
+			_creature_jaw.rotation.x = 0.35 + (0.35 * (0.5 + 0.5 * sin(_anim_t * 4.0))) * (0.4 + anda)
+		if _grin_t > 0.0:
+			# Sorriso largo e a cabeça inclinada, olhando fixo
+			_grin_t -= delta
+			if _creature_jaw:
+				_creature_jaw.rotation.x = 0.95
+			_creature_head.rotation.y = 0.0
+			_creature_head.rotation.x = -0.1
+			if _head:
+				_head.rotation = Vector3(-0.1, 0.0, 0.35)
+		return
+
+	# Em pé (transição ou antes de virar bicho)
+	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda, 5.0 * delta)
 	_visual.rotation.z = sin(_anim_t * 1.3) * 0.035 * (1.0 + anda)
-
-	# Cabeça inclinada, "escutando"
 	if _head:
+		_head.position = _head.position.lerp(Vector3(0, 1.95, 0), 6.0 * delta)
 		_head.rotation.z = lerpf(_head.rotation.z, 0.18 + sin(_anim_t * 0.7) * 0.08, 3.0 * delta)
-		_head.rotation.x = lerpf(_head.rotation.x, 0.08 * anda + 0.7 * sb, 3.0 * delta)
-
-	# Braços balançando em sentidos opostos
+		_head.rotation.x = lerpf(_head.rotation.x, 0.08 * anda, 3.0 * delta)
 	if _arm_l and _arm_r:
-		var balanco: float = sin(_anim_t * 2.2) * (0.12 + 0.35 * anda) * (1.0 - sb)
-		_arm_l.rotation.x = balanco - 1.1 * sb
-		_arm_r.rotation.x = -balanco - 1.1 * sb
+		var balanco: float = sin(_anim_t * 2.2) * (0.12 + 0.35 * anda)
+		_arm_l.rotation.x = balanco
+		_arm_r.rotation.x = -balanco
 
 func _apply_appearance_visibility() -> void:
 	# Na Fase 0, o fantasma é invisível e sem colisão física
@@ -488,6 +666,22 @@ func provoke(player: Node, reason: String = "") -> void:
 	velocity = Vector3.ZERO
 	_wake_effects.rpc()
 
+# Barulhão (ex.: errou a senha do cofre): se ele ainda está sentado, acorda; senão vem até o local
+func alertar(pos: Vector3, jogador: Node = null) -> void:
+	if not multiplayer.is_server():
+		return
+	if current_phase == Phase.PRESENCE:
+		provoke(jogador, "barulhão")
+		_last_seen_player_pos = pos
+		return
+	if current_phase != Phase.ACTIVE or _script_lock or _wake_timer > 0.0:
+		return
+	if current_state == State.CHASE:
+		return
+	_last_seen_player_pos = pos
+	_chase_cooldown_timer = 0.0
+	_enter_search()
+
 func _random_alive_player() -> CharacterBody3D:
 	var vivos: Array = []
 	for p in get_tree().get_nodes_in_group("players"):
@@ -517,6 +711,10 @@ func _physics_process(delta: float) -> void:
 
 	# Antes do portão bater o fantasma não faz nada
 	if current_phase == Phase.CALM:
+		return
+
+	if _script_lock:
+		velocity = Vector3.ZERO
 		return
 
 	if _rage_timer > 0.0:
@@ -586,6 +784,7 @@ func _check_gate_status_fallback() -> void:
 # Barulho de quando ele acorda (roda em todos): pancada, rangido e um grito abafado
 @rpc("call_local", "reliable")
 func _wake_effects() -> void:
+	_wake_timer_visual = wake_duration
 	_play_wake_sound("pancada", 4.0, 0.0)
 	_play_wake_sound("rangido", 2.0, 0.9)
 	_play_wake_sound("grito", -4.0, 2.2)
@@ -883,6 +1082,9 @@ func _state_chase_process(delta: float) -> void:
 		_chase_cooldown_timer = caught_cooldown_time
 		current_state = State.PATROL
 		_pick_distant_patrol_point()
+		# Segunda captura: ele fica parado até levar o jogador pra cela (cena)
+		if _current_target_player.get("lives") == 1:
+			_script_lock = true
 		return
 
 	# Checa se ainda tem linha de visão direta
@@ -902,6 +1104,101 @@ func _state_chase_process(delta: float) -> void:
 	_move_along_path(chase_speed * _rage_mult(), delta)
 
 # ==============================================================================
+# CENA DA CELA (segunda captura)
+# ==============================================================================
+
+func _yaw_para(de: Vector3, para: Vector3) -> float:
+	var d: Vector3 = para - de
+	return atan2(-d.x, -d.z)
+
+@rpc("call_local", "reliable")
+func _sorrir() -> void:
+	_grin_t = 2.8
+	_play_wake_sound("sussurro", 2.0, 0.0)
+
+# O padre leva o jogador até a cela, sai, e tranca a grade olhando e sorrindo.
+# Quem estiver olhando enquanto ele tranca é visto: ele vira o rosto e vai atrás.
+func prender_na_cela(player: CharacterBody3D) -> void:
+	if not multiplayer.is_server() or not is_instance_valid(player):
+		return
+	var hist: Node = get_tree().root.find_child("Historia", true, false)
+	var cs := get_tree().get_first_node_in_group("cell_spot") as Node3D
+	var preso_pos: Vector3 = cs.global_position if cs else Vector3(36.9, 0.5, -26.0)
+	var peer: int = str(player.name).to_int()
+	_script_lock = true
+	current_state = State.PATROL
+	_current_target_player = null
+
+	# 1) Preso dentro da cela, olhando pra grade; o padre entra junto
+	player.rpc_teleport.rpc(preso_pos)
+	await get_tree().create_timer(0.15).timeout
+	player.rpc_cutscene.rpc(11.0, Vector3(preso_pos.x - 8.0, 1.5, preso_pos.z), "%s... agora você é meu." % str(player.get("player_name")))
+	global_position = Vector3(preso_pos.x - 1.4, 0.0, preso_pos.z)
+	rotation.y = _yaw_para(global_position, preso_pos)
+	if hist:
+		hist._definir("cela_aberta", true)
+	await get_tree().create_timer(1.8).timeout
+
+	# 2) Sai andando devagar pela grade (a cena toda é visível pra quem estiver perto)
+	var saida := Vector3(31.8, 0.0, -26.0)
+	rotation.y = _yaw_para(global_position, saida)
+	var tw := create_tween()
+	tw.tween_property(self, "global_position", saida, 2.4).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+	# 3) Vira pra cela, fecha a grade com uma pancada e sorri
+	var olhar_cela := _yaw_para(global_position, preso_pos)
+	var giro := create_tween()
+	giro.tween_property(self, "rotation:y", olhar_cela, 0.5)
+	await giro.finished
+	if hist:
+		hist._definir("cela_aberta", false)
+	await get_tree().create_timer(0.7).timeout
+	_sorrir.rpc()
+
+	# 4) Se alguém estiver olhando pra ele nesse momento, ele vira o rosto de uma vez e vai atrás
+	var testemunha: CharacterBody3D = null
+	var restante: float = 2.8
+	while restante > 0.0 and testemunha == null:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		restante -= get_process_delta_time()
+		testemunha = _quem_esta_olhando(player)
+
+	if testemunha:
+		rotation.y = _yaw_para(global_position, testemunha.global_position)
+		_sorrir.rpc()
+		await get_tree().create_timer(0.7).timeout
+		_script_lock = false
+		_chase_cooldown_timer = 0.0
+		_enter_chase(testemunha)
+	else:
+		_script_lock = false
+		current_state = State.PATROL
+		_pick_distant_patrol_point()
+
+# Algum jogador vivo (menos o preso) está vendo o padre agora?
+func _quem_esta_olhando(preso: Node) -> CharacterBody3D:
+	for p in get_tree().get_nodes_in_group("players"):
+		if p == preso or not is_instance_valid(p) or not (p is CharacterBody3D):
+			continue
+		if p.get("is_dead") == true:
+			continue
+		var cam := p.get_node_or_null("Head/Camera3D") as Camera3D
+		if cam == null:
+			continue
+		var ate_ele: Vector3 = (global_position + Vector3(0, 1.0, 0)) - cam.global_position
+		if ate_ele.length() > 45.0:
+			continue
+		var frente: Vector3 = -cam.global_transform.basis.z
+		if frente.dot(ate_ele.normalized()) < 0.55:
+			continue
+		if _line_of_sight_reason(p) == "enxerga":
+			return p
+	return null
+
+# ==============================================================================
 # ESTADO 4: DESCONFIANÇA (OUVIU UM BARULHO)
 # ==============================================================================
 
@@ -911,10 +1208,10 @@ func hear_noise(pos: Vector3, radius: float) -> void:
 		return
 	if current_phase != Phase.ACTIVE:
 		return
-	# Já perseguindo ou procurando: ignora, ele já está atento
-	if current_state == State.CHASE or current_state == State.SEARCH:
+	if _wake_timer > 0.0 or _script_lock:
 		return
-	if _chase_cooldown_timer > 0.0:
+	# Já perseguindo: ignora (já está atento)
+	if current_state == State.CHASE:
 		return
 	if global_position.distance_to(pos) > radius:
 		return
@@ -924,6 +1221,7 @@ func hear_noise(pos: Vector3, radius: float) -> void:
 	_suspicion_timer = suspicion_time # barulho repetido reinicia o tempo
 	if current_state != State.SUSPICIOUS:
 		current_state = State.SUSPICIOUS
+		_is_waiting_at_point = false
 		velocity = Vector3.ZERO
 		print("[FANTASMA] Ouviu um barulho em %v. Desconfiado!" % pos)
 
@@ -1021,6 +1319,9 @@ func _vision_reason(p: CharacterBody3D) -> String:
 
 	var to_player = p.global_position - global_position
 	to_player.y = 0.0
+	# Muito perto ele sente a presença, mesmo de costas
+	if dist < 4.5:
+		return _line_of_sight_reason(p)
 	var forward = -transform.basis.z
 	forward.y = 0.0
 	if to_player.length_squared() > 0.0001 and forward.length_squared() > 0.0001:

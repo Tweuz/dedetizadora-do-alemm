@@ -29,6 +29,7 @@ var pitch_limit: float = deg_to_rad(89.0)
 # Array de dicionários: {"id": String, "name": String, "count": int}
 var inventory: Array[Dictionary] = []
 var selected_slot_index: int = 0
+var cutscene_lock: bool = false   # Parado olhando uma cena (ex.: o padre te trancando na cela)
 
 # Configurações de Jumpscare por Nível de Captura (Captura 1, 2 e 3)
 @export_group("Jumpscare Escalável")
@@ -39,7 +40,8 @@ var selected_slot_index: int = 0
 
 # Barulho que o fantasma pode ouvir
 @export_group("Barulho")
-@export var run_noise_radius: float = 20.0     # Alcance do barulho de correr
+@export var run_noise_radius: float = 28.0     # Alcance do barulho de correr
+@export var walk_noise_radius: float = 14.0   # Alcance do barulho de andar normal
 @export var run_noise_interval: float = 0.4    # De quanto em quanto tempo avisa enquanto corre
 @export var item_noise_radius: float = 12.0    # Alcance do barulho de pegar/soltar item
 
@@ -169,6 +171,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if cutscene_lock and (event is InputEventMouseMotion or event is InputEventKey):
+		get_viewport().set_input_as_handled()
+		return
+
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		head.rotate_x(-event.relative.y * mouse_sensitivity)
@@ -238,7 +244,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 		# Tecla Q: Detector
-		if event.is_action_pressed("toggle_detector"):
+		if false and event.is_action_pressed("toggle_detector"):
 			if has_node("Head/Detector"):
 				detector.toggle_active()
 			get_viewport().set_input_as_handled()
@@ -290,6 +296,8 @@ func _physics_process(delta: float) -> void:
 		current_speed = SPRINT_SPEED
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if cutscene_lock:
+		input_dir = Vector2.ZERO
 	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
 	if direction != Vector3.ZERO:
@@ -519,25 +527,31 @@ func server_request_drop_item(slot_idx: int, drop_pos: Vector3) -> void:
 # Corre fazendo barulho: o dono avisa o servidor, que avisa o fantasma
 func _process_run_noise(delta: float) -> void:
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	# Correr faz muito barulho; andar normal faz um pouco; parado não faz nada
+	var raio: float = 0.0
 	if Input.is_action_pressed("sprint") and horizontal_speed > 4.5:
+		raio = run_noise_radius
+	elif horizontal_speed > 1.2:
+		raio = walk_noise_radius
+	if raio > 0.0:
 		_noise_timer -= delta
 		if _noise_timer <= 0.0:
 			_noise_timer = run_noise_interval
 			if multiplayer.is_server():
-				_server_make_noise(global_position, run_noise_radius)
+				_server_make_noise(global_position, raio)
 			else:
-				server_report_noise.rpc_id(1, global_position)
+				server_report_noise.rpc_id(1, global_position, raio)
 	else:
 		_noise_timer = 0.0
 
 @rpc("any_peer", "call_remote", "reliable")
-func server_report_noise(pos: Vector3) -> void:
+func server_report_noise(pos: Vector3, raio: float = 0.0) -> void:
 	if not multiplayer.is_server():
 		return
 	# Só aceita aviso vindo do próprio dono deste jogador
 	if multiplayer.get_remote_sender_id() != name.to_int():
 		return
-	_server_make_noise(pos, run_noise_radius)
+	_server_make_noise(pos, clampf(raio, walk_noise_radius, run_noise_radius))
 
 func _server_make_noise(pos: Vector3, radius: float) -> void:
 	if not multiplayer.is_server():
@@ -753,7 +767,12 @@ func server_handle_caught() -> void:
 	if lives >= 2:
 		_server_teleport_to_captured_spot()
 	elif lives == 1:
-		_server_teleport_to_cell_spot()
+		# Segunda captura: o padre leva até a cela e tranca (cena no ghost.gd)
+		var padre: Node = get_tree().get_first_node_in_group("ghost")
+		if padre and padre.has_method("prender_na_cela"):
+			padre.prender_na_cela(self)
+		else:
+			_server_teleport_to_cell_spot()
 	else:
 		_server_set_player_dead()
 
@@ -975,6 +994,21 @@ func rpc_show_game_over() -> void:
 		return
 	if game_over_control:
 		game_over_control.visible = true
+
+# Trava o jogador olhando pra um ponto (cena), e opcionalmente a voz fala uma frase
+@rpc("any_peer", "call_local", "reliable")
+func rpc_cutscene(duracao: float, olhar: Vector3, frase: String = "") -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	cutscene_lock = true
+	var d: Vector3 = olhar - global_position
+	rotation.y = atan2(-d.x, -d.z)
+	if head:
+		head.rotation.x = 0.0
+	if frase != "" and is_multiplayer_authority():
+		get_tree().create_timer(1.5).timeout.connect(func(): Susto.falar(frase))
+	await get_tree().create_timer(duracao).timeout
+	cutscene_lock = false
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_teleport(target_position: Vector3) -> void:

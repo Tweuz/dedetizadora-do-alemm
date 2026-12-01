@@ -28,6 +28,43 @@ const NOMES_PERTENCES: Array[String] = [
 	"Relógio de Tomás", "Boneco de Lia",
 ]
 
+# Lugares onde bilhetes podem aparecer: id -> [zona, posição]
+# Os bilhetes com pistas são sorteados entre estes lugares a cada partida,
+# nunca na zona do próprio puzzle e nunca atrás de uma porta que a própria pista abre.
+const SPOTS: Dictionary = {
+	"s_portao": ["livre", Vector3(5.0, 0.03, 29.0)],
+	"s_livre_1": ["livre", Vector3(-28.0, 0.03, 22.0)],
+	"s_livre_2": ["livre", Vector3(30.0, 0.03, -12.0)],
+	"s_livre_3": ["livre", Vector3(-32.0, 0.03, -48.0)],
+	"s_livre_4": ["livre", Vector3(26.0, 0.03, -42.0)],
+	"s_livre_5": ["livre", Vector3(-12.0, 0.03, -62.0)],
+	"s_ruinas": ["ruinas", Vector3(3.0, 0.03, -78.0)],
+	"s_capela_1": ["capela", Vector3(-4.2, 0.52, -29.4)],
+	"s_capela_2": ["capela", Vector3(3.9, 0.52, -34.2)],
+	"s_altar": ["capela", Vector3(-0.9, 1.13, -43.3)],
+	"s_coveiro_1": ["coveiro", Vector3(-14.5, 0.03, 17.6)],
+	"s_coveiro_2": ["coveiro", Vector3(-21.5, 0.03, 14.5)],
+	"s_galpao_1": ["galpao", Vector3(18.0, 0.03, 16.0)],
+	"s_galpao_2": ["galpao", Vector3(21.5, 0.03, 17.8)],
+	"s_cripta": ["cripta", Vector3(-21.5, 0.03, -22.5)],
+	"s_sub_1": ["subsolo", Vector3(19.0, -3.47, -23.0)],
+	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6)],
+	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8)],
+}
+# Bilhetes que sempre ficam no mesmo lugar (história)
+const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3"}
+# Onde cada pista NÃO pode ficar
+const PROIBIDO: Dictionary = {
+	"n_h_velas": ["capela", "cripta", "subsolo"],
+	"n_h_cofre_0": ["coveiro", "cripta"], "n_h_cofre_1": ["coveiro", "cripta"], "n_h_cofre_2": ["coveiro", "cripta"],
+	"n_h_retratos": ["subsolo"],
+	"n_h_caixa_0": ["subsolo"], "n_h_caixa_1": ["subsolo"], "n_h_caixa_2": ["subsolo"],
+	"n_h_alavancas": ["subsolo"],
+}
+const LORE_ALEATORIA: Array[String] = ["n_tumulo_1", "n_tumulo_2", "n_tumulo_3", "n_coveiro_2", "n_ruinas"]
+const MAX_ERROS: int = 2
+const TEMPO_TRAVADO: float = 45.0
+
 var estado: Dictionary = {}
 var dados: Dictionary = {}          # tudo que depende da semente (iguais em todos os jogadores)
 
@@ -75,12 +112,46 @@ func _gerar_dados(semente: int) -> void:
 	_embaralhar(velas, r)
 	_embaralhar(retr, r)
 	var cofre: Array[int] = []
-	for i in range(3):
-		cofre.append(r.randi_range(1, 9))
 	var caixa: Array[int] = []
-	for i in range(4):
-		caixa.append(r.randi_range(1, 9))
+	for i in range(6):
+		cofre.append(r.randi_range(0, 9))
+	for i in range(6):
+		caixa.append(r.randi_range(0, 9))
 	dados = {"ordem_velas": velas, "ordem_retratos": retr, "cofre": cofre, "caixa": caixa}
+	dados["notas"] = _sortear_notas(r)
+
+# Sorteia onde cada bilhete fica. Devolve {spot_id: nota_id}
+func _sortear_notas(r: RandomNumberGenerator) -> Dictionary:
+	var pistas: Array = PROIBIDO.keys()
+	for tentativa in range(40):
+		var mapa: Dictionary = SPOTS_FIXOS.duplicate()
+		var livres: Array = []
+		for k in SPOTS:
+			if not mapa.has(k):
+				livres.append(k)
+		var ordem: Array = pistas.duplicate()
+		_embaralhar(ordem, r)
+		var deu_certo: bool = true
+		for pista in ordem:
+			var candidatos: Array = []
+			for k in livres:
+				if not (PROIBIDO[pista] as Array).has(SPOTS[k][0]):
+					candidatos.append(k)
+			if candidatos.is_empty():
+				deu_certo = false
+				break
+			var escolhido: String = candidatos[r.randi_range(0, candidatos.size() - 1)]
+			mapa[escolhido] = pista
+			livres.erase(escolhido)
+		if not deu_certo:
+			continue
+		var lore: Array = LORE_ALEATORIA.duplicate()
+		_embaralhar(lore, r)
+		_embaralhar(livres, r)
+		for i in range(mini(lore.size(), livres.size())):
+			mapa[livres[i]] = lore[i]
+		return mapa
+	return SPOTS_FIXOS.duplicate()
 
 func _embaralhar(a: Array, r: RandomNumberGenerator) -> void:
 	for i in range(a.size() - 1, 0, -1):
@@ -138,10 +209,14 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		_pedido_porta(id, "chave_cripta", remetente, jogador, "Trancada. O coveiro deve ter guardado a chave.")
 	elif id.begins_with("cofre_d") or id.begins_with("caixa_d"):
 		_pedido_digito(id)
+	elif id == "cofre_ok" or id == "caixa_ok":
+		_pedido_confirmar(id.get_slice("_", 0), remetente, jogador)
 	elif id.begins_with("retrato_"):
 		_pedido_retrato(id)
 	elif id.begins_with("alavanca_"):
 		_pedido_alavanca(id)
+	elif id == "cela_porta":
+		_pedido_cela(remetente, jogador)
 	elif id == "pentagrama":
 		_pedido_pentagrama(remetente, jogador)
 	elif id == "diario_lido":
@@ -168,7 +243,7 @@ func enviar_estado_para(peer: int) -> void:
 	if estado.has("semente"):
 		aplicar.rpc_id(peer, "semente", estado["semente"])
 	for k in estado:
-		if k != "semente":
+		if k != "semente" and not str(k).ends_with("_alarme") and not str(k).ends_with("_batida"):
 			aplicar.rpc_id(peer, k, estado[k])
 
 # Mensagem curta só pra um jogador ("Está trancada...")
@@ -209,7 +284,7 @@ func _pedido_vela(id: String, jogador: Node) -> void:
 
 func _resolver_altar(jogador: Node) -> void:
 	_definir("altar_aberto", true)
-	_spawn_item("chave_subsolo", "Chave do Subsolo", Vector3(0, 1.4, -44.3), Color(0.2, 0.8, 0.9))
+	_spawn_item("chave_subsolo", "Chave do Subsolo", Vector3(0, 1.4, -43.3), Color(0.2, 0.8, 0.9))
 	# A cadeira range... e o padre levanta
 	var t := get_tree().create_timer(1.2)
 	t.timeout.connect(func():
@@ -228,21 +303,50 @@ func _pedido_porta(id: String, chave: String, peer: int, jogador: Node, msg_tran
 
 func _pedido_digito(id: String) -> void:
 	var prefixo: String = "cofre" if id.begins_with("cofre") else "caixa"
-	if tem(prefixo + "_aberto"):
+	if tem(prefixo + "_aberto") or tem(prefixo + "_travado"):
 		return
 	var atual: int = int(estado.get(id, 0))
 	_definir(id, (atual + 1) % 10)
+
+func _pos_cofre(prefixo: String) -> Vector3:
+	return Vector3(-18.0, 1.0, 18.0) if prefixo == "cofre" else Vector3(15.0, -3.0, -21.0)
+
+func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
+	if tem(prefixo + "_aberto"):
+		return
+	if tem(prefixo + "_travado"):
+		_avisar_peer(peer, "O mecanismo travou. Espere um pouco...")
+		return
 	var codigo: Array = dados.get(prefixo, [])
 	if codigo.is_empty():
 		return
+	var certo: bool = true
 	for i in range(codigo.size()):
 		if int(estado.get("%s_d%d" % [prefixo, i], 0)) != codigo[i]:
-			return
-	_definir(prefixo + "_aberto", true)
-	if prefixo == "cofre":
-		_spawn_item("chave_cripta", "Chave da Cripta", Vector3(-18.0, 0.6, 17.2), Color(0.9, 0.85, 0.1))
-	else:
-		_spawn_pertence(4, Vector3(15.0, -3.1, -21.6))
+			certo = false
+			break
+	if certo:
+		_definir(prefixo + "_aberto", true)
+		if prefixo == "cofre":
+			_spawn_item("chave_cripta", "Chave da Cripta", Vector3(-18.0, 0.6, 17.2), Color(0.9, 0.85, 0.1))
+		else:
+			_spawn_pertence(4, Vector3(15.0, -3.1, -21.6))
+		return
+	# Errou: BARULHÃO, os discos voltam a zero e o padre vem até aqui
+	var erros: int = int(estado.get(prefixo + "_erros", 0)) + 1
+	_definir(prefixo + "_erros", erros)
+	_definir(prefixo + "_alarme", Time.get_ticks_msec())
+	for i in range(codigo.size()):
+		_definir("%s_d%d" % [prefixo, i], 0)
+	var f: Node = get_tree().get_first_node_in_group("ghost")
+	if f and f.has_method("alertar"):
+		f.alertar(_pos_cofre(prefixo), jogador)
+	if erros >= MAX_ERROS:
+		_definir(prefixo + "_travado", true)
+		var t := get_tree().create_timer(TEMPO_TRAVADO)
+		t.timeout.connect(func():
+			_definir(prefixo + "_erros", 0)
+			_definir(prefixo + "_travado", false))
 
 func _pedido_retrato(id: String) -> void:
 	if tem("retratos_ok") or tem(id):
@@ -299,6 +403,53 @@ func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 	if colocados >= 5:
 		_definir("pentagrama_completo", true)
 
+# ---------------- CELA ----------------
+var _arrombando: bool = false
+
+func _preso_na_cela() -> Node:
+	var cs: Node = get_tree().get_first_node_in_group("cell_spot")
+	if cs == null:
+		return null
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p) and p is Node3D and p.get("is_dead") != true:
+			if (p as Node3D).global_position.distance_to((cs as Node3D).global_position) < 2.6 and p.get("lives") == 1:
+				return p
+	return null
+
+func _pedido_cela(peer: int, jogador: Node) -> void:
+	if tem("cela_aberta") or _arrombando or jogador == null:
+		return
+	var preso: Node = _preso_na_cela()
+	if preso == null:
+		_avisar_peer(peer, "Não tem ninguém preso aqui.")
+		return
+	if jogador == preso:
+		_avisar_peer(peer, "O cadeado está do lado de fora. Grite por ajuda...")
+		return
+	if jogador.has_method("tem_item") and jogador.tem_item("chave_cela"):
+		jogador.server_remove_item("chave_cela")
+		_definir("cela_aberta", true)
+	elif jogador.has_method("tem_item") and jogador.tem_item("pe_de_cabra"):
+		_arrombar_cela(peer)
+	else:
+		_avisar_peer(peer, "Trancada a cadeado. Precisa da chave da cela ou de um pé de cabra.")
+
+# Forçar a grade com o pé de cabra leva uns 5 segundos e faz um barulho enorme
+func _arrombar_cela(peer: int) -> void:
+	_arrombando = true
+	_avisar_peer(peer, "Forçando a grade... isso faz MUITO barulho!")
+	var pos := Vector3(33.0, 1.0, -26.0)
+	for i in range(10):
+		_definir("cela_batida", Time.get_ticks_msec())
+		var f: Node = get_tree().get_first_node_in_group("ghost")
+		if f and f.has_method("alertar"):
+			f.alertar(pos, null)
+		await get_tree().create_timer(0.5).timeout
+		if not is_inside_tree():
+			return
+	_definir("cela_aberta", true)
+	_arrombando = false
+
 func _barulho_em(pos: Vector3, raio: float) -> void:
 	var f: Node = get_tree().get_first_node_in_group("ghost")
 	if f and f.has_method("hear_noise"):
@@ -315,10 +466,14 @@ func _efeito(id: String, valor) -> void:
 				_abrir_banco_secreto()
 		"altar_aberto":
 			if valor == true:
-				_som_3d("rangido", Vector3(0, 1.0, -43.5), 6.0)
+				_som_3d("rangido", Vector3(0, 1.0, -43.0), 6.0)
 		"vela_0", "vela_1", "vela_2", "vela_3":
 			if valor == true:
 				_som_3d("pancada", Vector3(0, 1.0, -43.0), -12.0)
+		"cofre_alarme", "caixa_alarme":
+			var pos: Vector3 = _pos_cofre(id.get_slice("_", 0))
+			_som_3d("grito", pos, 8.0)
+			_som_3d("pancada", pos, 10.0)
 		"final":
 			if valor == true:
 				_rodar_final()
@@ -470,40 +625,52 @@ func _ordem_texto(ordem: Array, nomes: Array) -> String:
 		partes.append(str(nomes[i]))
 	return ", ".join(partes)
 
+func _par(codigo: Array, i: int) -> String:
+	return "%d e %d" % [codigo[i * 2], codigo[i * 2 + 1]]
+
 func texto_nota(id: String) -> String:
 	var velas: String = _ordem_texto(dados.get("ordem_velas", [0, 1, 2, 3]), CORES_VELAS)
 	var mortes: String = _ordem_texto(dados.get("ordem_retratos", [0, 1, 2, 3]), VITIMAS)
-	var cofre: Array = dados.get("cofre", [0, 0, 0])
-	var caixa: Array = dados.get("caixa", [0, 0, 0, 0])
+	var cofre: Array = dados.get("cofre", [0, 0, 0, 0, 0, 0])
+	var caixa: Array = dados.get("caixa", [0, 0, 0, 0, 0, 0])
 	match id:
+		# ---------------- HISTÓRIA (lugar fixo) ----------------
 		"n_portao":
 			return "ORDEM DE SERVIÇO — Pragas & Cia\n\nCliente: ANÔNIMO. Pagou adiantado, em dinheiro: 40 mil.\nLocal: cemitério. Praga: \"umas coisinhas\".\n\nObs.: nunca me pagaram tanto pra matar barata. Se der certo, compro uma churrasqueira.\n\n(Gil disse que o portão fechou sozinho atrás da gente. Gil exagera.)\n\n— Ivo"
+		"n_capela_2":
+			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
+		"n_subsolo_3":
+			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá na escada\n\nele sabe meu nome"
+		# ---------------- HISTÓRIA (lugar sorteado) ----------------
 		"n_tumulo_1":
 			return "Gil sumiu faz uma hora.\n\nDisse que ia \"só ali na capela ver que barulho era aquele de cadeira arrastando\".\n\nQuem em sã consciência vai ver barulho de cadeira em cemitério?\n\nVou atrás dele. Se eu não voltar, a van tá destravada.\n\n— Ivo"
-		"n_capela_1":
-			return "Achei isto colado atrás de um banco, letra de coroinha:\n\n\"Na missa dos mortos o padre acendia as velas do altar sempre nesta ordem:\n\n%s.\n\nErrar a ordem era chamar ELE.\"\n\nNão sei quem é ELE. Já tô com medo de descobrir.\n\n— Ivo" % velas
-		"n_capela_2":
-			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nFiquem perto da saída quando fizerem isso.\n\n— Ivo"
 		"n_tumulo_2":
 			return "Da equipe de 2019 (acharam o caderno deles na terra):\n\n\"Ele sabe o nosso nome. Chama a gente pelo nome, com a voz de quem a gente ama.\n\nSe ouvir seu nome vindo do escuro, não responda. CORRA.\""
 		"n_tumulo_3":
-			return "Anotei o que aprendi:\n\n- Ele ouve passos e objetos caindo.\n- Ele não vê no escuro, mas sente onde você está parado.\n- Ele APRENDE. Se você se esconde no mesmo lugar duas vezes, ele já vai direto lá.\n\nMude de esconderijo.\n\n— Ivo"
-		"n_coveiro_1":
-			return "Caderno do coveiro, Seu Amâncio:\n\n\"Guardei a chave da cripta no cofre, aqui na casa. A combinação é a data do enterro da Marta.\n\nOs dois primeiros números são %d e %d.\n\nOs outros eu esqueci de propósito. Quem sabe demais, o padre leva.\"" % [cofre[0], cofre[1]]
-		"n_galpao":
-			return "Mais um papel do coveiro:\n\n\"... e o último número eu colei no cabo da pá mais velha: %d.\n\nO padre pagava bem pra eu cavar de noite. Nunca perguntei pra quem era a cova.\"\n\nP.S. do Ivo: achei 3 ratos mortos aqui. Finalmente algo que eu sei resolver." % cofre[2]
+			return "Anotei o que aprendi:\n\n- Ele ouve passos. Andar já faz barulho; correr, muito mais.\n- Ele vê longe e rápido. Não fique no aberto.\n- Ele APRENDE. Se você se esconde no mesmo lugar duas vezes, ele já vai direto lá.\n- Quando ele te pega, te leva pra cela. A grade só abre com a CHAVE ou com um PÉ DE CABRA (que faz um barulho do inferno).\n\n— Ivo"
 		"n_coveiro_2":
 			return "CONTRATO (rasgado ao meio)\n\nContratante: \"um amigo da paróquia\".\nPrazo: \"enquanto houver pragas\".\nPagamento: 40 mil.\n\nA letra é a mesma dos bilhetes de NÃO ENTRE.\n\nQuem escreve um bilhete com sangue e depois contrata dedetizador?"
-		"n_cripta":
-			return "As gavetas da cripta têm plaquinhas. Pela data, estes morreram nesta ordem:\n\n%s.\n\nO padre mandou pintar o retrato de cada um. Os quadros estão no subsolo.\n\nE o pertence de cada um ficou guardado com ele. Ele não era um padre. Era um colecionador.\n\n— Ivo" % mortes
 		"n_ruinas":
-			return "Escrito com carvão na parede da igreja queimada:\n\nA CAIXA DE FERRO LÁ EMBAIXO.\nOs dois primeiros números: %d e %d.\n\n(Embaixo, em letra de criança: \"o boneco da Lia ainda tá aqui, achem ele\")" % [caixa[0], caixa[1]]
-		"n_subsolo_1":
-			return "As alavancas da parede leste. Uma de cada lado.\n\nO mecanismo é velho e solta em dois segundinhos. Precisa de DUAS pessoas, ao mesmo tempo.\n\nEu estou sozinho. Gil, se você estiver me ouvindo... ainda dá tempo de me ajudar."
-		"n_subsolo_2":
-			return "Os dois últimos números da caixa de ferro: %d e %d.\n\nFoi o Gil quem me contou, antes de... enfim.\n\nNão é só dinheiro que tem lá dentro." % [caixa[2], caixa[3]]
-		"n_subsolo_3":
-			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá na escada\n\nele sabe meu nome"
+			return "Escrito com carvão numa parede queimada:\n\n\"o boneco da Lia ainda tá aqui, achem ele\"\n\n(letra de criança)\n\nIgreja velha. Pegou fogo em 87. Ninguém nunca explicou por quê."
+		# ---------------- PISTAS (lugar sorteado a cada partida) ----------------
+		"n_h_velas":
+			return "Achei isto colado atrás de uma porta, letra de coroinha:\n\n\"Na missa dos mortos o padre acendia as velas do altar sempre nesta ordem:\n\n%s.\n\nErrar a ordem era chamar ELE.\"\n\nNão sei quem é ELE. Já tô com medo de descobrir.\n\n— Ivo" % velas
+		"n_h_cofre_0":
+			return "Caderno do coveiro, Seu Amâncio:\n\n\"O cofre da minha casa tem SEIS números. Anotei em três papéis, em três lugares, pro padre não achar tudo.\n\nOs dois PRIMEIROS números são %s.\"" % _par(cofre, 0)
+		"n_h_cofre_1":
+			return "Caderno do coveiro, Seu Amâncio:\n\n\"Cofre de seis números. Os dois do MEIO (terceiro e quarto) são %s.\n\nSe errar duas vezes, o cofre trava e faz um estrondo. O padre ouve.\"" % _par(cofre, 1)
+		"n_h_cofre_2":
+			return "Caderno do coveiro, Seu Amâncio:\n\n\"Cofre de seis números. Os dois ÚLTIMOS são %s.\n\nPadre pagava bem pra eu cavar de noite. Nunca perguntei pra quem era a cova.\"" % _par(cofre, 2)
+		"n_h_retratos":
+			return "As gavetas da cripta tinham plaquinhas. Pela data, estes morreram nesta ordem:\n\n%s.\n\nO padre mandou pintar o retrato de cada um. Os quadros estão no subsolo.\n\nE o pertence de cada um ficou guardado com ele. Ele não era um padre. Era um colecionador.\n\n— Ivo" % mortes
+		"n_h_alavancas":
+			return "As alavancas da parede leste do subsolo. Uma de cada lado.\n\nO mecanismo é velho e solta em dois segundinhos. Precisa de DUAS pessoas, ao mesmo tempo. Ou de alguém muito rápido.\n\nEu estava sozinho. Gil, se você estiver me ouvindo... ainda dá tempo de me ajudar."
+		"n_h_caixa_0":
+			return "Rabiscado a lápis:\n\n\"A caixa de ferro do subsolo tem SEIS números e DUAS chances. Dividi em três papéis.\n\nOs dois PRIMEIROS: %s.\"" % _par(caixa, 0)
+		"n_h_caixa_1":
+			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os dois do MEIO (terceiro e quarto): %s.\n\nNão é só dinheiro que tem lá dentro.\"" % _par(caixa, 1)
+		"n_h_caixa_2":
+			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os dois ÚLTIMOS: %s.\n\nFoi o Gil quem me contou, antes de... enfim.\"" % _par(caixa, 2)
 		"diario":
 			return "DIÁRIO DO PADRE EUGÊNIO — última página\n\nEu botei fogo na igreja velha para esconder o que fiz. Cinco pessoas vieram me ajudar a reformar a casa de Deus. Eu as matei, uma a uma, porque descobriram que eu desviei o dinheiro dos pobres.\n\nGuardei o que era de cada uma, porque não consegui jogar fora. Marta, Aurélio, Clara, Tomás. E a pequena Lia, que só queria brincar.\n\nDesde então eu me sento aqui, na minha cadeira, e espero alguém me dizer que acabou. Chamo gente de fora, pago com o que sobrou, e todos fogem — ou eu os assusto de tanta vergonha.\n\nSe você leu isto, eu não preciso mais esperar.\n\nPerdão."
 	return "(o papel está ilegível)"

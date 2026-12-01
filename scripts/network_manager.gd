@@ -319,6 +319,12 @@ func _server_spawn_items() -> void:
 	var marker_arma = pick_marker_func.call(pool_arma)
 	_spawn_item_at_marker("arma", "Revólver Velho", Color(0.15, 0.15, 0.2), marker_arma)
 
+	# Chave da cela e pé de cabra: espalhados pelo mapa, só quem explora acha
+	var marker_chave = pick_marker_func.call(valid_spawns)
+	_spawn_item_at_marker("chave_cela", "Chave da Cela", Color(0.9, 0.55, 0.1), marker_chave)
+	var marker_pe = pick_marker_func.call(valid_spawns)
+	_spawn_item_at_marker("pe_de_cabra", "Pé de Cabra", Color(0.55, 0.15, 0.15), marker_pe)
+
 	# Chaves, pertences e o diário agora vêm dos puzzles (scripts/historia.gd)
 	var hist = get_node_or_null("Historia")
 	if hist:

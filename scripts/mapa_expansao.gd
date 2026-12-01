@@ -48,6 +48,7 @@ func _ready() -> void:
 	_reservar_areas_antigas()
 	_reconstruir_perimetro()
 	_estender_chao()
+	_ocupados.append(Vector3(36, 0, -26))
 	_reconstruir_capela()
 	_ruinas_igreja_queimada()
 	_espalhar_tumulos()
@@ -55,13 +56,22 @@ func _ready() -> void:
 	_postes_novos()
 	_pontos_de_item_novos()
 
+	var cela := Node3D.new()
+	cela.set_script(preload("res://scripts/cela_mundo.gd"))
+	add_child(cela)
+
+	# A cripta agora é trancada: ninguém pode ser jogado lá dentro
+	var spot_cripta := get_parent().get_node_or_null("CapturedSpots/Spot_Crypt")
+	if spot_cripta:
+		spot_cripta.remove_from_group("captured_spots")
+
 	var puzzles := Node3D.new()
 	puzzles.set_script(preload("res://scripts/puzzles_mundo.gd"))
 	add_child(puzzles)
 
 	var cadeira := get_parent().get_node_or_null("PadreAssento") as Node3D
 	if cadeira:
-		cadeira.position = Vector3(0, 0, -41.0)
+		cadeira.position = Vector3(0, 0, -45.0)  # atrás do altar, de frente pra nave
 
 	_region.set_meta("rebake", true)
 	print("[MAPA] Expansão montada em %d ms." % (Time.get_ticks_msec() - t0))
@@ -174,6 +184,9 @@ func _livre(x: float, z: float, folga: float) -> bool:
 	if x > 8.0 - folga and x < 21.0 + folga and z > -29.0 - folga and z < -19.0 + folga:
 		return false
 	if x > -24.0 - folga and x < -12.0 + folga and z > -28.0 - folga and z < -20.0 + folga:
+		return false
+	# Cela (onde o padre prende quem ele pega)
+	if x > 29.0 - folga and x < 41.0 + folga and z > -31.0 - folga and z < -21.0 + folga:
 		return false
 	# Ruínas da igreja queimada
 	if x > -10.0 - folga and x < 10.0 + folga and z > -86.0 - folga and z < -66.0 + folga:
@@ -291,20 +304,21 @@ func _reconstruir_capela() -> void:
 
 	# Altar de pedra com cruz e velas
 	var pedra := _mat("pedra", 2.0)
-	_caixa(cap, Vector3(0, 0.55, -44.3), Vector3(2.8, 1.1, 1.1), pedra)
-	_caixa(cap, Vector3(0, 0.1, -43.4), Vector3(3.4, 0.2, 1.2), pedra)
+	_caixa(cap, Vector3(0, 0.55, -43.3), Vector3(2.8, 1.1, 1.1), pedra)
+	_caixa(cap, Vector3(0, 0.1, -42.4), Vector3(3.4, 0.2, 1.2), pedra)
 	_caixa(enfeite, Vector3(0, 2.6, -45.5), Vector3(0.18, 2.2, 0.18), madeira, false)
 	_caixa(enfeite, Vector3(0, 3.1, -45.5), Vector3(1.0, 0.18, 0.18), madeira, false)
 	for vx in [-1.0, 1.0]:
-		_vela(enfeite, Vector3(vx, 1.1, -44.3))
-	_vela(enfeite, Vector3(-2.2, 0.0, -41.0), 1.0)
-	_vela(enfeite, Vector3(2.2, 0.0, -41.0), 1.0)
+		_vela(enfeite, Vector3(vx, 1.1, -43.3))
+	_vela(enfeite, Vector3(-2.6, 0.0, -41.0), 1.0)
+	_vela(enfeite, Vector3(2.6, 0.0, -41.0), 1.0)
 
 	# Bancos: duas colunas, sete fileiras. O lado leste deixa um corredor junto à parede.
-	for i in range(7):
+	# (giro PI: o encosto fica pro lado da porta e quem senta olha pro altar)
+	for i in range(6):
 		var zz: float = -27.0 - i * 2.4
-		_banco(cap, Vector3(-4.2, 0, zz), 4.4, 0.0, madeira)
-		_banco(cap, Vector3(3.9, 0, zz), 3.8, 0.0, madeira)
+		_banco(cap, Vector3(-4.2, 0, zz), 4.4, PI, madeira)
+		_banco(cap, Vector3(3.9, 0, zz), 3.8, PI, madeira)
 	# Bancos junto à parede oeste (fazem o banco secreto não destoar)
 	_banco(cap, Vector3(-6.3, 0, -23.8), 2.6, PI / 2.0, madeira)
 	_banco(cap, Vector3(-6.3, 0, -21.6), 1.2, PI / 2.0, madeira)
