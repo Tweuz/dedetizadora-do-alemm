@@ -171,6 +171,46 @@ var _scan_base_yaw: float = 0.0
 
 # Audição / desconfiança
 var _suspicion_timer: float = 0.0
+var _hear_mult: float = 1.0
+
+# Casual (0) / Médio (1, valores originais) / Pesadelo (2). Vem do Historia.
+func _aplicar_dificuldade() -> void:
+	var h: Node = get_tree().root.find_child("Historia", true, false)
+	var d: int = 1
+	if h and h.has_method("dificuldade"):
+		d = h.dificuldade()
+	print("[FANTASMA] Dificuldade: ", ["Casual", "Médio", "Pesadelo"][d])
+	if d == 0:
+		patrol_speed *= 0.8
+		chase_speed *= 0.82
+		search_speed *= 0.8
+		max_view_distance = 18.0
+		fov_angle_deg = 100.0
+		suspicion_time = 3.5
+		_hear_mult = 0.55
+		wake_duration = 5.0
+		rage_speed_multiplier = 1.25
+		rage_duration = 12.0
+		hunt_player_bias = 0.15
+		lose_sight_time = 2.0
+		chase_cooldown_time = 7.0
+	elif d == 2:
+		patrol_speed *= 1.3
+		chase_speed *= 1.22
+		search_speed *= 1.3
+		max_view_distance = 45.0
+		fov_angle_deg = 170.0
+		suspicion_time = 1.2
+		suspicion_turn_speed = 11.0
+		_hear_mult = 1.8
+		wake_duration = 2.0
+		rage_speed_multiplier = 1.8
+		rage_duration = 45.0
+		hunt_player_bias = 0.7
+		lose_sight_time = 5.0
+		chase_cooldown_time = 1.5
+		search_spin_duration = 4.0
+
 var _last_noise_pos: Vector3 = Vector3.ZERO
 var _last_noise_msec: int = -1
 
@@ -204,6 +244,7 @@ func _ready() -> void:
 	_connect_to_item_events()
 
 	_build_visual()
+	_aplicar_dificuldade()
 
 # ------------------------------------------------------------------------------
 # VISUAL PROCEDURAL: figura alta e magra de manto, cabeça pálida alongada e braços
@@ -1207,6 +1248,7 @@ func _quem_esta_olhando(preso: Node) -> CharacterBody3D:
 func hear_noise(pos: Vector3, radius: float) -> void:
 	if not multiplayer.is_server():
 		return
+	radius *= _hear_mult
 	if current_phase != Phase.ACTIVE:
 		return
 	if _wake_timer > 0.0 or _script_lock:

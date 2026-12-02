@@ -88,9 +88,16 @@ var _final_label: Label
 var _nota_aberta: String = ""
 var _nota_pos: Vector3 = Vector3.ZERO
 var _aviso_ate: float = 0.0
+var _dica: Label = null
+var _dica_ate: float = 0.0
+var _dica_tempo: float = 0.0
 
 func _ready() -> void:
 	_montar_ui()
+
+# 0 = Casual, 1 = Médio, 2 = Pesadelo
+func dificuldade() -> int:
+	return int(estado.get("dificuldade", 1))
 
 func tem(id: String) -> bool:
 	return estado.get(id, false) == true
@@ -99,9 +106,10 @@ func tem(id: String) -> bool:
 # INÍCIO DA PARTIDA (servidor sorteia a semente; todos geram os mesmos puzzles)
 # ==============================================================================
 
-func iniciar_partida(semente: int = 0) -> void:
+func iniciar_partida(semente: int = 0, dif: int = 1) -> void:
 	if not multiplayer.is_server():
 		return
+	_definir("dificuldade", clampi(dif, 0, 2))
 	if semente == 0:
 		semente = randi() % 900000 + 100000
 	_definir("semente", semente)
@@ -569,11 +577,25 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0213 | 5 velas | cofre 2 erros | bicho grande"
+	versao.text = "build B-0214 | dificuldade"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	_camada.add_child(versao)
+
+	_dica = Label.new()
+	_dica.visible = false
+	_dica.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_dica.position.y += 36
+	_dica.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dica.custom_minimum_size = Vector2(700, 0)
+	_dica.add_theme_font_size_override("font_size", 20)
+	_dica.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
+	_dica.add_theme_color_override("font_outline_color", Color.BLACK)
+	_dica.add_theme_constant_override("outline_size", 6)
+	_camada.add_child(_dica)
 
 	_aviso = Label.new()
 	_aviso.visible = false
@@ -603,7 +625,43 @@ func _montar_ui() -> void:
 	_final_label.text = "O Padre Eugênio finalmente descansa.\n\nOs pertences voltaram aos mortos.\nO envelope anônimo nunca teve remetente.\n\nVocês saem do cemitério antes do amanhecer.\n\n\nFIM"
 	_camada.add_child(_final_label)
 
+# Dicas no topo da tela: Casual a cada ~70 s, Médio a cada ~200 s, Pesadelo nunca
+func _proxima_dica() -> String:
+	if not tem("banco_secreto"):
+		return "Dica: procure marcas de arrasto no chão da capela. O banco da parede leste esconde algo."
+	if not tem("altar_aberto"):
+		return "Dica: acenda as velas do altar. A ordem das cores está num bilhete fora da capela."
+	if not tem("porta_subsolo_aberta"):
+		return "Dica: pegue a chave que apareceu no altar e abra a porta no fim da escada."
+	if not tem("cofre_aberto") and not tem("porta_cripta_aberta"):
+		return "Dica: o cofre do cemitério guarda a chave da cripta. Procure bilhetes com os números."
+	if not tem("retratos_ok"):
+		return "Dica: no subsolo, olhe os retratos. Um bilhete diz a ordem em que as vítimas morreram."
+	if not tem("alavancas_ok"):
+		return "Dica: as alavancas da parede leste do subsolo precisam ser puxadas quase juntas."
+	if not tem("pentagrama_completo"):
+		return "Dica: leve os 5 pertences das vítimas até o pentagrama do subsolo."
+	return "Dica: leia o diário do padre, no pentagrama."
+
+func _atualiza_dicas(delta: float) -> void:
+	if _dica == null:
+		return
+	var agora: float = Time.get_ticks_msec() / 1000.0
+	if _dica.visible and agora > _dica_ate:
+		_dica.visible = false
+	var d: int = dificuldade()
+	if d >= 2 or tem("final") or not estado.has("semente"):
+		return
+	_dica_tempo += delta
+	var intervalo: float = 70.0 if d == 0 else 200.0
+	if _dica_tempo >= intervalo and _meu_jogador() != null:
+		_dica_tempo = 0.0
+		_dica.text = _proxima_dica()
+		_dica.visible = true
+		_dica_ate = agora + 9.0
+
 func _process(_delta: float) -> void:
+	_atualiza_dicas(_delta)
 	if _aviso and _aviso.visible and Time.get_ticks_msec() / 1000.0 > _aviso_ate:
 		_aviso.visible = false
 	# Fecha o bilhete se a pessoa se afastar
