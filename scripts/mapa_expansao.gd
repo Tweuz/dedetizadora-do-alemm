@@ -302,6 +302,14 @@ func _reconstruir_capela() -> void:
 	rosa.position = Vector3(0, 4.3, CAP_NORTE + 0.3)
 	enfeite.add_child(rosa)
 
+	# Luz quente fraca atrás do altar pra enxergar o padre sentado
+	var luz_padre := OmniLight3D.new()
+	luz_padre.light_color = Color(1.0, 0.55, 0.3)
+	luz_padre.light_energy = 0.8
+	luz_padre.omni_range = 4.0
+	luz_padre.position = Vector3(0, 2.4, -44.2)
+	enfeite.add_child(luz_padre)
+
 	# Altar de pedra com cruz e velas
 	var pedra := _mat("pedra", 2.0)
 	_caixa(cap, Vector3(0, 0.55, -43.3), Vector3(2.8, 1.1, 1.1), pedra)

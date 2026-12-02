@@ -551,6 +551,13 @@ func _montar_ui() -> void:
 	_texto.add_theme_font_size_override("font_size", 19)
 	_painel.add_child(_texto)
 
+	var versao := Label.new()
+	versao.text = "build B-0212 | 6 digitos | padre bicho | cela"
+	versao.position = Vector2(8, 4)
+	versao.add_theme_font_size_override("font_size", 12)
+	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	_camada.add_child(versao)
+
 	_aviso = Label.new()
 	_aviso.visible = false
 	_aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)

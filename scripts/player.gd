@@ -131,7 +131,10 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		
 		if has_node("Head/Detector"):
+			# O detector saiu do jogo: some da mão e não processa
 			detector.set_active(false)
+			detector.visible = false
+			detector.set_process(false)
 		
 		_setup_held_item()
 		_setup_footsteps()
