@@ -358,6 +358,7 @@ func _build_creature(manto: Material, pele: Material) -> void:
 	_creature_root = Node3D.new()
 	_creature_root.name = "FormaBicho"
 	_creature_root.visible = false
+	_creature_root.scale = Vector3.ONE * 1.7
 	_visual.add_child(_creature_root)
 	# tronco alongado, bem baixo (eixo ao longo de z)
 	_cilindro(_creature_root, manto, 0.2, 0.26, 1.15, Vector3(0, 0.72, 0.1), PI / 2.0 - 0.15)
@@ -492,7 +493,7 @@ func _process(delta: float) -> void:
 			_creature_head.rotation.y = sin(_anim_t * 1.7) * 0.25
 			_creature_head.rotation.x = 0.15 + sin(_anim_t * 2.3) * 0.08
 			if _head:
-				_head.position = _creature_root.position + _creature_head.position
+				_head.position = _creature_root.position + _creature_head.position * _creature_root.scale.x
 				_head.rotation = Vector3(_creature_head.rotation.x, _creature_head.rotation.y, 0.0)
 		if _creature_jaw:
 			_creature_jaw.rotation.x = 0.35 + (0.35 * (0.5 + 0.5 * sin(_anim_t * 4.0))) * (0.4 + anda)

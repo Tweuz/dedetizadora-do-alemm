@@ -12,8 +12,8 @@ const SoundBank := preload("res://scripts/sound_bank.gd")
 
 const Y_SUBSOLO := -3.5
 const COR_VELAS: Array[Color] = [
-	Color(0.9, 0.12, 0.1), Color(0.2, 0.4, 1.0), Color(1.0, 0.68, 0.1), Color(0.15, 0.85, 0.3)]
-const NOMES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde"]
+	Color(0.9, 0.12, 0.1), Color(0.2, 0.4, 1.0), Color(1.0, 0.68, 0.1), Color(0.15, 0.85, 0.3), Color(0.7, 0.25, 0.95)]
+const NOMES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde", "roxa"]
 const VITIMAS: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás"]
 const PENT_CENTRO := Vector3(15.0, Y_SUBSOLO, -24.0)
 
@@ -149,8 +149,8 @@ func _rebake() -> void:
 # ==============================================================================
 
 func _construir_velas() -> void:
-	var xs: Array[float] = [-1.5, -0.5, 0.5, 1.5]
-	for i in range(4):
+	var xs: Array[float] = [-1.6, -0.8, 0.0, 0.8, 1.6]
+	for i in range(5):
 		var pos := Vector3(xs[i], 0.2, -42.4)
 		var base := _caixa(self, pos + Vector3(0, 0.05, 0), Vector3(0.22, 0.1, 0.22), _cor(COR_VELAS[i] * 0.6, 0.4))
 		base.name = "VelaBase%d" % i
@@ -180,7 +180,7 @@ func _construir_velas() -> void:
 		luz.visible = false
 		add_child(luz)
 		var inter := _interagivel(self, "vela_%d" % i, "Acender a vela %s" % NOMES_VELAS[i],
-			pos + Vector3(0, 0.3, 0), Vector3(0.75, 1.1, 0.9))
+			pos + Vector3(0, 0.3, 0), Vector3(0.6, 1.1, 0.9))
 		_velas.append({"chama": chama, "luz": luz, "inter": inter})
 
 func _vela_visual(i: int, aceso: bool) -> void:

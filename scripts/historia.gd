@@ -21,7 +21,7 @@ const SoundBank = preload("res://scripts/sound_bank.gd")
 
 signal mudou(id: String, valor)
 
-const CORES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde"]
+const CORES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde", "roxa"]
 const VITIMAS: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás"]
 const NOMES_PERTENCES: Array[String] = [
 	"Aliança de Marta", "Chapéu de Aurélio", "Medalhão de Clara",
@@ -71,6 +71,9 @@ var dados: Dictionary = {}          # tudo que depende da semente (iguais em tod
 
 # Só o servidor usa:
 var _prog_velas: Array[int] = []
+var _erros_velas: int = 0
+var _velas_resetando: bool = false
+const MAX_ERROS_VELAS: int = 3
 var _prog_retratos: Array[int] = []
 var _alavanca_ms: Dictionary = {"alavanca_a": -99999, "alavanca_b": -99999}
 var _fixos_criados: bool = false
@@ -108,7 +111,7 @@ func iniciar_partida(semente: int = 0) -> void:
 func _gerar_dados(semente: int) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = semente
-	var velas: Array[int] = [0, 1, 2, 3]
+	var velas: Array[int] = [0, 1, 2, 3, 4]
 	var retr: Array[int] = [0, 1, 2, 3]
 	_embaralhar(velas, r)
 	_embaralhar(retr, r)
@@ -262,7 +265,7 @@ func _avisar_peer(peer: int, texto: String) -> void:
 # ==============================================================================
 
 func _pedido_vela(id: String, jogador: Node) -> void:
-	if tem("altar_aberto") or tem(id):
+	if tem("altar_aberto") or tem(id) or _velas_resetando:
 		return
 	var idx: int = id.get_slice("_", 1).to_int()
 	var ordem: Array = dados.get("ordem_velas", [])
@@ -273,15 +276,25 @@ func _pedido_vela(id: String, jogador: Node) -> void:
 		_definir(id, true)
 		if _prog_velas.size() >= ordem.size():
 			_resolver_altar(jogador)
-	else:
-		# Errou: as velas se apagam e a capela faz um barulho
-		_prog_velas.clear()
-		_barulho_em(Vector3(0, 1, -40), 30.0)
-		var t := get_tree().create_timer(0.9)
-		t.timeout.connect(func():
-			for i in range(4):
-				if tem("vela_%d" % i):
-					_definir("vela_%d" % i, false))
+		return
+	# Errou: a vela acende, depois TODAS se apagam e a capela faz barulho
+	_definir(id, true)
+	_prog_velas.clear()
+	_erros_velas += 1
+	_velas_resetando = true
+	_barulho_em(Vector3(0, 1, -40), 30.0)
+	if _erros_velas >= MAX_ERROS_VELAS:
+		# Muitos erros: o padre acorda antes de o puzzle terminar
+		var f: Node = get_tree().get_first_node_in_group("ghost")
+		if f and f.has_method("provoke"):
+			f.provoke(jogador, "errou as velas")
+		avisar.rpc("A cadeira range. Algo se levanta atrás do altar...")
+	var t := get_tree().create_timer(1.1)
+	t.timeout.connect(func():
+		for i in range(5):
+			if tem("vela_%d" % i):
+				_definir("vela_%d" % i, false)
+		_velas_resetando = false)
 
 func _resolver_altar(jogador: Node) -> void:
 	_definir("altar_aberto", true)
@@ -333,21 +346,25 @@ func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
 		else:
 			_spawn_pertence(4, Vector3(15.0, -3.1, -21.6))
 		return
-	# Errou: BARULHÃO, os discos voltam a zero e o padre vem até aqui
+	# Errou: os discos voltam a zero
 	var erros: int = int(estado.get(prefixo + "_erros", 0)) + 1
 	_definir(prefixo + "_erros", erros)
-	_definir(prefixo + "_alarme", Time.get_ticks_msec())
 	for i in range(codigo.size()):
 		_definir("%s_d%d" % [prefixo, i], 0)
+	if erros < MAX_ERROS:
+		# 1º erro: só um aviso, sem barulho
+		_avisar_peer(peer, "Errado. Mais um erro e o alarme dispara!")
+		return
+	# 2º erro: BARULHÃO e o padre vem até aqui
+	_definir(prefixo + "_alarme", Time.get_ticks_msec())
 	var f: Node = get_tree().get_first_node_in_group("ghost")
 	if f and f.has_method("alertar"):
 		f.alertar(_pos_cofre(prefixo), jogador)
-	if erros >= MAX_ERROS:
-		_definir(prefixo + "_travado", true)
-		var t := get_tree().create_timer(TEMPO_TRAVADO)
-		t.timeout.connect(func():
-			_definir(prefixo + "_erros", 0)
-			_definir(prefixo + "_travado", false))
+	_definir(prefixo + "_travado", true)
+	var t := get_tree().create_timer(TEMPO_TRAVADO)
+	t.timeout.connect(func():
+		_definir(prefixo + "_erros", 0)
+		_definir(prefixo + "_travado", false))
 
 func _pedido_retrato(id: String) -> void:
 	if tem("retratos_ok") or tem(id):
@@ -468,7 +485,7 @@ func _efeito(id: String, valor) -> void:
 		"altar_aberto":
 			if valor == true:
 				_som_3d("rangido", Vector3(0, 1.0, -43.0), 6.0)
-		"vela_0", "vela_1", "vela_2", "vela_3":
+		"vela_0", "vela_1", "vela_2", "vela_3", "vela_4":
 			if valor == true:
 				_som_3d("pancada", Vector3(0, 1.0, -43.0), -12.0)
 		"cofre_alarme", "caixa_alarme":
@@ -552,7 +569,7 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0212 | 6 digitos | padre bicho | cela"
+	versao.text = "build B-0213 | 5 velas | cofre 2 erros | bicho grande"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
@@ -637,7 +654,7 @@ func _par(codigo: Array, i: int) -> String:
 	return "%d e %d" % [codigo[i * 2], codigo[i * 2 + 1]]
 
 func texto_nota(id: String) -> String:
-	var velas: String = _ordem_texto(dados.get("ordem_velas", [0, 1, 2, 3]), CORES_VELAS)
+	var velas: String = _ordem_texto(dados.get("ordem_velas", [0, 1, 2, 3, 4]), CORES_VELAS)
 	var mortes: String = _ordem_texto(dados.get("ordem_retratos", [0, 1, 2, 3]), VITIMAS)
 	var cofre: Array = dados.get("cofre", [0, 0, 0, 0, 0, 0])
 	var caixa: Array = dados.get("caixa", [0, 0, 0, 0, 0, 0])
@@ -646,7 +663,7 @@ func texto_nota(id: String) -> String:
 		"n_portao":
 			return "ORDEM DE SERVIÇO — Pragas & Cia\n\nCliente: ANÔNIMO. Pagou adiantado, em dinheiro: 40 mil.\nLocal: cemitério. Praga: \"umas coisinhas\".\n\nObs.: nunca me pagaram tanto pra matar barata. Se der certo, compro uma churrasqueira.\n\n(Gil disse que o portão fechou sozinho atrás da gente. Gil exagera.)\n\n— Ivo"
 		"n_banco":
-			return "Marcas de arrasto no chão da capela, na parede do lado direito de quem entra.\n\nO último banco ali está fora do lugar. Alguém empurrava ele toda noite.\n\nEmpurrem o banco. Tem uma escada atrás. É lá embaixo que ele guardava tudo.\n\n— Ivo"
+			return "Marcas de arrasto no chão da capela, na parede do lado direito de quem entra.\n\nO último banco ali está fora do lugar. Alguém empurrava ele toda noite.\n\nEmpurrem o banco. Tem uma escada atrás. É lá embaixo que ele guardava tudo.\n\nNo fim da escada tem uma porta trancada. A chave só aparece no altar, quando as velas forem acesas na ordem certa. Mas CUIDADO: errar a ordem três vezes já acorda ele.\n\n— Ivo"
 		"n_capela_2":
 			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
 		"n_subsolo_3":
