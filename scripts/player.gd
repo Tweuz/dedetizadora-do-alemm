@@ -912,6 +912,13 @@ func _play_jumpscare_sequence(phrase_text: String, capture_idx: int) -> void:
 	frase.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	jumpscare_control.add_child(frase)
 
+	# Som principal do susto (alto, gerado por código) + camadas do banco de sons
+	var som_susto := AudioStreamPlayer.new()
+	som_susto.stream = Susto.fazer_som(maxf(duration, 2.6))
+	som_susto.volume_db = 6.0
+	add_child(som_susto)
+	som_susto.finished.connect(som_susto.queue_free)
+	som_susto.play()
 	# Som: grito alto + batida grave + camada grave do grito
 	if scream_audio_player:
 		scream_audio_player.stream = SoundBank.get_sound("grito")

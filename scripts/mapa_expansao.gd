@@ -224,7 +224,20 @@ func _estender_chao() -> void:
 	var comp_z: float = sul_z - norte_z + 2.0
 	var cz: float = (sul_z + norte_z) / 2.0
 	# Um pouco abaixo do chão antigo pra não brigar com ele (z-fighting)
-	_caixa(_region, Vector3(0, -0.53, cz), Vector3(comp_x, 1.0, comp_z), _mat("terra", 4.0))
+	# Com buraco para a escada do subsolo (x 7..10, z -25.2..-22.8)
+	var mt := _mat("terra", 4.0)
+	var x0: float = -comp_x / 2.0
+	var x1: float = comp_x / 2.0
+	var z0: float = cz - comp_z / 2.0
+	var z1: float = cz + comp_z / 2.0
+	var fatias: Array = [
+		[x0, 7.0, z0, z1],
+		[10.0, x1, z0, z1],
+		[7.0, 10.0, z0, -25.2],
+		[7.0, 10.0, -22.8, z1],
+	]
+	for f in fatias:
+		_caixa(_region, Vector3((f[0] + f[1]) / 2.0, -0.53, (f[2] + f[3]) / 2.0), Vector3(f[1] - f[0], 1.0, f[3] - f[2]), mt)
 
 # ==============================================================================
 # CAPELA

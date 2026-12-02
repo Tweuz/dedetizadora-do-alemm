@@ -50,6 +50,89 @@ func _ready() -> void:
 	_construir_caixa_ferro()
 	_construir_pentagrama()
 	_luz_subsolo()
+	_abrir_escada_subsolo()
+
+# O chão do cemitério era uma caixa inteira, cobrindo a escada do subsolo: ninguém
+# conseguia descer. Aqui abrimos um buraco de verdade (colisão + visual) e
+# colocamos paredes laterais, degraus extras e luz.
+func _abrir_escada_subsolo() -> void:
+	var chao: Node3D = _mapa.get_parent().get_node_or_null("NavigationRegion3D/Ground") as Node3D
+	if chao == null:
+		return
+	var col_velha: Node = chao.get_node_or_null("CollisionShape3D")
+	var mesh_velha: MeshInstance3D = chao.get_node_or_null("MeshInstance3D") as MeshInstance3D
+	if col_velha == null or mesh_velha == null:
+		return
+	var mat: Material = mesh_velha.mesh.material
+	col_velha.queue_free()
+	mesh_velha.queue_free()
+	# Buraco: x 7..10, z -25.2..-22.8. Ground: x -32..32, z -37..37, centro y -0.5 (local)
+	var pedacos: Array = [
+		[Vector3(-32, -0.5, -37), Vector3(7, 0.5, 37)],     # oeste
+		[Vector3(10, -0.5, -37), Vector3(32, 0.5, 37)],     # leste
+		[Vector3(7, -0.5, -37), Vector3(10, 0.5, -25.2)],   # norte do buraco
+		[Vector3(7, -0.5, -22.8), Vector3(10, 0.5, 37)],    # sul do buraco
+	]
+	for pc in pedacos:
+		var a: Vector3 = pc[0]
+		var b: Vector3 = pc[1]
+		var tam := Vector3(b.x - a.x, 1.0, b.z - a.z)
+		var centro := Vector3((a.x + b.x) / 2.0, -0.5, (a.z + b.z) / 2.0)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = tam
+		cs.shape = bs
+		cs.position = centro - chao.position
+		chao.add_child(cs)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = tam
+		bm.material = mat
+		mi.mesh = bm
+		mi.position = centro - chao.position
+		chao.add_child(mi)
+	# Paredes laterais da escada, para ninguém cair do lado
+	var pedra := StandardMaterial3D.new()
+	pedra.albedo_color = Color(0.2, 0.19, 0.18)
+	pedra.roughness = 1.0
+	for zz in [-25.3, -22.7]:
+		var corpo := StaticBody3D.new()
+		var cs2 := CollisionShape3D.new()
+		var bs2 := BoxShape3D.new()
+		bs2.size = Vector3(3.0, 3.6, 0.2)
+		cs2.shape = bs2
+		corpo.add_child(cs2)
+		var mi2 := MeshInstance3D.new()
+		var bm2 := BoxMesh.new()
+		bm2.size = Vector3(3.0, 3.6, 0.2)
+		bm2.material = pedra
+		mi2.mesh = bm2
+		corpo.add_child(mi2)
+		corpo.position = Vector3(8.5, -1.8, zz)
+		add_child(corpo)
+	# Degrau extra dentro da sala (o piso fica 1 m abaixo do último degrau)
+	var deg := StaticBody3D.new()
+	var cs3 := CollisionShape3D.new()
+	var bs3 := BoxShape3D.new()
+	bs3.size = Vector3(0.8, 0.5, 2.0)
+	cs3.shape = bs3
+	deg.add_child(cs3)
+	var mi3 := MeshInstance3D.new()
+	var bm3 := BoxMesh.new()
+	bm3.size = Vector3(0.8, 0.5, 2.0)
+	bm3.material = pedra
+	mi3.mesh = bm3
+	deg.add_child(mi3)
+	deg.position = Vector3(10.6, -3.25, -24.0)
+	add_child(deg)
+	# Luz no topo e no fundo da escada, para dar pra ver o buraco
+	for pos in [Vector3(7.6, 1.2, -24.0), Vector3(9.0, -1.6, -24.0)]:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.6, 0.3)
+		l.light_energy = 1.4
+		l.omni_range = 5.5
+		l.position = pos
+		add_child(l)
 
 func _process(_d: float) -> void:
 	if _h == null:
@@ -180,7 +263,7 @@ func _construir_velas() -> void:
 		luz.visible = false
 		add_child(luz)
 		var inter := _interagivel(self, "vela_%d" % i, "Acender a vela %s" % NOMES_VELAS[i],
-			pos + Vector3(0, 0.3, 0), Vector3(0.6, 1.1, 0.9))
+			pos + Vector3(0, 0.6, 0.3), Vector3(0.74, 1.5, 1.2))
 		_velas.append({"chama": chama, "luz": luz, "inter": inter})
 
 func _vela_visual(i: int, aceso: bool) -> void:
