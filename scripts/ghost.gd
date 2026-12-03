@@ -415,21 +415,57 @@ func _build_creature(manto: Material, pele: Material) -> void:
 	crani.radius = 0.2
 	crani.height = 0.4
 	var cr := MeshInstance3D.new()
+	var pele_bicho := StandardMaterial3D.new()
+	pele_bicho.albedo_color = Color(0.42, 0.4, 0.34)
+	pele_bicho.roughness = 1.0
 	cr.mesh = crani
-	cr.material_override = pele
-	cr.scale = Vector3(0.8, 0.9, 1.25)
+	cr.material_override = pele_bicho
+	cr.scale = Vector3(0.8, 0.95, 1.3)
 	_creature_head.add_child(cr)
+	# órbitas pretas fundas com brilho vermelho pequeno
+	var preto := StandardMaterial3D.new()
+	preto.albedo_color = Color(0.01, 0.0, 0.0)
+	var brilho := StandardMaterial3D.new()
+	brilho.albedo_color = Color(1.0, 0.1, 0.05)
+	brilho.emission_enabled = true
+	brilho.emission = Color(1.0, 0.1, 0.05)
+	brilho.emission_energy_multiplier = 2.0
+	for sx in [-1.0, 1.0]:
+		var orb := MeshInstance3D.new()
+		var om := SphereMesh.new()
+		om.radius = 0.065
+		om.height = 0.13
+		orb.mesh = om
+		orb.material_override = preto
+		orb.position = Vector3(sx * 0.09, 0.04, -0.15)
+		orb.scale = Vector3(1.0, 1.2, 0.7)
+		_creature_head.add_child(orb)
+		var luz := MeshInstance3D.new()
+		var lm := SphereMesh.new()
+		lm.radius = 0.022
+		lm.height = 0.044
+		luz.mesh = lm
+		luz.material_override = brilho
+		luz.position = Vector3(sx * 0.09, 0.035, -0.2)
+		_creature_head.add_child(luz)
+	_caixinha(_creature_head, preto, Vector3(0.26, 0.03, 0.06), Vector3(0, 0.1, -0.2))
 	_creature_jaw = Node3D.new()
-	_creature_jaw.position = Vector3(0, -0.08, -0.12)
+	_creature_jaw.position = Vector3(0, -0.07, -0.1)
 	_creature_head.add_child(_creature_jaw)
-	var boca_mat := StandardMaterial3D.new()
-	boca_mat.albedo_color = Color(0.12, 0.0, 0.0)
-	boca_mat.emission_enabled = true
-	boca_mat.emission = Color(0.4, 0.0, 0.0)
-	_caixinha(_creature_jaw, boca_mat, Vector3(0.22, 0.05, 0.38), Vector3(0, -0.05, -0.1))
-	for dx in [-0.07, -0.02, 0.03, 0.08]:
-		_caixinha(_creature_jaw, pele, Vector3(0.015, 0.07, 0.015), Vector3(dx, 0.0, -0.26))
-		_caixinha(_creature_head, pele, Vector3(0.015, 0.07, 0.015), Vector3(dx, -0.07, -0.34))
+	var dente_mat := StandardMaterial3D.new()
+	dente_mat.albedo_color = Color(0.82, 0.78, 0.6)
+	# mandíbula (osso escuro) e interior da boca preto
+	_caixinha(_creature_jaw, preto, Vector3(0.15, 0.03, 0.36), Vector3(0, -0.02, -0.17))
+	_caixinha(_creature_jaw, pele, Vector3(0.05, 0.03, 0.2), Vector3(0, -0.05, -0.2))
+	_caixinha(_creature_head, preto, Vector3(0.16, 0.02, 0.3), Vector3(0, -0.06, -0.2))
+	# dentes finos e tortos: cima apontam pra baixo, embaixo pra cima
+	for i in range(9):
+		var zz: float = -0.07 - i * 0.034
+		for sx in [-1.0, 1.0]:
+			var t1 := _cilindro(_creature_head, dente_mat, 0.012, 0.0, 0.07 + (i % 3) * 0.02, Vector3(sx * 0.065, -0.085, zz))
+			t1.rotation.z = sx * 0.1
+			var t2 := _cilindro(_creature_jaw, dente_mat, 0.0, 0.011, 0.06 + ((i + 1) % 3) * 0.02, Vector3(sx * 0.05, 0.02, zz + 0.02))
+			t2.rotation.z = -sx * 0.1
 	# quatro membros longos com cotovelo, abertos pros lados
 	_creature_limbs.clear()
 	for idx in range(4):
@@ -532,7 +568,7 @@ func _process(delta: float) -> void:
 			ct.rotation.x = maxf(0.0, sin(passo + l["fase"] + 1.2)) * 0.6 * anda
 		if _creature_head:
 			_creature_head.rotation.y = sin(_anim_t * 1.7) * 0.25
-			_creature_head.rotation.x = 0.15 + sin(_anim_t * 2.3) * 0.08
+			_creature_head.rotation.x = -0.28 + sin(_anim_t * 2.3) * 0.06
 			if _head:
 				_head.position = _creature_root.position + _creature_head.position * _creature_root.scale.x
 				_head.rotation = Vector3(_creature_head.rotation.x, _creature_head.rotation.y, 0.0)

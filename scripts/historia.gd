@@ -284,6 +284,9 @@ func _pedido_vela(id: String, jogador: Node) -> void:
 		_definir(id, true)
 		if _prog_velas.size() >= ordem.size():
 			_resolver_altar(jogador)
+		else:
+			var extra: String = "" if _prog_velas.size() > 1 else " Acenda na ordem do bilhete. Se errar, todas se apagam."
+			avisar.rpc("Vela certa! (%d/%d)%s" % [_prog_velas.size(), ordem.size(), extra])
 		return
 	# Errou: a vela acende, depois TODAS se apagam e a capela faz barulho
 	_definir(id, true)
@@ -291,7 +294,7 @@ func _pedido_vela(id: String, jogador: Node) -> void:
 	_erros_velas += 1
 	_velas_resetando = true
 	_barulho_em(Vector3(0, 1, -40), 30.0)
-	avisar.rpc("Ordem errada! (%d/%d) As velas se apagaram." % [mini(_erros_velas, MAX_ERROS_VELAS), MAX_ERROS_VELAS])
+	avisar.rpc("Ordem errada! Erros: %d/%d. As velas se apagaram, recomece. A ordem está num bilhete fora da capela." % [mini(_erros_velas, MAX_ERROS_VELAS), MAX_ERROS_VELAS])
 	if _erros_velas >= MAX_ERROS_VELAS:
 		# Muitos erros: o padre acorda antes de o puzzle terminar
 		var f: Node = get_tree().get_first_node_in_group("ghost")
@@ -578,7 +581,7 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0215 | velas ok | susto novo"
+	versao.text = "build B-0216 | bicho novo | velas avisam"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
