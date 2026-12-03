@@ -36,6 +36,7 @@ var _diario_inter: Node3D = null
 var _cofre_led: MeshInstance3D = null
 var _caixa_led: MeshInstance3D = null
 var _tentativas: Dictionary = {}   # "cofre"/"caixa" -> Label3D
+var _alcapao_tampa: Node3D
 var _notas_criadas: bool = false
 
 func _ready() -> void:
@@ -50,89 +51,6 @@ func _ready() -> void:
 	_construir_caixa_ferro()
 	_construir_pentagrama()
 	_luz_subsolo()
-	_abrir_escada_subsolo()
-
-# O chão do cemitério era uma caixa inteira, cobrindo a escada do subsolo: ninguém
-# conseguia descer. Aqui abrimos um buraco de verdade (colisão + visual) e
-# colocamos paredes laterais, degraus extras e luz.
-func _abrir_escada_subsolo() -> void:
-	var chao: Node3D = _mapa.get_parent().get_node_or_null("NavigationRegion3D/Ground") as Node3D
-	if chao == null:
-		return
-	var col_velha: Node = chao.get_node_or_null("CollisionShape3D")
-	var mesh_velha: MeshInstance3D = chao.get_node_or_null("MeshInstance3D") as MeshInstance3D
-	if col_velha == null or mesh_velha == null:
-		return
-	var mat: Material = mesh_velha.mesh.material
-	col_velha.queue_free()
-	mesh_velha.queue_free()
-	# Buraco: x 7..10, z -25.2..-22.8. Ground: x -32..32, z -37..37, centro y -0.5 (local)
-	var pedacos: Array = [
-		[Vector3(-32, -0.5, -37), Vector3(7, 0.5, 37)],     # oeste
-		[Vector3(10, -0.5, -37), Vector3(32, 0.5, 37)],     # leste
-		[Vector3(7, -0.5, -37), Vector3(10, 0.5, -25.2)],   # norte do buraco
-		[Vector3(7, -0.5, -22.8), Vector3(10, 0.5, 37)],    # sul do buraco
-	]
-	for pc in pedacos:
-		var a: Vector3 = pc[0]
-		var b: Vector3 = pc[1]
-		var tam := Vector3(b.x - a.x, 1.0, b.z - a.z)
-		var centro := Vector3((a.x + b.x) / 2.0, -0.5, (a.z + b.z) / 2.0)
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = tam
-		cs.shape = bs
-		cs.position = centro - chao.position
-		chao.add_child(cs)
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = tam
-		bm.material = mat
-		mi.mesh = bm
-		mi.position = centro - chao.position
-		chao.add_child(mi)
-	# Paredes laterais da escada, para ninguém cair do lado
-	var pedra := StandardMaterial3D.new()
-	pedra.albedo_color = Color(0.2, 0.19, 0.18)
-	pedra.roughness = 1.0
-	for zz in [-25.3, -22.7]:
-		var corpo := StaticBody3D.new()
-		var cs2 := CollisionShape3D.new()
-		var bs2 := BoxShape3D.new()
-		bs2.size = Vector3(3.0, 3.6, 0.2)
-		cs2.shape = bs2
-		corpo.add_child(cs2)
-		var mi2 := MeshInstance3D.new()
-		var bm2 := BoxMesh.new()
-		bm2.size = Vector3(3.0, 3.6, 0.2)
-		bm2.material = pedra
-		mi2.mesh = bm2
-		corpo.add_child(mi2)
-		corpo.position = Vector3(8.5, -1.8, zz)
-		add_child(corpo)
-	# Degrau extra dentro da sala (o piso fica 1 m abaixo do último degrau)
-	var deg := StaticBody3D.new()
-	var cs3 := CollisionShape3D.new()
-	var bs3 := BoxShape3D.new()
-	bs3.size = Vector3(0.8, 0.5, 2.0)
-	cs3.shape = bs3
-	deg.add_child(cs3)
-	var mi3 := MeshInstance3D.new()
-	var bm3 := BoxMesh.new()
-	bm3.size = Vector3(0.8, 0.5, 2.0)
-	bm3.material = pedra
-	mi3.mesh = bm3
-	deg.add_child(mi3)
-	deg.position = Vector3(10.6, -3.25, -24.0)
-	add_child(deg)
-	# Luz no topo e no fundo da escada, para dar pra ver o buraco
-	for pos in [Vector3(7.6, 1.2, -24.0), Vector3(9.0, -1.6, -24.0)]:
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.6, 0.3)
-		l.light_energy = 1.4
-		l.omni_range = 5.5
-		l.position = pos
-		add_child(l)
 
 func _process(_d: float) -> void:
 	if _h == null:
@@ -277,11 +195,25 @@ func _vela_visual(i: int, aceso: bool) -> void:
 # ==============================================================================
 
 func _construir_porta_subsolo() -> void:
-	var raiz: Node = _mapa.get_parent()
-	_porta_subsolo = raiz.get_node_or_null("NavigationRegion3D/Buildings/Basement/LockedBasementDoor") as Node3D
-	if _porta_subsolo:
-		_interagivel(_porta_subsolo, "porta_subsolo", "Abrir a porta do subsolo",
-			Vector3(-0.8, 0, 0), Vector3(1.8, 3.0, 3.2))
+	# Alçapão de ferro no corredor da capela. A chave abre; depois, desce-se pela corda.
+	var cap: Node = _mapa.get("_buildings")
+	if cap == null:
+		return
+	var ferro := _cor(Color(0.13, 0.13, 0.15), 0.0, 0.5)
+	var raiz := Node3D.new()
+	raiz.name = "AlcapaoFerro"
+	raiz.position = Vector3(0, 0.0, -37.0)
+	cap.add_child(raiz)
+	_porta_subsolo = raiz
+	_caixa(raiz, Vector3(0, 0.02, 0), Vector3(1.5, 0.04, 1.5), _cor(Color(0.05, 0.05, 0.06)))  # moldura
+	_alcapao_tampa = Node3D.new()
+	_alcapao_tampa.position = Vector3(-0.7, 0.07, 0)  # dobradiça na borda oeste
+	raiz.add_child(_alcapao_tampa)
+	_caixa(_alcapao_tampa, Vector3(0.7, 0, 0), Vector3(1.4, 0.07, 1.4), ferro)
+	for i in range(3):
+		_caixa(_alcapao_tampa, Vector3(0.7, 0.05, -0.45 + i * 0.45), Vector3(1.3, 0.03, 0.06), _cor(Color(0.2, 0.2, 0.22), 0.0, 0.4))
+	_caixa(_alcapao_tampa, Vector3(1.2, 0.08, 0), Vector3(0.18, 0.1, 0.12), _cor(Color(0.55, 0.45, 0.15), 0.0, 0.3))  # cadeado
+	_interagivel(raiz, "porta_subsolo", "Abrir o alçapão de ferro", Vector3(0, 0.5, 0), Vector3(1.8, 1.0, 1.8))
 
 func _construir_cripta() -> void:
 	var predios: Node = _mapa.get("_buildings")
@@ -316,12 +248,29 @@ func _abrir_porta_subsolo() -> void:
 	if _porta_subsolo == null:
 		return
 	_som("rangido", _porta_subsolo.global_position, 4.0)
-	var tw := create_tween()
-	tw.tween_property(_porta_subsolo, "position:y", _porta_subsolo.position.y - 3.8, 1.8).set_trans(Tween.TRANS_SINE)
-	tw.finished.connect(_rebake)
 	for c in _porta_subsolo.get_children():
 		if c.is_in_group("interactables"):
 			c.set("enabled", false)
+	var tw := create_tween()
+	tw.tween_property(_alcapao_tampa, "rotation:z", deg_to_rad(100.0), 1.2).set_trans(Tween.TRANS_SINE)
+	# Buraco escuro + corda pendurada
+	var escuro := _cor(Color(0.0, 0.0, 0.0))
+	_caixa(_porta_subsolo, Vector3(0, 0.06, 0), Vector3(1.3, 0.02, 1.3), escuro)
+	var corda_mat := _cor(Color(0.45, 0.33, 0.18), 0.0, 1.0)
+	_caixa(_porta_subsolo, Vector3(0.3, -0.5, 0.3), Vector3(0.06, 1.2, 0.06), corda_mat)
+	_interagivel(_porta_subsolo, "corda_descer", "Descer pela corda", Vector3(0, 0.5, 0), Vector3(1.8, 1.0, 1.8))
+	# Lá embaixo: corda para voltar
+	var sub := Node3D.new()
+	sub.position = Vector3(10.9, -3.5, -23.0)
+	add_child(sub)
+	_caixa(sub, Vector3(0, 1.6, 0), Vector3(0.06, 3.4, 0.06), corda_mat)
+	var lux := OmniLight3D.new()
+	lux.light_color = Color(1.0, 0.7, 0.4)
+	lux.light_energy = 0.8
+	lux.omni_range = 5.0
+	lux.position = Vector3(0.8, 1.5, 0)
+	sub.add_child(lux)
+	_interagivel(sub, "corda_subir", "Subir pela corda", Vector3(0, 0.9, 0), Vector3(1.4, 1.8, 1.4))
 
 func _abrir_porta_cripta() -> void:
 	if _porta_cripta == null:
@@ -630,19 +579,41 @@ func _construir_notas() -> void:
 	for spot in mapa:
 		var info: Array = _h.SPOTS[spot]
 		var pos: Vector3 = info[1]
-		if info[0] == "livre" and _mapa.has_method("_livre"):
-			# Ao ar livre: se caiu em cima de túmulo/árvore, anda um pouco
-			var tentativas := 0
-			while not _mapa._livre(pos.x, pos.z, 1.0) and tentativas < 10:
-				pos.x += 1.5
-				tentativas += 1
+		var modo: String = info[2] if info.size() > 2 else ""
 		var raiz := Node3D.new()
 		raiz.position = pos
-		raiz.rotation.y = r.randf_range(0.0, TAU)
 		add_child(raiz)
-		var folha := _caixa(raiz, Vector3.ZERO, Vector3(0.42, 0.012, 0.31), papeis[r.randi_range(0, 2)])
-		folha.rotation.z = r.randf_range(-0.04, 0.04)
-		_interagivel(raiz, mapa[spot], "Ler o bilhete", Vector3(0, 0.12, 0), Vector3(0.9, 0.5, 0.9))
+		var mat: StandardMaterial3D = papeis[r.randi_range(0, 2)]
+		if modo == "":
+			# Subsolo / altar: folha deitada (esses lugares têm luz própria)
+			raiz.rotation.y = r.randf_range(0.0, TAU)
+			var folha := _caixa(raiz, Vector3.ZERO, Vector3(0.42, 0.012, 0.31), mat)
+			folha.rotation.z = r.randf_range(-0.04, 0.04)
+			_interagivel(raiz, mapa[spot], "Ler o bilhete", Vector3(0, 0.12, 0), Vector3(0.9, 0.5, 0.9))
+			continue
+		# Colado no poste (ou numa estaca com lanterna): fica sempre em lugar iluminado
+		var dir := Vector3(0, 0, 1)
+		match modo:
+			"poste_n": dir = Vector3(0, 0, -1)
+			"poste_e": dir = Vector3(1, 0, 0)
+			"poste_w": dir = Vector3(-1, 0, 0)
+		var yaw: float = atan2(dir.x, dir.z)  # a folha olha para fora
+		var face := Node3D.new()
+		face.rotation.y = yaw
+		raiz.add_child(face)
+		if modo == "estaca":
+			_caixa(face, Vector3(0, 0.75, 0), Vector3(0.08, 1.5, 0.08), _cor(Color(0.25, 0.17, 0.1)))
+			_caixa(face, Vector3(0, 1.62, 0.05), Vector3(0.14, 0.18, 0.14), _cor(Color(1.0, 0.7, 0.3), 2.5))
+			var lz := OmniLight3D.new()
+			lz.light_color = Color(1.0, 0.7, 0.35)
+			lz.light_energy = 0.6
+			lz.omni_range = 3.5
+			lz.position = Vector3(0, 1.6, 0.3)
+			face.add_child(lz)
+		var folha := _caixa(face, Vector3(0, 1.35, 0.16 if modo != "estaca" else 0.06), Vector3(0.3, 0.4, 0.012), mat)
+		folha.rotation.z = r.randf_range(-0.05, 0.05)
+		# Área baixa o bastante para a câmera (1,6 m) nunca ficar dentro dela
+		_interagivel(face, mapa[spot], "Ler o bilhete", Vector3(0, 1.1, 0.6), Vector3(1.4, 0.5, 1.2))
 
 # Papel amarelado com manchas, bordas rasgadas e letra de mão (linhas tortas)
 func _textura_papel(variacao: int) -> ImageTexture:

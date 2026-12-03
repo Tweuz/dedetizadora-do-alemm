@@ -31,23 +31,25 @@ const NOMES_PERTENCES: Array[String] = [
 # Lugares onde bilhetes podem aparecer: id -> [zona, posição]
 # Os bilhetes com pistas são sorteados entre estes lugares a cada partida,
 # nunca na zona do próprio puzzle e nunca atrás de uma porta que a própria pista abre.
+# Terceiro item (opcional): onde o papel fica COLADO no poste (poste_s/n/e/w = face do poste)
+# ou "estaca" (estaca com lanterna). Ao ar livre os bilhetes só ficam em lugar com luz.
 const SPOTS: Dictionary = {
-	"s_portao": ["livre", Vector3(5.0, 0.03, 29.0)],
-	"s_livre_1": ["livre", Vector3(-28.0, 0.03, 22.0)],
-	"s_livre_2": ["livre", Vector3(30.0, 0.03, -12.0)],
-	"s_livre_3": ["livre", Vector3(-32.0, 0.03, -48.0)],
-	"s_livre_4": ["livre", Vector3(26.0, 0.03, -42.0)],
-	"s_livre_5": ["livre", Vector3(-12.0, 0.03, -62.0)],
-	"s_ruinas": ["ruinas", Vector3(3.0, 0.03, -78.0)],
-	"s_capela_1": ["capela", Vector3(-4.2, 0.52, -29.4)],
-	"s_capela_2": ["capela", Vector3(3.9, 0.52, -34.2)],
+	"s_portao": ["livre", Vector3(2.8, 0.0, 21.0), "poste_s"],
+	"s_livre_1": ["livre", Vector3(-2.8, 0.0, 6.0), "poste_w"],
+	"s_livre_2": ["livre", Vector3(2.8, 0.0, -9.0), "poste_e"],
+	"s_livre_3": ["livre", Vector3(-15.0, 0.0, -3.0), "poste_s"],
+	"s_livre_4": ["livre", Vector3(15.0, 0.0, -3.0), "poste_s"],
+	"s_livre_5": ["livre", Vector3(-2.8, 0.0, -14.0), "poste_n"],
+	"s_ruinas": ["ruinas", Vector3(3.0, 0.0, -78.0), "estaca"],
+	"s_capela_1": ["capela", Vector3(-1.6, 0.0, -29.4), "estaca"],
+	"s_capela_2": ["capela", Vector3(1.6, 0.0, -34.2), "estaca"],
 	"s_altar": ["capela", Vector3(-0.9, 1.13, -43.3)],
-	"s_banco_leste": ["capela", Vector3(4.6, 0.03, -21.8)],
-	"s_coveiro_1": ["coveiro", Vector3(-14.5, 0.03, 17.6)],
-	"s_coveiro_2": ["coveiro", Vector3(-21.5, 0.03, 14.5)],
-	"s_galpao_1": ["galpao", Vector3(18.0, 0.03, 16.0)],
-	"s_galpao_2": ["galpao", Vector3(21.5, 0.03, 17.8)],
-	"s_cripta": ["cripta", Vector3(-21.5, 0.03, -22.5)],
+	"s_banco_leste": ["capela", Vector3(-4.5, 0.0, -18.0), "poste_e"],
+	"s_coveiro_1": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_s"],
+	"s_coveiro_2": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_n"],
+	"s_galpao_1": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_s"],
+	"s_galpao_2": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_n"],
+	"s_cripta": ["cripta", Vector3(-17.0, 0.0, -19.0), "poste_s"],
 	"s_sub_1": ["subsolo", Vector3(19.0, -3.47, -23.0)],
 	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6)],
 	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8)],
@@ -86,6 +88,9 @@ var _aviso: Label
 var _fade: ColorRect
 var _final_label: Label
 var _nota_aberta: String = ""
+var _leitura_t: float = 0.0
+var _travei_jogador: bool = false
+var _descendo: bool = false
 var _nota_pos: Vector3 = Vector3.ZERO
 var _aviso_ate: float = 0.0
 var _dica: Label = null
@@ -213,10 +218,16 @@ func _servidor_processa(id: String, remetente: int) -> void:
 	if id == "banco_secreto":
 		if not tem(id):
 			_definir(id, true)
+	elif id == "corda_descer" or id == "corda_subir":
+		# Mexer na corda faz barulho: o padre vem até o alçapão
+		if tem("porta_subsolo_aberta"):
+			var f: Node = get_tree().get_first_node_in_group("ghost")
+			if f and f.has_method("alertar") and jogador:
+				f.alertar(Vector3(0, 0, -37.0), jogador)
 	elif id.begins_with("vela_"):
 		_pedido_vela(id, jogador)
 	elif id == "porta_subsolo":
-		_pedido_porta(id, "chave_subsolo", remetente, jogador, "Está trancada. Falta uma chave.")
+		_pedido_porta(id, "chave_subsolo", remetente, jogador, "O alçapão está trancado com cadeado. Falta a chave.")
 	elif id == "porta_cripta":
 		_pedido_porta(id, "chave_cripta", remetente, jogador, "Trancada. O coveiro deve ter guardado a chave.")
 	elif id.begins_with("cofre_d") or id.begins_with("caixa_d"):
@@ -581,7 +592,7 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0216 | bicho novo | velas avisam"
+	versao.text = "build B-0217 | alcapao e corda | bilhetes nos postes"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
@@ -631,8 +642,8 @@ func _montar_ui() -> void:
 
 # Dicas no topo da tela: Casual a cada ~70 s, Médio a cada ~200 s, Pesadelo nunca
 func _proxima_dica() -> String:
-	if not tem("banco_secreto"):
-		return "Dica: procure marcas de arrasto no chão da capela. O banco da parede leste esconde algo."
+	if not tem("altar_aberto") and not tem("porta_subsolo_aberta"):
+		return "Dica: o alçapão de ferro no corredor da capela está trancado. A chave aparece no altar quando as velas são acesas na ordem certa (a ordem está num bilhete colado num poste)."
 	if not tem("altar_aberto"):
 		return "Dica: acenda as velas do altar. A ordem das cores está num bilhete fora da capela."
 	if not tem("porta_subsolo_aberta"):
@@ -694,7 +705,12 @@ func ler_nota(id: String, pos: Vector3) -> void:
 		return
 	_nota_aberta = id
 	_nota_pos = pos
-	_texto.text = texto_nota(id)
+	_leitura_t = Time.get_ticks_msec() / 1000.0
+	var eu: Node3D = _meu_jogador()
+	if eu and "cutscene_lock" in eu and not eu.cutscene_lock:
+		eu.cutscene_lock = true
+		_travei_jogador = true
+	_texto.text = texto_nota(id) + "\n\n— Aperte [E] ou [Esc] para fechar e voltar a andar —"
 	_painel.visible = true
 	_painel.reset_size()
 	_painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -705,6 +721,63 @@ func fechar_nota() -> void:
 	_nota_aberta = ""
 	if _painel:
 		_painel.visible = false
+	if _travei_jogador:
+		_travei_jogador = false
+		var eu: Node3D = _meu_jogador()
+		if eu and "cutscene_lock" in eu:
+			eu.cutscene_lock = false
+
+# E ou Esc fecham o bilhete de qualquer lugar (o jogador fica parado enquanto lê)
+func _unhandled_input(event: InputEvent) -> void:
+	if _nota_aberta == "" or _painel == null or not _painel.visible:
+		return
+	if Time.get_ticks_msec() / 1000.0 - _leitura_t < 0.25:
+		return
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
+		fechar_nota()
+		get_viewport().set_input_as_handled()
+
+# Corda do alçapão: cada jogador sobe/desce sozinho (com um escurecer rápido)
+func usar_corda(id: String) -> void:
+	var eu: Node3D = _meu_jogador()
+	if eu == null or _fade == null or _descendo:
+		return
+	_descendo = true
+	var destino: Vector3 = Vector3(11.3, -3.3, -23.0) if id == "corda_descer" else Vector3(0.0, 0.3, -35.4)
+	var yaw: float = -PI / 2.0 if id == "corda_descer" else 0.0
+	_som_corda(eu.global_position)
+	var travou: bool = false
+	if "cutscene_lock" in eu and not eu.cutscene_lock:
+		eu.cutscene_lock = true
+		travou = true
+	_fade.visible = true
+	_fade.color.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.45)
+	tw.tween_interval(0.35)
+	tw.tween_callback(func():
+		eu.global_position = destino
+		if "velocity" in eu:
+			eu.velocity = Vector3.ZERO
+		eu.rotation.y = yaw
+		_som_corda(destino))
+	tw.tween_property(_fade, "color:a", 0.0, 0.5)
+	tw.tween_callback(func():
+		_fade.visible = false
+		if travou and is_instance_valid(eu):
+			eu.cutscene_lock = false
+		_descendo = false)
+
+func _som_corda(pos: Vector3) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = SoundBank.get_sound("rangido")
+	p.unit_size = 8.0
+	p.pitch_scale = 1.6
+	p.volume_db = -4.0
+	add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
+	p.play()
 
 func _ordem_texto(ordem: Array, nomes: Array) -> String:
 	var partes: Array[String] = []
@@ -725,7 +798,7 @@ func texto_nota(id: String) -> String:
 		"n_portao":
 			return "ORDEM DE SERVIÇO — Pragas & Cia\n\nCliente: ANÔNIMO. Pagou adiantado, em dinheiro: 40 mil.\nLocal: cemitério. Praga: \"umas coisinhas\".\n\nObs.: nunca me pagaram tanto pra matar barata. Se der certo, compro uma churrasqueira.\n\n(Gil disse que o portão fechou sozinho atrás da gente. Gil exagera.)\n\n— Ivo"
 		"n_banco":
-			return "Marcas de arrasto no chão da capela, na parede do lado direito de quem entra.\n\nO último banco ali está fora do lugar. Alguém empurrava ele toda noite.\n\nEmpurrem o banco. Tem uma escada atrás. É lá embaixo que ele guardava tudo.\n\nNo fim da escada tem uma porta trancada. A chave só aparece no altar, quando as velas forem acesas na ordem certa. Mas CUIDADO: errar a ordem três vezes já acorda ele.\n\n— Ivo"
+			return "Tem um ALÇAPÃO DE FERRO no chão da capela, no corredor do meio, perto do altar. Está trancado com cadeado.\n\nA chave só aparece no altar quando as velas são acesas na ordem certa. Mas CUIDADO: errar a ordem três vezes já acorda ele.\n\nLá embaixo se desce por uma CORDA. É onde ele guardava tudo.\n\n— Ivo"
 		"n_capela_2":
 			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
 		"n_subsolo_3":

@@ -231,10 +231,7 @@ func _estender_chao() -> void:
 	var z0: float = cz - comp_z / 2.0
 	var z1: float = cz + comp_z / 2.0
 	var fatias: Array = [
-		[x0, 7.0, z0, z1],
-		[10.0, x1, z0, z1],
-		[7.0, 10.0, z0, -25.2],
-		[7.0, 10.0, -22.8, z1],
+		[x0, x1, z0, z1],
 	]
 	for f in fatias:
 		_caixa(_region, Vector3((f[0] + f[1]) / 2.0, -0.53, (f[2] + f[3]) / 2.0), Vector3(f[1] - f[0], 1.0, f[3] - f[2]), mt)
@@ -269,7 +266,7 @@ func _reconstruir_capela() -> void:
 	# Paredes laterais com vitrais; a leste tem a passagem do subsolo (z -25 a -23)
 	var janelas: Array = [-28.5, -33.0, -37.5, -42.0]
 	_parede_lateral(cap, enfeite, -CAP_X, janelas, [], parede)
-	_parede_lateral(cap, enfeite, CAP_X, janelas, [Vector2(-25.0, -23.0)], parede)
+	_parede_lateral(cap, enfeite, CAP_X, janelas, [], parede)
 
 	# Parede do fundo (altar) e da frente (porta de 4 m)
 	_caixa(cap, Vector3(0, ALTURA / 2.0, CAP_NORTE), Vector3(CAP_X * 2.0 + ESPESSURA, ALTURA, ESPESSURA), parede)
@@ -343,28 +340,6 @@ func _reconstruir_capela() -> void:
 	# Bancos junto à parede oeste (fazem o banco secreto não destoar)
 	_banco(cap, Vector3(-6.3, 0, -23.8), 2.6, PI / 2.0, madeira)
 	_banco(cap, Vector3(-6.3, 0, -21.6), 1.2, PI / 2.0, madeira)
-
-	# O BANCO SECRETO: encosta na parede leste, na frente da passagem do subsolo.
-	# Camada 2: bloqueia jogadores mas o fantasma (que é fantasma) atravessa.
-	var secreto := Node3D.new()
-	secreto.name = "BancoSecreto"
-	secreto.position = Vector3(6.25, 0, -24.0)
-	secreto.add_to_group("banco_secreto")
-	add_child(secreto)  # fora da navegação: o buraco da passagem fica "aberto" pro fantasma
-	_banco(secreto, Vector3.ZERO, 2.6, PI / 2.0, madeira, 2)
-	var inter := Node3D.new()
-	inter.set_script(Interagivel)
-	inter.set("id", "banco_secreto")
-	inter.set("prompt_text", "Empurrar o banco")
-	inter.set("area_size", Vector3(2.6, 2.6, 3.4))
-	inter.position = Vector3(0, 1.0, 0)
-	secreto.add_child(inter)
-
-	# Marcas de arrasto no chão, na frente do banco secreto (a pista visual da passagem)
-	var marca := _mat_cor(Color(0.05, 0.03, 0.02))
-	for k in range(4):
-		var mk := _caixa(cap, Vector3(5.3 + k * 0.28, 0.025, -24.0 + (k - 1.5) * 0.35), Vector3(0.05, 0.01, 2.2), marca, false)
-		mk.rotation.y = (k - 1.5) * 0.04
 
 	# Luz fria entrando pelos vitrais (poucas luzes: o modo compatível limita 8 por objeto)
 	for z in [-31.0, -40.0]:
@@ -454,9 +429,10 @@ func _banco(pai: Node3D, pos: Vector3, comprimento: float, giro: float, mat: Mat
 	corpo.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(comprimento, 0.95, 0.6)
+	# Colisor ALTO (2,6 m): ninguém sobe no banco nem fica num lugar onde o padre não alcança
+	sh.size = Vector3(comprimento, 2.6, 0.6)
 	cs.shape = sh
-	cs.position = Vector3(0, 0.475, 0)
+	cs.position = Vector3(0, 1.3, 0)
 	corpo.add_child(cs)
 	b.add_child(corpo)
 	# Visual: assento, encosto, laterais

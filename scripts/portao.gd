@@ -25,6 +25,7 @@ var is_opened: bool = false
 var is_locked: bool = false
 var _is_closing_sequence: bool = false
 var _entered_players: Dictionary = {}
+var _tween_portao: Tween = null
 
 func _ready() -> void:
 	# Portão inicia fechado com colisões ativas
@@ -111,7 +112,10 @@ func rpc_open_gate() -> void:
 
 	# Gira as duas folhas do portão em 3,5 segundos
 	var target_rad = deg_to_rad(open_angle_deg)
+	if _tween_portao and _tween_portao.is_valid():
+		_tween_portao.kill()
 	var tween = create_tween().set_parallel(true)
+	_tween_portao = tween
 	tween.tween_property(hinge_left, "rotation:y", -target_rad, open_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_property(hinge_right, "rotation:y", target_rad, open_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -122,7 +126,11 @@ func rpc_slam_gate() -> void:
 	print("[PORTÃO] O portão bateu com força e foi trancado para sempre!")
 
 	# Fecha as duas folhas em 0,4 segundos em alta velocidade
+	# (mata o tween de abertura: se ele ainda estiver rodando, o portão terminava ABERTO)
+	if _tween_portao and _tween_portao.is_valid():
+		_tween_portao.kill()
 	var tween = create_tween().set_parallel(true)
+	_tween_portao = tween
 	tween.tween_property(hinge_left, "rotation:y", 0.0, slam_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(hinge_right, "rotation:y", 0.0, slam_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
