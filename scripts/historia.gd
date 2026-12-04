@@ -28,43 +28,42 @@ const NOMES_PERTENCES: Array[String] = [
 	"Relógio de Tomás", "Boneco de Lia",
 ]
 
-# Lugares onde bilhetes podem aparecer: id -> [zona, posição]
-# Os bilhetes com pistas são sorteados entre estes lugares a cada partida,
-# nunca na zona do próprio puzzle e nunca atrás de uma porta que a própria pista abre.
-# Terceiro item (opcional): onde o papel fica COLADO no poste (poste_s/n/e/w = face do poste)
-# ou "estaca" (estaca com lanterna). Ao ar livre os bilhetes só ficam em lugar com luz.
+# Lugares onde bilhetes podem aparecer: id -> [zona, posição, modo]
+# modo: poste_s/n/e/w = papel colado na face do poste de luz; vazio = folha deitada (altar/subsolo).
+# UM bilhete por poste. Em cima (s_cima_*) só entram os bilhetes de NOTAS_CIMA; embaixo (s_sub_*)
+# só os de NOTAS_BAIXO. Os bilhetes de história fixos ficam sempre no mesmo lugar.
 const SPOTS: Dictionary = {
 	"s_portao": ["livre", Vector3(2.8, 0.0, 21.0), "poste_s"],
-	"s_livre_1": ["livre", Vector3(-2.8, 0.0, 6.0), "poste_w"],
-	"s_livre_2": ["livre", Vector3(2.8, 0.0, -9.0), "poste_e"],
-	"s_livre_3": ["livre", Vector3(-15.0, 0.0, -3.0), "poste_s"],
-	"s_livre_4": ["livre", Vector3(15.0, 0.0, -3.0), "poste_s"],
-	"s_livre_5": ["livre", Vector3(-2.8, 0.0, -14.0), "poste_n"],
-	"s_ruinas": ["ruinas", Vector3(3.0, 0.0, -78.0), "estaca"],
-	"s_capela_1": ["capela", Vector3(-1.6, 0.0, -29.4), "estaca"],
-	"s_capela_2": ["capela", Vector3(1.6, 0.0, -34.2), "estaca"],
-	"s_altar": ["capela", Vector3(-0.9, 1.13, -43.3)],
-	"s_banco_leste": ["capela", Vector3(-4.5, 0.0, -18.0), "poste_e"],
-	"s_coveiro_1": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_s"],
-	"s_coveiro_2": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_n"],
-	"s_galpao_1": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_s"],
-	"s_galpao_2": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_n"],
-	"s_cripta": ["cripta", Vector3(-17.0, 0.0, -19.0), "poste_s"],
-	"s_sub_1": ["subsolo", Vector3(19.0, -3.47, -23.0)],
-	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6)],
-	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8)],
+	"s_banco_leste": ["capela", Vector3(-4.5, 0.0, -18.0), "poste_s"],
+	"s_altar": ["capela", Vector3(-0.9, 1.13, -43.3), ""],
+	"s_cima_1": ["livre", Vector3(-2.8, 0.0, 16.0), "poste_e"],
+	"s_cima_2": ["livre", Vector3(2.8, 0.0, 11.0), "poste_w"],
+	"s_cima_3": ["livre", Vector3(2.8, 0.0, -9.0), "poste_w"],
+	"s_cima_4": ["livre", Vector3(-2.8, 0.0, -14.0), "poste_e"],
+	"s_cima_5": ["livre", Vector3(-15.0, 0.0, -3.0), "poste_e"],
+	"s_cima_6": ["livre", Vector3(15.0, 0.0, -3.0), "poste_w"],
+	"s_cima_7": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_e"],
+	"s_cima_8": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_w"],
+	"s_cima_9": ["cripta", Vector3(-17.0, 0.0, -19.0), "poste_s"],
+	"s_cima_10": ["livre", Vector3(8.5, 0.0, -21.0), "poste_w"],
+	"s_sub_1": ["subsolo", Vector3(19.0, -3.47, -23.0), ""],
+	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6), ""],
+	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8), ""],
+	"s_sub_4": ["subsolo", Vector3(17.6, -3.47, -27.2), ""],
+	"s_sub_5": ["subsolo", Vector3(19.3, -3.47, -20.9), ""],
 }
 # Bilhetes que sempre ficam no mesmo lugar (história)
 const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3", "s_banco_leste": "n_banco"}
-# Onde cada pista NÃO pode ficar
+# Só aparecem EM CIMA (a ordem das velas é obrigatória lá: sem ela não se abre o alçapão)
+const NOTAS_CIMA: Array[String] = ["n_h_velas", "n_h_retratos", "n_h_alavancas", "n_h_cofre_0", "n_h_caixa_0",
+	"n_tumulo_1", "n_tumulo_2", "n_tumulo_3", "n_coveiro_2"]
+# Só aparecem EMBAIXO (no subsolo)
+const NOTAS_BAIXO: Array[String] = ["n_h_cofre_1", "n_h_caixa_1", "n_subsolo_1", "n_subsolo_2"]
+# Onde cada pista NÃO pode ficar (zonas que só abrem depois da própria pista)
 const PROIBIDO: Dictionary = {
-	"n_h_velas": ["capela", "cripta", "subsolo"],
-	"n_h_cofre_0": ["coveiro", "cripta"], "n_h_cofre_1": ["coveiro", "cripta"], "n_h_cofre_2": ["coveiro", "cripta"],
-	"n_h_retratos": ["subsolo"],
-	"n_h_caixa_0": ["subsolo"], "n_h_caixa_1": ["subsolo"], "n_h_caixa_2": ["subsolo"],
-	"n_h_alavancas": ["subsolo"],
+	"n_h_velas": ["capela", "cripta"],
+	"n_h_cofre_0": ["coveiro", "cripta"],
 }
-const LORE_ALEATORIA: Array[String] = ["n_tumulo_1", "n_tumulo_2", "n_tumulo_3", "n_coveiro_2", "n_ruinas"]
 const MAX_ERROS: int = 2
 const TEMPO_TRAVADO: float = 45.0
 
@@ -139,35 +138,32 @@ func _gerar_dados(semente: int) -> void:
 
 # Sorteia onde cada bilhete fica. Devolve {spot_id: nota_id}
 func _sortear_notas(r: RandomNumberGenerator) -> Dictionary:
-	var pistas: Array = PROIBIDO.keys()
 	for tentativa in range(40):
 		var mapa: Dictionary = SPOTS_FIXOS.duplicate()
-		var livres: Array = []
-		for k in SPOTS:
-			if not mapa.has(k):
-				livres.append(k)
-		var ordem: Array = pistas.duplicate()
-		_embaralhar(ordem, r)
 		var deu_certo: bool = true
-		for pista in ordem:
-			var candidatos: Array = []
-			for k in livres:
-				if not (PROIBIDO[pista] as Array).has(SPOTS[k][0]):
-					candidatos.append(k)
-			if candidatos.is_empty():
-				deu_certo = false
+		for grupo in [[NOTAS_CIMA, "s_cima_"], [NOTAS_BAIXO, "s_sub_"]]:
+			var livres: Array = []
+			for k in SPOTS:
+				if String(k).begins_with(grupo[1]) and not mapa.has(k):
+					livres.append(k)
+			var notas: Array = (grupo[0] as Array).duplicate()
+			# as que têm restrição primeiro
+			notas.sort_custom(func(x, y): return PROIBIDO.has(x) and not PROIBIDO.has(y))
+			for nota in notas:
+				var candidatos: Array = []
+				for k in livres:
+					if not (PROIBIDO.get(nota, []) as Array).has(SPOTS[k][0]):
+						candidatos.append(k)
+				if candidatos.is_empty():
+					deu_certo = false
+					break
+				var escolhido: String = candidatos[r.randi_range(0, candidatos.size() - 1)]
+				mapa[escolhido] = nota
+				livres.erase(escolhido)
+			if not deu_certo:
 				break
-			var escolhido: String = candidatos[r.randi_range(0, candidatos.size() - 1)]
-			mapa[escolhido] = pista
-			livres.erase(escolhido)
-		if not deu_certo:
-			continue
-		var lore: Array = LORE_ALEATORIA.duplicate()
-		_embaralhar(lore, r)
-		_embaralhar(livres, r)
-		for i in range(mini(lore.size(), livres.size())):
-			mapa[livres[i]] = lore[i]
-		return mapa
+		if deu_certo:
+			return mapa
 	return SPOTS_FIXOS.duplicate()
 
 func _embaralhar(a: Array, r: RandomNumberGenerator) -> void:
@@ -422,7 +418,7 @@ func _pedido_retrato(id: String) -> void:
 		_definir(id, true)
 		if _prog_retratos.size() >= ordem.size():
 			_definir("retratos_ok", true)
-			_spawn_pertence(2, Vector3(15.0, -3.1, -26.6))
+			_spawn_pertence(2, Vector3(10.8, -3.1, -26.5))
 	else:
 		_prog_retratos.clear()
 		_barulho_em(Vector3(15, -3, -24), 20.0)
@@ -444,7 +440,7 @@ func _pedido_alavanca(id: String) -> void:
 	var outra: String = "alavanca_b" if id == "alavanca_a" else "alavanca_a"
 	if tem(outra) and Time.get_ticks_msec() - int(_alavanca_ms[outra]) < 2600:
 		_definir("alavancas_ok", true)
-		_spawn_pertence(3, Vector3(19.0, -3.1, -24.0))
+		_spawn_pertence(3, Vector3(19.3, -3.1, -24.0))
 
 func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 	if tem("pentagrama_completo") or jogador == null:
@@ -613,7 +609,7 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0217 | alcapao e corda | bilhetes nos postes"
+	versao.text = "build B-0218 | bilhetes cima e baixo | armarios"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
@@ -809,6 +805,9 @@ func _ordem_texto(ordem: Array, nomes: Array) -> String:
 func _par(codigo: Array, i: int) -> String:
 	return "%d e %d" % [codigo[i * 2], codigo[i * 2 + 1]]
 
+func _tres(codigo: Array, ini: int) -> String:
+	return "%d, %d e %d" % [codigo[ini], codigo[ini + 1], codigo[ini + 2]]
+
 func texto_nota(id: String) -> String:
 	var velas: String = _ordem_texto(dados.get("ordem_velas", [0, 1, 2, 3, 4]), CORES_VELAS)
 	var mortes: String = _ordem_texto(dados.get("ordem_retratos", [0, 1, 2, 3]), VITIMAS)
@@ -822,6 +821,10 @@ func texto_nota(id: String) -> String:
 			return "Tem um ALÇAPÃO DE FERRO no chão da capela, no corredor do meio, perto do altar. Está trancado com cadeado.\n\nA chave só aparece no altar quando as velas são acesas na ordem certa. Mas CUIDADO: errar a ordem três vezes já acorda ele.\n\nLá embaixo se desce por uma CORDA. É onde ele guardava tudo.\n\n— Ivo"
 		"n_capela_2":
 			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
+		"n_subsolo_1":
+			return "Marcas de unha na parede, e um papel preso com um prego:\n\n\"Desci pela corda e a corda não desceu comigo. Quem a puxa lá em cima?\n\nEu juro que ouvi a tampa do alçapão fechando.\""
+		"n_subsolo_2":
+			return "Papel úmido, tinta borrada:\n\n\"Ele não vem aqui embaixo. Eu acho. Por isso eu fico.\n\nMas eu ouço ele andando em cima, de um lado pro outro, a noite toda.\""
 		"n_subsolo_3":
 			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá no alçapão\n\nele sabe meu nome"
 		# ---------------- HISTÓRIA (lugar sorteado) ----------------
@@ -839,9 +842,9 @@ func texto_nota(id: String) -> String:
 		"n_h_velas":
 			return "Achei isto colado atrás de uma porta, letra de coroinha:\n\n\"Na missa dos mortos o padre acendia as velas do altar sempre nesta ordem:\n\n%s.\n\nErrar a ordem era chamar ELE.\"\n\nNão sei quem é ELE. Já tô com medo de descobrir.\n\n— Ivo" % velas
 		"n_h_cofre_0":
-			return "Caderno do coveiro, Seu Amâncio:\n\n\"O cofre da minha casa tem SEIS números. Anotei em três papéis, em três lugares, pro padre não achar tudo.\n\nOs dois PRIMEIROS números são %s.\"" % _par(cofre, 0)
+			return "Caderno do coveiro, Seu Amâncio:\n\n\"O cofre da minha casa tem SEIS números. Escondi metade aqui em cima e metade lá embaixo, no subsolo, pro padre não achar tudo.\n\nOs TRÊS PRIMEIROS números são %s.\"" % _tres(cofre, 0)
 		"n_h_cofre_1":
-			return "Caderno do coveiro, Seu Amâncio:\n\n\"Cofre de seis números. Os dois do MEIO (terceiro e quarto) são %s.\n\nSe errar duas vezes, o cofre trava e faz um estrondo. O padre ouve.\"" % _par(cofre, 1)
+			return "Caderno do coveiro, Seu Amâncio:\n\n\"Cofre de seis números. Os TRÊS ÚLTIMOS são %s.\n\nOs três primeiros eu deixei num papel lá em cima, preso num poste.\n\nSe errar duas vezes, o cofre trava e faz um estrondo. O padre ouve.\"" % _tres(cofre, 3)
 		"n_h_cofre_2":
 			return "Caderno do coveiro, Seu Amâncio:\n\n\"Cofre de seis números. Os dois ÚLTIMOS são %s.\n\nPadre pagava bem pra eu cavar de noite. Nunca perguntei pra quem era a cova.\"" % _par(cofre, 2)
 		"n_h_retratos":
@@ -849,9 +852,9 @@ func texto_nota(id: String) -> String:
 		"n_h_alavancas":
 			return "As alavancas da parede leste do subsolo. Uma de cada lado.\n\nO mecanismo é velho e solta em dois segundinhos. Precisa de DUAS pessoas, ao mesmo tempo. Ou de alguém muito rápido.\n\nEu estava sozinho. Gil, se você estiver me ouvindo... ainda dá tempo de me ajudar."
 		"n_h_caixa_0":
-			return "Rabiscado a lápis:\n\n\"A caixa de ferro do subsolo tem SEIS números e DUAS chances. Dividi em três papéis.\n\nOs dois PRIMEIROS: %s.\"" % _par(caixa, 0)
+			return "Rabiscado a lápis:\n\n\"A caixa de ferro do subsolo tem SEIS números e DUAS chances. Dividi em dois papéis: um aqui em cima, outro lá embaixo.\n\nOs TRÊS PRIMEIROS: %s.\"" % _tres(caixa, 0)
 		"n_h_caixa_1":
-			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os dois do MEIO (terceiro e quarto): %s.\n\nNão é só dinheiro que tem lá dentro.\"" % _par(caixa, 1)
+			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os TRÊS ÚLTIMOS: %s.\n\nNão é só dinheiro que tem lá dentro.\n\nFoi o Gil quem me contou, antes de... enfim.\"" % _tres(caixa, 3)
 		"n_h_caixa_2":
 			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os dois ÚLTIMOS: %s.\n\nFoi o Gil quem me contou, antes de... enfim.\"" % _par(caixa, 2)
 		"diario":

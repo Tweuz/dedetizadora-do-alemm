@@ -51,6 +51,7 @@ func _ready() -> void:
 	_construir_caixa_ferro()
 	_construir_pentagrama()
 	_luz_subsolo()
+	_construir_armarios()
 
 func _process(_d: float) -> void:
 	if _h == null:
@@ -457,6 +458,40 @@ func _construir_caixa_ferro() -> void:
 	_botao_ok(self, "caixa_ok", Vector3(13.85, Y_SUBSOLO + 0.7, -20.9), PI)
 	_tentativas["caixa"] = _rotulo(self, "Tentativas: 2", Vector3(15.0, Y_SUBSOLO + 1.1, -20.92), PI, 30, Color(0.7, 0.9, 0.7))
 
+# Armários do subsolo: guardam os pertences 2 e 3 e só abrem quando o puzzle é resolvido
+var _armarios: Dictionary = {}
+
+func _armario(nome: String, centro: Vector3, de_frente: Vector3) -> void:
+	var raiz := Node3D.new()
+	raiz.name = "Armario_" + nome
+	raiz.position = centro
+	raiz.rotation.y = atan2(de_frente.x, de_frente.z)  # +z local = frente do armário
+	add_child(raiz)
+	var m := _cor(Color(0.22, 0.14, 0.08), 0.0, 0.9)
+	_caixa(raiz, Vector3(0, 0, -0.32), Vector3(1.0, 1.9, 0.06), m, true)      # fundo
+	_caixa(raiz, Vector3(-0.5, 0, 0), Vector3(0.06, 1.9, 0.7), m, true)       # lado
+	_caixa(raiz, Vector3(0.5, 0, 0), Vector3(0.06, 1.9, 0.7), m, true)        # lado
+	_caixa(raiz, Vector3(0, 0.95, 0), Vector3(1.06, 0.06, 0.7), m, true)      # topo
+	_caixa(raiz, Vector3(0, -0.78, 0), Vector3(0.94, 0.05, 0.64), m, false)    # prateleira (o pertence fica nela)
+	var porta := Node3D.new()
+	porta.position = Vector3(-0.5, 0, 0.36)   # dobradiça no lado esquerdo
+	raiz.add_child(porta)
+	_caixa(porta, Vector3(0.5, 0, 0), Vector3(0.98, 1.84, 0.05), _cor(Color(0.28, 0.18, 0.1), 0.0, 0.9))
+	_caixa(porta, Vector3(0.85, 0, 0.05), Vector3(0.05, 0.14, 0.05), _cor(Color(0.55, 0.45, 0.15), 0.0, 0.3))
+	_armarios[nome] = porta
+
+func _abrir_armario(nome: String) -> void:
+	var porta: Node3D = _armarios.get(nome)
+	if porta == null:
+		return
+	_som("rangido", porta.global_position, 0.0)
+	create_tween().tween_property(porta, "rotation:y", deg_to_rad(-110.0), 0.9).set_trans(Tween.TRANS_SINE)
+
+func _construir_armarios() -> void:
+	# Pertence 2 (retratos): armário na parede oeste, perto da corda. Pertence 3 (alavancas): parede leste.
+	_armario("retratos", Vector3(10.65, Y_SUBSOLO + 0.95, -26.5), Vector3(1, 0, 0))
+	_armario("alavancas", Vector3(19.45, Y_SUBSOLO + 0.95, -24.0), Vector3(-1, 0, 0))
+
 func _luz_subsolo() -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.9, 0.55, 0.35)
@@ -610,7 +645,7 @@ func _construir_notas() -> void:
 			lz.omni_range = 3.5
 			lz.position = Vector3(0, 1.6, 0.3)
 			face.add_child(lz)
-		var folha := _caixa(face, Vector3(0, 1.35, 0.16 if modo != "estaca" else 0.06), Vector3(0.3, 0.4, 0.012), mat)
+		var folha := _caixa(face, Vector3(0, 1.35, 0.095), Vector3(0.3, 0.4, 0.012), mat)
 		folha.rotation.z = r.randf_range(-0.05, 0.05)
 		# Área baixa o bastante para a câmera (1,6 m) nunca ficar dentro dela
 		_interagivel(face, mapa[spot], "Ler o bilhete", Vector3(0, 1.1, 0.6), Vector3(1.4, 0.5, 1.2))
@@ -673,6 +708,12 @@ func _on_mudou(id: String, valor) -> void:
 		var i: int = id.get_slice("_", 1).to_int()
 		if i >= 0 and i < _velas.size():
 			_vela_visual(i, valor == true)
+	elif id == "retratos_ok":
+		if valor == true:
+			_abrir_armario("retratos")
+	elif id == "alavancas_ok":
+		if valor == true:
+			_abrir_armario("alavancas")
 	elif id == "porta_subsolo_aberta":
 		if valor == true:
 			_abrir_porta_subsolo()
