@@ -85,7 +85,7 @@ enum State {
 @export var lose_sight_time: float = 3.0    # Tempo sem ver antes de mudar de perseguição para busca
 @export var search_spin_duration: float = 6.0 # Duração girando e procurando no último ponto visto
 @export var chase_cooldown_time: float = 4.0 # Pausa pós-busca sem perseguir ninguém (apenas patrulha)
-@export var caught_cooldown_time: float = 0.0 # Pausa após capturar alguém sem perseguir ninguém (~30 s)
+@export var caught_cooldown_time: float = 12.0 # Pausa após capturar alguém sem perseguir ninguém (~30 s)
 
 # Apagão dos Postes
 @export_group("Apagão de Luzes")
@@ -232,6 +232,9 @@ func _ready() -> void:
 	# Inicialmente na Fase 0 (Calma)
 	_apply_appearance_visibility()
 
+	# O visual (padre/bicho) é construído em TODOS: antes só o host via o padre novo
+	_build_visual()
+
 	# Apenas o servidor executa lógica, detecção, fases e física da IA
 	if not multiplayer.is_server():
 		set_physics_process(false)
@@ -243,7 +246,6 @@ func _ready() -> void:
 	# Conecta com os eventos de item (para saber quando alguém o provoca)
 	_connect_to_item_events()
 
-	_build_visual()
 	_aplicar_dificuldade()
 
 # ------------------------------------------------------------------------------
@@ -1376,7 +1378,7 @@ func _detect_target_player() -> CharacterBody3D:
 	for p in players:
 		if not is_instance_valid(p) or not (p is CharacterBody3D):
 			continue
-		if p.get("is_dead") == true:
+		if p.get("is_dead") == true or p.get("_em_captura") == true:
 			continue
 		# Não persegue se o jogador estiver protegido (cela, ou caído em pausa)
 		if _is_player_in_safe_spot(p):

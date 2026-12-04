@@ -213,8 +213,29 @@ func _jogador(peer: int) -> Node:
 			return p
 	return null
 
+# Ids com número só valem dentro do intervalo (cliente malicioso/erro não cria estado novo)
+func _id_valido(id: String) -> bool:
+	var sufixo: String = id.get_slice("_", 1) if id.contains("_") else ""
+	if id.begins_with("vela_"):
+		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
+	if id.begins_with("retrato_"):
+		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 4
+	if id.begins_with("alavanca_"):
+		return _alavanca_ms.has(id)
+	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
+		var n: String = id.substr(7)
+		return n.is_valid_int() and n.to_int() >= 0 and n.to_int() < 6
+	return true
+
 func _servidor_processa(id: String, remetente: int) -> void:
+	if not _id_valido(id):
+		return
 	var jogador: Node = _jogador(remetente)
+	# Corda: só quem está perto do alçapão (ou da corda do subsolo)
+	if (id == "corda_descer" or id == "corda_subir") and jogador is Node3D:
+		var alvo: Vector3 = Vector3(0, 0, -37.0) if id == "corda_descer" else Vector3(10.9, -3.5, -23.0)
+		if (jogador as Node3D).global_position.distance_to(alvo) > 6.0:
+			return
 	if id == "banco_secreto":
 		if not tem(id):
 			_definir(id, true)
@@ -647,7 +668,7 @@ func _proxima_dica() -> String:
 	if not tem("altar_aberto"):
 		return "Dica: acenda as velas do altar. A ordem das cores está num bilhete fora da capela."
 	if not tem("porta_subsolo_aberta"):
-		return "Dica: pegue a chave que apareceu no altar e abra a porta no fim da escada."
+		return "Dica: pegue a chave que apareceu no altar e abra o alçapão de ferro no corredor da capela e desça pela corda."
 	if not tem("cofre_aberto") and not tem("porta_cripta_aberta"):
 		return "Dica: o cofre do cemitério guarda a chave da cripta. Procure bilhetes com os números."
 	if not tem("retratos_ok"):
@@ -802,7 +823,7 @@ func texto_nota(id: String) -> String:
 		"n_capela_2":
 			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
 		"n_subsolo_3":
-			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá na escada\n\nele sabe meu nome"
+			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá no alçapão\n\nele sabe meu nome"
 		# ---------------- HISTÓRIA (lugar sorteado) ----------------
 		"n_tumulo_1":
 			return "Gil sumiu faz uma hora.\n\nDisse que ia \"só ali na capela ver que barulho era aquele de cadeira arrastando\".\n\nQuem em sã consciência vai ver barulho de cadeira em cemitério?\n\nVou atrás dele. Se eu não voltar, a van tá destravada.\n\n— Ivo"

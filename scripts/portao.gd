@@ -37,12 +37,20 @@ func _ready() -> void:
 	# Conecta a detecção de entrada da Area3D logo atrás do portão
 	if inside_area:
 		inside_area.body_entered.connect(_on_inside_area_body_entered)
+		inside_area.body_exited.connect(_on_inside_area_body_exited)
 
 func _on_inside_area_body_entered(body: Node) -> void:
 	if not multiplayer.is_server():
 		return
 	if body.is_in_group("players"):
 		_entered_players[body] = true
+
+# Quem sai da área voltando para fora deixa de contar como "entrou"
+func _on_inside_area_body_exited(body: Node) -> void:
+	if not multiplayer.is_server():
+		return
+	if is_instance_valid(body) and body is Node3D and (body as Node3D).global_position.z >= global_position.z - 0.5:
+		_entered_players.erase(body)
 
 func _physics_process(_delta: float) -> void:
 	# Somente o servidor avalia distâncias e coordena a abertura/fechamento por RPC
@@ -89,6 +97,12 @@ func _physics_process(_delta: float) -> void:
 func _server_close_sequence() -> void:
 	# Aguarda 1.5 s após todos entrarem antes de bater o portão
 	await get_tree().create_timer(inside_wait_delay).timeout
+	# Revalida: se alguém ficou/voltou para fora durante a espera, NÃO tranca
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p) and p is Node3D and (p as Node3D).global_position.z >= global_position.z - 0.5:
+			_entered_players.erase(p)
+			_is_closing_sequence = false
+			return
 	rpc_slam_gate.rpc()
 
 # ==============================================================================

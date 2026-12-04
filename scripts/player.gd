@@ -747,9 +747,12 @@ func set_flashlight_state(is_on: bool) -> void:
 # SISTEMA DE CAPTURA, VIDAS E JUMPSCARE ESCALÁVEL
 # ==============================================================================
 
+var _em_captura: bool = false
+
 func server_handle_caught() -> void:
-	if not multiplayer.is_server() or is_dead:
+	if not multiplayer.is_server() or is_dead or _em_captura:
 		return
+	_em_captura = true
 
 	var capture_index = max_lives - lives # 0 para captura 1, 1 para captura 2, 2 para captura 3
 	lives -= 1
@@ -767,6 +770,8 @@ func server_handle_caught() -> void:
 	if not is_inside_tree():
 		return
 
+	# Depois de tudo, libera para uma nova captura (com folga para o jogador fugir)
+	get_tree().create_timer(4.0).timeout.connect(func(): _em_captura = false)
 	if lives >= 2:
 		_server_teleport_to_captured_spot()
 	elif lives == 1:
