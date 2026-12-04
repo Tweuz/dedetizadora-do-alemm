@@ -134,6 +134,8 @@ var _visual: Node3D = null
 var _head: Node3D = null
 var _arm_l: Node3D = null
 var _arm_r: Node3D = null
+var _inalcancavel_t: float = 0.0
+var _ignora_ate: Dictionary = {}
 var _script_lock: bool = false      # Servidor: fantasma preso numa cena (ex.: trancando alguém na cela)
 var _stand_parts: Array[Node3D] = []   # Peças da forma "em pé" (esconde quando senta ou vira bicho)
 var _sit_root: Node3D = null           # Corpo sentado (cabeça baixa, mãos nos joelhos)
@@ -797,6 +799,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 
+	_vigiar_olhares(delta)
+
 	if _rage_timer > 0.0:
 		_rage_timer -= delta
 
@@ -1162,9 +1166,8 @@ func _state_chase_process(delta: float) -> void:
 		_chase_cooldown_timer = caught_cooldown_time
 		current_state = State.PATROL
 		_pick_distant_patrol_point()
-		# Segunda captura: ele fica parado até levar o jogador pra cela (cena)
-		if _current_target_player.get("lives") == 1:
-			_script_lock = true
+		# Em toda captura ele fica parado ao lado do jogador até começar a carregá-lo (cena)
+		_script_lock = true
 		return
 
 	# Checa se ainda tem linha de visão direta
@@ -1183,6 +1186,20 @@ func _state_chase_process(delta: float) -> void:
 	nav_agent.target_position = _current_target_player.global_position
 	_move_along_path(chase_speed * _rage_mult(), delta)
 
+	# Rede de segurança: se o caminho acabou e ele continua longe (jogador num lugar que a
+	# navegação não alcança), não fica colado na parede: desiste e ignora esse jogador um tempo.
+	var dh: float = Vector2(global_position.x - _current_target_player.global_position.x,
+		global_position.z - _current_target_player.global_position.z).length()
+	if nav_agent.is_navigation_finished() and dh > catch_distance + 1.0:
+		_inalcancavel_t += delta
+		if _inalcancavel_t >= 3.0:
+			_inalcancavel_t = 0.0
+			_ignora_ate[_current_target_player] = Time.get_ticks_msec() / 1000.0 + 10.0
+			print("[FANTASMA] Não alcança o jogador. Desiste por 10 s.")
+			_enter_search()
+	else:
+		_inalcancavel_t = 0.0
+
 # ==============================================================================
 # CENA DA CELA (segunda captura)
 # ==============================================================================
@@ -1196,6 +1213,93 @@ func _sorrir() -> void:
 	_grin_t = 2.8
 	_play_wake_sound("sussurro", 2.0, 0.0)
 
+# Quem fica encarando o padre por muito tempo é percebido: ele vira o rosto de uma vez,
+# sorri e fala o nome do jogador. Acordado, em seguida ele parte pra cima.
+var _olhado_t: Dictionary = {}
+var _fala_cd: float = 8.0
+
+func _vigiar_olhares(delta: float) -> void:
+	if _fala_cd > 0.0:
+		_fala_cd -= delta
+	if current_state == State.CHASE or _wake_timer > 0.0:
+		_olhado_t.clear()
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(p) or not (p is CharacterBody3D) or p.get("is_dead") == true:
+			continue
+		if _jogador_encara_padre(p):
+			_olhado_t[p] = float(_olhado_t.get(p, 0.0)) + delta
+		else:
+			_olhado_t[p] = maxf(0.0, float(_olhado_t.get(p, 0.0)) - delta * 2.0)
+		if _olhado_t[p] >= 4.0 and _fala_cd <= 0.0:
+			_olhado_t[p] = 0.0
+			_cumprimentar(p)
+			return
+
+func _jogador_encara_padre(p: CharacterBody3D) -> bool:
+	var cam := p.get_node_or_null("Head/Camera3D") as Camera3D
+	if cam == null:
+		return false
+	var ate_ele: Vector3 = (global_position + Vector3(0, 1.0, 0)) - cam.global_position
+	if ate_ele.length() > 28.0:
+		return false
+	if (-cam.global_transform.basis.z).dot(ate_ele.normalized()) < 0.85:
+		return false
+	return _line_of_sight_reason(p) == "enxerga"
+
+func _cumprimentar(p: CharacterBody3D) -> void:
+	_fala_cd = 30.0
+	var d: Vector3 = p.global_position - global_position
+	rotation.y = atan2(-d.x, -d.z)
+	_sorrir.rpc()
+	var nome: String = str(p.get("player_name"))
+	var frases: Array = ["Olá, %s.", "Eu vi você, %s.", "Gostou de me olhar, %s?", "Não desvie o olhar, %s."]
+	var frase: String = (frases[randi() % frases.size()] as String) % nome
+	var peer: int = str(p.name).to_int()
+	p.rpc_falar.rpc_id(peer, frase)
+	var hist: Node = get_tree().root.find_child("Historia", true, false)
+	if hist and hist.has_method("_avisar_peer"):
+		hist._avisar_peer(peer, "Padre: \"%s\"" % frase)
+	print("[FANTASMA] Percebeu %s olhando e cumprimentou." % nome)
+	if current_phase == Phase.ACTIVE:
+		get_tree().create_timer(1.4).timeout.connect(func():
+			if is_instance_valid(p) and not _script_lock and p.get("is_dead") != true:
+				_enter_chase(p))
+
+# Carrega o jogador pelo caminho de navegação até o destino (todos veem). Termina com o jogador solto.
+func levar_ate(player: CharacterBody3D, destino: Vector3, velocidade: float = 4.5) -> void:
+	if not multiplayer.is_server() or not is_instance_valid(player):
+		return
+	_script_lock = true
+	current_state = State.PATROL
+	_current_target_player = null
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(_nav_map(), global_position, destino, true)
+	if path.size() < 2:
+		path = PackedVector3Array([global_position, destino])
+	player.rpc_carregar.rpc(get_path())
+	var total: float = 0.0
+	for i in range(1, path.size()):
+		var alvo: Vector3 = path[i]
+		alvo.y = global_position.y
+		while Vector2(global_position.x - alvo.x, global_position.z - alvo.z).length() > 0.15 and total < 25.0:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(player):
+				_script_lock = false
+				return
+			var delta: float = get_physics_process_delta_time()
+			total += delta
+			var dir: Vector3 = alvo - global_position
+			dir.y = 0.0
+			global_position += dir.normalized() * minf(velocidade * delta, dir.length())
+			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 0.2)
+	if is_instance_valid(player):
+		player.rpc_carregar.rpc(NodePath())
+
+func terminar_levada() -> void:
+	_script_lock = false
+	current_state = State.PATROL
+	_pick_distant_patrol_point()
+
 # O padre leva o jogador até a cela, sai, e tranca a grade olhando e sorrindo.
 # Quem estiver olhando enquanto ele tranca é visto: ele vira o rosto e vai atrás.
 func prender_na_cela(player: CharacterBody3D) -> void:
@@ -1205,6 +1309,11 @@ func prender_na_cela(player: CharacterBody3D) -> void:
 	var cs := get_tree().get_first_node_in_group("cell_spot") as Node3D
 	var preso_pos: Vector3 = cs.global_position if cs else Vector3(36.9, 0.5, -26.0)
 	var peer: int = str(player.name).to_int()
+	# 0) Primeiro carrega o jogador até a porta da cela (todos veem a cena)
+	await levar_ate(player, Vector3(31.8, 0.0, -26.0))
+	if not is_instance_valid(player):
+		_script_lock = false
+		return
 	_script_lock = true
 	current_state = State.PATROL
 	_current_target_player = null
@@ -1379,6 +1488,8 @@ func _detect_target_player() -> CharacterBody3D:
 		if not is_instance_valid(p) or not (p is CharacterBody3D):
 			continue
 		if p.get("is_dead") == true or p.get("_em_captura") == true:
+			continue
+		if _ignora_ate.get(p, 0.0) > Time.get_ticks_msec() / 1000.0:
 			continue
 		# Não persegue se o jogador estiver protegido (cela, ou caído em pausa)
 		if _is_player_in_safe_spot(p):

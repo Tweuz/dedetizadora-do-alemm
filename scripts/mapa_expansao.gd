@@ -337,6 +337,18 @@ func _reconstruir_capela() -> void:
 		var zz: float = -27.0 - i * 2.4
 		_banco(cap, Vector3(-4.2, 0, zz), 4.4, PI, madeira)
 		_banco(cap, Vector3(3.9, 0, zz), 3.8, PI, madeira)
+	# Vão estreito entre os bancos do oeste e a parede (0,6 m): o jogador cabia, mas o padre não.
+	# Fecha com um bloco invisível alto, para ninguém ficar onde ele não alcança.
+	var bloco := StaticBody3D.new()
+	bloco.collision_layer = 1
+	bloco.collision_mask = 0
+	var bcs := CollisionShape3D.new()
+	var bsh := BoxShape3D.new()
+	bsh.size = Vector3(0.9, 2.6, 20.0)
+	bcs.shape = bsh
+	bloco.add_child(bcs)
+	bloco.position = Vector3(-6.6, 1.3, -30.2)
+	cap.add_child(bloco)
 	# Bancos junto à parede oeste (fazem o banco secreto não destoar)
 	_banco(cap, Vector3(-6.3, 0, -23.8), 2.6, PI / 2.0, madeira)
 	_banco(cap, Vector3(-6.3, 0, -21.6), 1.2, PI / 2.0, madeira)

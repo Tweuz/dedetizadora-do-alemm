@@ -256,9 +256,43 @@ func _unhandled_input(event: InputEvent) -> void:
 # ==============================================================================
 # FÍSICA E MOVIMENTAÇÃO
 # ==============================================================================
+# O padre fala com o jogador (legenda na tela vem da Historia; aqui só a voz, se o sistema tiver)
+@rpc("any_peer", "call_local", "reliable")
+func rpc_falar(frase: String) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	if is_multiplayer_authority():
+		Susto.falar(frase)
+
+# Carregado pelo padre: o dono do jogador segue o padre (todos veem ele sendo levado)
+var _carregado_por: Node3D = null
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_carregar(path: NodePath) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	if path.is_empty():
+		_carregado_por = null
+		cutscene_lock = false
+		return
+	_carregado_por = get_node_or_null(path) as Node3D
+	cutscene_lock = _carregado_por != null
+
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		return
+
+	if _carregado_por != null:
+		if not is_instance_valid(_carregado_por):
+			_carregado_por = null
+			cutscene_lock = false
+		else:
+			var frente: Vector3 = -_carregado_por.global_transform.basis.z
+			global_position = _carregado_por.global_position + frente * 0.75 + Vector3(0, 0.4, 0)
+			velocity = Vector3.ZERO
+			var d: Vector3 = _carregado_por.global_position - global_position
+			rotation.y = atan2(-d.x, -d.z)
+			return
 
 	if _shake_timer > 0.0:
 		_shake_timer -= delta
@@ -770,19 +804,38 @@ func server_handle_caught() -> void:
 	if not is_inside_tree():
 		return
 
-	# Depois de tudo, libera para uma nova captura (com folga para o jogador fugir)
-	get_tree().create_timer(4.0).timeout.connect(func(): _em_captura = false)
+	# Libera uma nova captura só depois da cena toda (com folga para o jogador fugir)
+	var liberar := func(): get_tree().create_timer(4.0).timeout.connect(func(): _em_captura = false)
 	if lives >= 2:
-		_server_teleport_to_captured_spot()
+		await _server_levar_ao_local_capturado()
+		liberar.call()
 	elif lives == 1:
 		# Segunda captura: o padre leva até a cela e tranca (cena no ghost.gd)
 		var padre: Node = get_tree().get_first_node_in_group("ghost")
 		if padre and padre.has_method("prender_na_cela"):
-			padre.prender_na_cela(self)
+			await padre.prender_na_cela(self)
 		else:
 			_server_teleport_to_cell_spot()
+		liberar.call()
 	else:
 		_server_set_player_dead()
+		var padre_fim: Node = get_tree().get_first_node_in_group("ghost")
+		if padre_fim and padre_fim.has_method("terminar_levada"):
+			padre_fim.terminar_levada()
+
+# O padre carrega o jogador até o local (visível para todos) e só então o solta
+func _server_levar_ao_local_capturado() -> void:
+	var spots = get_tree().get_nodes_in_group("captured_spots")
+	var alvo: Vector3 = Vector3(0, 0.5, 0)
+	if not spots.is_empty():
+		alvo = (spots.pick_random() as Node3D).global_position
+	var padre: Node = get_tree().get_first_node_in_group("ghost")
+	if padre and padre.has_method("levar_ate"):
+		await padre.levar_ate(self, alvo)
+	if is_instance_valid(self) and not is_dead:
+		rpc_teleport.rpc(alvo)
+	if padre and padre.has_method("terminar_levada"):
+		padre.terminar_levada()
 
 func _server_teleport_to_captured_spot() -> void:
 	var spots = get_tree().get_nodes_in_group("captured_spots")
