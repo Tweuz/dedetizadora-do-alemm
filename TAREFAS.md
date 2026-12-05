@@ -30,7 +30,8 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       Feito (parte): Kenney Graveyard Kit (CC0, 91 GLB, 54-1100 triângulos, 1 paleta). Importados 12 (lápides, cruzes, túmulos)
       com a paleta escurecida, nos 110 túmulos novos (as posições não mudaram; colisão por caixa invisível). O kit também tem banco,
       poste, caixão, vela/lampião, cerca de ferro, cripta, muros, urnas e pinheiros, ainda não usados. NÃO tem árvore seca sem
-      folhas (só pinheiro e toco): essa fica para o Meshy. Os túmulos antigos da cena (parte central) continuam caixas.
+      folhas (só pinheiro e toco): essa fica para o Meshy. As 36 lápides antigas da cena (parte central) também viraram
+      modelos (`_trocar_tumulos_antigos`, mesma posição/giro/colisão).
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
 
 ## Subsolo (prioridade): conferir se está tudo visível e legível
@@ -77,6 +78,8 @@ Testar o preset Baixo/Médio/Alto no PC (FPS) e ver se "Resolução do 3D" realm
 `tests/menu_ui.gd` deve continuar passando. Não colocar campo de nome nem a palavra "padre" no menu.
 
 ## Para o Claude (navegador) fazer depois
+- `tests/padre_alcanca.gd`: `capela_vao_leste_fundo` e `canto_oeste_altar` dão NAO PEGOU (padre fica em Busca longe, 35-57 m).
+  Já falhava antes da troca dos túmulos (conferido em 05/12/2026, mesmo resultado com e sem a mudança).
 - Validar distância por id no `pedir` (alavancas, retratos, diário).
 - (feito) Padre desce a escada a pé; remover código de corda sem uso.
 - Estado do portão para quem entra tarde; host caindo.

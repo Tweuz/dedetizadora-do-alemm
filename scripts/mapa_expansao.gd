@@ -68,6 +68,7 @@ func _ready() -> void:
 	_reconstruir_capela()
 	_ruinas_igreja_queimada()
 	_espalhar_tumulos()
+	_trocar_tumulos_antigos()
 	_arvores_secas()
 	_postes_novos()
 	_pontos_de_item_novos()
@@ -1001,4 +1002,36 @@ func _colisor(pai: Node3D, centro: Vector3, tam: Vector3) -> void:
 	cs.shape = sh
 	corpo.add_child(cs)
 	pai.add_child(corpo)
+
+# Lápides antigas da cena (Tombs/TombsOld e TombsNew, 36 caixas CSG): troca o visual pelos
+# modelos do kit, no mesmo lugar e giro, com caixa invisível de colisão do mesmo tamanho.
+# Escolha do modelo pelo índice (sem _rng). Sem os arquivos, as caixas ficam como estavam.
+func _trocar_tumulos_antigos() -> void:
+	if not ResourceLoader.exists(PASTA_KENNEY + LAPIDES[0] + ".glb"):
+		return
+	var tumulos := _region.get_node_or_null("Tombs")
+	if tumulos == null:
+		return
+	var i: int = 0
+	for grupo in tumulos.get_children():
+		for c in grupo.get_children():
+			var caixa := c as CSGBox3D
+			if caixa == null:
+				continue
+			var t: Transform3D = caixa.transform
+			var tam: Vector3 = caixa.size
+			var g := Node3D.new()
+			g.name = caixa.name
+			# Base no chão (a caixa tinha o centro na metade da altura)
+			g.transform = Transform3D(t.basis, t.origin - Vector3(0, tam.y / 2.0, 0))
+			grupo.remove_child(caixa)
+			caixa.queue_free()
+			grupo.add_child(g)
+			# Cruz de vez em quando, para variar; o resto, lápide
+			var nome: String = CRUZES[i % CRUZES.size()] if i % 5 == 4 else LAPIDES[(i * 3) % LAPIDES.size()]
+			_modelo(g, nome, Vector3.ZERO, 1.4 if nome in CRUZES else 1.8)
+			_colisor(g, Vector3(0, tam.y / 2.0, 0), tam)
+			_caixa(g, Vector3(0, 0.1, 1.0), Vector3(0.9, 0.2, 1.8), _mat("terra", 1.5), false)
+			i += 1
+	print("[MAPA] %d lápides antigas trocadas por modelos." % i)
 
