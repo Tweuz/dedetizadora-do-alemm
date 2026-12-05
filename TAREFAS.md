@@ -90,7 +90,15 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
    em y -1,05 (a laje do chão de cima desce até -1,03: o que ficar acima disso não aparece). Barris (com colisão), correntes
    penduradas e grilhões (1 malha só), ossos e caveiras (1 malha), velas Kenney nos caixotes, teias, manchas de sangue/umidade
    e rachaduras (decal). Código: `scripts/subsolo_detalhes.gd`; texturas em `Texturas.ARQUIVO` (chaves `sub_*`, `teto_madeira`).
-4. EXTERIOR: cerca, portao, postes, casas, arvores, chao com variacao (terra, grama seca, folhas, lama), cruzes e estatuas.
+4. [x] EXTERIOR: cerca, portao, postes, casas, arvores, chao com variacao (terra, grama seca, folhas, lama), cruzes e estatuas.
+   FEITO (prints antes/depois): casa do coveiro (reboco de pedra + telha), galpao (tabua + ardosia) e cripta (pedra +
+   ardosia, colunas, frontao e cruz) com telhado de duas aguas, janelas tapadas, batentes, chamine. Portao de grade com
+   lancas + arco de ferro com cruz, pilares com capa e lanterna. Muro com capa e pilares a cada ~8 m. Postes com pe, aneis
+   e gaiola (liso entre y 1,1 e 1,6, onde vao os bilhetes). Floresta da entrada: o material se perdia no SurfaceTool
+   (arvores saiam brancas/azuis); agora casca e folhas com textura. Arvores secas com casca, ruinas com madeira queimada.
+   10 monumentos com colisao (obelisco, coluna quebrada, urna, cruz em coluna, altar), 40 pedras/tocos/entulho, 90 manchas
+   de chao (folhas secas, lama, grama morta; decal). Codigo: `scripts/exterior_detalhes.gd`, `lamp_post.gd._enfeitar`,
+   `abertura.gd._duas_superficies`. Falta: estatua de anjo/santo de verdade (o kit do Kenney nao tem).
 5. ITENS e PUZZLES: todo item pegavel e todo objeto interativo com modelo/textura (chave, pe de cabra, retratos, alavancas, caixa de ferro, diario).
 6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
 7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.

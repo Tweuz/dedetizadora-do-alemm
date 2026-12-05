@@ -5,6 +5,7 @@ extends Node3D
 # ==============================================================================
 
 const SoundBank = preload("res://scripts/sound_bank.gd")
+const Texturas = preload("res://scripts/texturas.gd")
 
 # 1. Configurações das Placas de Aviso
 @export var sign_phrases: Array[String] = [
@@ -123,13 +124,18 @@ func _build_dense_forest() -> void:
 		return
 
 	# Materiais escuros e fantasmagóricos da casca e copa
+	# (Texturas Poly Haven CC0: casca e folhas; sem o arquivo fica só a cor)
 	var mat_bark = StandardMaterial3D.new()
 	mat_bark.albedo_color = Color(0.09, 0.07, 0.05, 1.0)
 	mat_bark.roughness = 0.95
+	if Texturas.aplicar(mat_bark, "casca", 1.2):
+		mat_bark.albedo_color = Color(0.34, 0.3, 0.28)
 
 	var mat_foliage = StandardMaterial3D.new()
 	mat_foliage.albedo_color = Color(0.03, 0.05, 0.03, 1.0)
 	mat_foliage.roughness = 0.95
+	if Texturas.aplicar(mat_foliage, "folhagem", 2.0):
+		mat_foliage.albedo_color = Color(0.13, 0.17, 0.12)
 
 	# Tipo A: Tronco reto e alto
 	var mesh_a = _create_straight_tree_mesh(mat_bark, mat_foliage)
@@ -211,31 +217,48 @@ func _setup_multimesh(mmi: MultiMeshInstance3D, mesh: Mesh, xforms: Array[Transf
 		mm.set_instance_transform(i, xforms[i])
 	mmi.multimesh = mm
 
+# Casca e copa em superfícies separadas: o SurfaceTool.append_from não leva o
+# material do mesh de origem (antes as árvores saíam brancas/azuladas).
+func _duas_superficies(casca: SurfaceTool, copa: SurfaceTool, mat_bark: Material, mat_foliage: Material) -> Mesh:
+	var m: ArrayMesh = casca.commit()
+	copa.commit(m)
+	m.surface_set_material(0, mat_bark)
+	m.surface_set_material(1, mat_foliage)
+	return m
+
+func _novo_st() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
 func _create_straight_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh:
-	var st = SurfaceTool.new()
+	var st := _novo_st()
+	var sf := _novo_st()
 	var cyl = CylinderMesh.new()
 	cyl.top_radius = 0.18
 	cyl.bottom_radius = 0.26
 	cyl.height = 6.2
-	cyl.material = mat_bark
+	cyl.radial_segments = 7
 	st.append_from(cyl, 0, Transform3D(Basis(), Vector3(0, 3.1, 0)))
-
-	var cone = CylinderMesh.new()
-	cone.top_radius = 0.05
-	cone.bottom_radius = 1.5
-	cone.height = 3.6
-	cone.material = mat_foliage
-	st.append_from(cone, 0, Transform3D(Basis(), Vector3(0, 5.5, 0)))
-	return st.commit()
+	# copa de pinheiro em 3 cones empilhados
+	for k in range(3):
+		var cone = CylinderMesh.new()
+		cone.top_radius = 0.05
+		cone.bottom_radius = 1.6 - k * 0.4
+		cone.height = 2.2
+		cone.radial_segments = 7
+		sf.append_from(cone, 0, Transform3D(Basis(Vector3.UP, k * 0.7), Vector3(0, 4.2 + k * 1.1, 0)))
+	return _duas_superficies(st, sf, mat_bark, mat_foliage)
 
 func _create_crooked_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh:
-	var st = SurfaceTool.new()
+	var st := _novo_st()
+	var sf := _novo_st()
 	# Segmento inferior reto
 	var cyl_low = CylinderMesh.new()
 	cyl_low.top_radius = 0.22
 	cyl_low.bottom_radius = 0.28
 	cyl_low.height = 2.8
-	cyl_low.material = mat_bark
+	cyl_low.radial_segments = 7
 	st.append_from(cyl_low, 0, Transform3D(Basis(), Vector3(0, 1.4, 0)))
 
 	# Segmento superior inclinado entre 15 e 20 graus
@@ -244,26 +267,29 @@ func _create_crooked_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mes
 	cyl_up.top_radius = 0.14
 	cyl_up.bottom_radius = 0.22
 	cyl_up.height = 3.4
-	cyl_up.material = mat_bark
+	cyl_up.radial_segments = 7
 	st.append_from(cyl_up, 0, Transform3D(rot_b, Vector3(0, 4.1, 0.5)))
 
-	# Copa torta deslocada no sentido da inclinação
+	# Copa torta deslocada no sentido da inclinação (duas bolas irregulares)
 	var foliage_b = SphereMesh.new()
 	foliage_b.radius = 1.5
 	foliage_b.height = 3.2
-	foliage_b.material = mat_foliage
-	st.append_from(foliage_b, 0, Transform3D(Basis(), Vector3(0, 5.6, 1.05)))
-	return st.commit()
+	foliage_b.radial_segments = 8
+	foliage_b.rings = 5
+	sf.append_from(foliage_b, 0, Transform3D(Basis(), Vector3(0, 5.6, 1.05)))
+	sf.append_from(foliage_b, 0, Transform3D(Basis().scaled(Vector3(0.6, 0.55, 0.6)), Vector3(0.7, 6.6, 0.6)))
+	return _duas_superficies(st, sf, mat_bark, mat_foliage)
 
 func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh:
-	var st = SurfaceTool.new()
+	var st := _novo_st()
+	var sf := _novo_st()
 	# Segmento 1 inclinado para um lado
 	var rot_c1 = Basis(Vector3.FORWARD, deg_to_rad(14.0))
 	var cyl_c1 = CylinderMesh.new()
 	cyl_c1.top_radius = 0.22
 	cyl_c1.bottom_radius = 0.28
 	cyl_c1.height = 2.6
-	cyl_c1.material = mat_bark
+	cyl_c1.radial_segments = 7
 	st.append_from(cyl_c1, 0, Transform3D(rot_c1, Vector3(-0.3, 1.3, 0)))
 
 	# Segmento 2 curvando para o lado oposto
@@ -272,7 +298,7 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 	cyl_c2.top_radius = 0.14
 	cyl_c2.bottom_radius = 0.22
 	cyl_c2.height = 3.2
-	cyl_c2.material = mat_bark
+	cyl_c2.radial_segments = 7
 	st.append_from(cyl_c2, 0, Transform3D(rot_c2, Vector3(0.2, 3.8, 0)))
 
 	# Galhos finos secos pontiagudos
@@ -280,7 +306,7 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 	branch_mesh.top_radius = 0.04
 	branch_mesh.bottom_radius = 0.09
 	branch_mesh.height = 1.8
-	branch_mesh.material = mat_bark
+	branch_mesh.radial_segments = 5
 
 	var rot_br1 = Basis(Vector3(0.4, 0.2, 0.8).normalized(), deg_to_rad(48.0))
 	st.append_from(branch_mesh, 0, Transform3D(rot_br1, Vector3(-0.6, 3.6, 0.2)))
@@ -292,9 +318,10 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 	var foliage_c = SphereMesh.new()
 	foliage_c.radius = 1.3
 	foliage_c.height = 2.5
-	foliage_c.material = mat_foliage
-	st.append_from(foliage_c, 0, Transform3D(Basis(), Vector3(0.1, 5.5, 0)))
-	return st.commit()
+	foliage_c.radial_segments = 8
+	foliage_c.rings = 5
+	sf.append_from(foliage_c, 0, Transform3D(Basis(), Vector3(0.1, 5.5, 0)))
+	return _duas_superficies(st, sf, mat_bark, mat_foliage)
 
 # ==============================================================================
 # BILHETES "NÃO ENTRE" (PAPEL NO CHÃO OU PREGADO, CADA UM MAIS SUJO DE SANGUE)

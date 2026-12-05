@@ -25,6 +25,14 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 | `castle_brick_02_red.png` | https://polyhaven.com/a/castle_brick_02_red | Rob Tuytel | parede da sala do pentagrama (`sub_pent_parede`) |
 | `dirty_tiles.png` | https://polyhaven.com/a/dirty_tiles | Matterfield, Jenelle van Heerden | piso da sala do pentagrama (`sub_pent_piso`) |
 | `old_planks_02.png` | https://polyhaven.com/a/old_planks_02 | Rob Tuytel | forro de tábuas do subsolo (`teto_madeira`) |
+| `bark_brown_02.png` | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | casca das árvores (`casca`), ruínas queimadas |
+| `clay_roof_tiles_02.png` | https://polyhaven.com/a/clay_roof_tiles_02 | Amal Kumar | telhado da casa do coveiro (`telha`) |
+| `grey_roof_tiles.png` | https://polyhaven.com/a/grey_roof_tiles | Rob Tuytel | telhado do galpão e da cripta (`ardosia`) |
+| `plaster_stone_wall_01.png` | https://polyhaven.com/a/plaster_stone_wall_01 | Charlotte Baglioni | paredes da casa do coveiro (`casa_parede`) |
+| `forest_leaves_04.png` | https://polyhaven.com/a/forest_leaves_04 | Rob Tuytel | copa das árvores da floresta da entrada (`folhagem`) |
+| `chao/dry_decay_leaves_*.png` | https://polyhaven.com/a/dry_decay_leaves | Amal Kumar | manchas de folhas secas no chão (decal, borda recortada) |
+| `chao/brown_mud_02_*.png` | https://polyhaven.com/a/brown_mud_02 | Rob Tuytel | manchas de lama no chão (decal) |
+| `chao/leafy_grass_*.png` | https://polyhaven.com/a/leafy_grass | Charlotte Baglioni | manchas de grama morta no chão (decal) |
 | `dirt_floor.png` | https://polyhaven.com/a/dirt_floor | eye-candy.xyz | reserva (não usada) |
 | `forest_ground_04.png` | https://polyhaven.com/a/forest_ground_04 | Rob Tuytel, Rico Cilliers | reserva (não usada) |
 | `leaves_forest_ground.png` | https://polyhaven.com/a/leaves_forest_ground | Dario Barresi, Dimitrios Savva | reserva (não usada) |
@@ -40,7 +48,7 @@ cálice, pomba), rosácea, toalha do altar, quadros da Via-Sacra, teia, rachadur
 crédito opcional, mas vale pôr "Kenney" nos créditos). O `License.txt` original está na pasta.
 Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-decorative`, `-roof`, `-round`, `-wide`,
 `cross`, `cross-wood`, `grave`, `grave-border`, e para a capela: `candle`, `candle-multiple`, `column-large`,
-`pillar-small`, `pillar-square`, `detail-chalice`, `detail-bowl`, `lantern-candle` (velas também no subsolo). A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
+`pillar-small`, `pillar-square`, `detail-chalice`, `detail-bowl`, `lantern-candle` (velas também no subsolo). Para o exterior: `pillar-obelisk`, `urn-round`, `urn-square`, `cross-column`, `altar-stone`, `rocks`, `rocks-tall`, `trunk`, `trunk-long`, `debris`, `debris-wood`, `gravestone-debris`, `shovel-dirt`, `hay-bale`, `bench-damaged`, `coffin-old`, `lantern-glass`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
 (o original é colorido/cartoon). Usados nos túmulos novos de `mapa_expansao._espalhar_tumulos`.
 
 ## Lembretes

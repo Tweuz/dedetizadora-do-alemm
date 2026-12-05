@@ -31,6 +31,12 @@ const ARQUIVO := {
 	"sub_pent_parede": "castle_brick_02_red",
 	"sub_pent_piso": "dirty_tiles",
 	"teto_madeira": "old_planks_02",
+	# exterior
+	"casca": "bark_brown_02",
+	"telha": "clay_roof_tiles_02",
+	"ardosia": "grey_roof_tiles",
+	"casa_parede": "plaster_stone_wall_01",
+	"folhagem": "forest_leaves_04",
 }
 const BRILHO_MEDIO := 0.59
 

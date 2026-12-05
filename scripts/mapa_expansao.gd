@@ -90,6 +90,14 @@ func _ready() -> void:
 	puzzles.set_script(preload("res://scripts/puzzles_mundo.gd"))
 	add_child(puzzles)
 
+	# Exterior: casas com textura e telhado, portão de grade, muro com pilares,
+	# monumentos, entulho e manchas de chão
+	var ext := Node3D.new()
+	ext.name = "ExteriorDetalhes"
+	ext.set_script(preload("res://scripts/exterior_detalhes.gd"))
+	ext.set("mapa", self)
+	add_child(ext)
+
 	var cadeira := get_parent().get_node_or_null("PadreAssento") as Node3D
 	if cadeira:
 		cadeira.position = Vector3(0, 0, -45.0)  # atrás do altar, de frente pra nave
