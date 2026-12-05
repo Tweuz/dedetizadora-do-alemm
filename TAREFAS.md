@@ -57,6 +57,14 @@ Modelos: Kenney "Graveyard Kit" (CC0, 80 modelos, https://kenney-assets.itch.io/
 cerca, caixão, vela, árvore morta. Formato: ver se vem GLB/OBJ (Godot importa GLB direto). O que não tiver, listar para eu gerar no Meshy.
 Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis exige crédito: se usar, colocar "Modelos gerados com Meshy" na tela de créditos.
 
+## Depois das tarefas acima: build para testar com um amigo (outro estado)
+- [ ] Exportar o jogo para Windows (Projeto -> Exportar -> Windows Desktop; instalar os modelos de exportação do Godot 4.7.2 se faltar).
+      Gerar `.exe` + `.pck` (ou "embed pck") e um `.zip` com o nome `dedetizadora-teste.zip` FORA do repositório (não commitar o zip).
+      Se der erro de exportação, anotar a mensagem e resolver. Testar abrindo o .exe do zip.
+- [ ] Menu: desabilitar os botões Criar sala/Entrar enquanto está conectando (evita clique duplo) e mostrar o erro se falhar.
+- [ ] Ler `docs/TESTE_COM_AMIGO.md` e conferir se os passos batem com o que o jogo faz (porta UDP 7777, IP no campo de entrar).
+- [ ] Rodar duas instâncias locais (host + cliente) e confirmar que o cliente consegue entrar, ver o padre e abrir a grade do subsolo.
+
 ## Para o Claude (navegador) fazer depois
 - Validar distância por id no `pedir` (alavancas, retratos, diário).
 - (feito) Padre desce a escada a pé; remover código de corda sem uso.

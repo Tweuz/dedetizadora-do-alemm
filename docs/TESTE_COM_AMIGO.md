@@ -1,0 +1,19 @@
+# Testar com um amigo em outro estado
+
+Como o jogo usa ENet direto (UDP, porta 7777), vocês precisam estar na "mesma rede". Como estão longe, use uma rede virtual grátis.
+
+## Opção fácil: Radmin VPN (Windows) ou ZeroTier
+1. Os dois instalam o mesmo programa (Radmin VPN: radmin-vpn.com; ou ZeroTier: zerotier.com).
+2. Um cria uma rede/sala e passa o nome e a senha (Radmin) ou o ID da rede (ZeroTier) para o outro.
+3. Cada um passa a ter um IP virtual (Radmin: começa com 26.x.x.x; ZeroTier: 10.x.x.x ou 192.168.x.x). Vejam no próprio programa.
+4. **Quem cria a sala (host)** abre o jogo, escolhe a dificuldade e clica em "Criar sala (Host)". Quando o Windows perguntar do firewall, marcar **Permitir acesso** (redes privadas e públicas). Pede senha de administrador uma vez.
+5. **O amigo** digita o IP virtual do host no campo de IP e clica em Entrar.
+6. Se não conectar: confirmar que os dois estão na mesma rede virtual, que o host já criou a sala, e que o firewall permitiu o jogo (UDP 7777).
+
+## Cuidados
+- Não instalar rede virtual em computador de trabalho/da empresa. Usar um PC pessoal.
+- O host é quem manda em tudo (partida roda nele). Quem tem internet melhor deve ser o host.
+- Anotar tudo que der errado (lag, objeto no lugar errado, jogador que não vê o padre, etc.) e mandar para o Claude.
+
+## Mais pra frente (Steam)
+Com o plugin GodotSteam, o jogo pode usar a rede da Steam (convite de amigo, sem IP). Isso fica para quando for publicar.
