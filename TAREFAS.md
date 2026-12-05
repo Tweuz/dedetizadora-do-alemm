@@ -70,6 +70,27 @@ Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis ex
 - [ ] Ler `docs/TESTE_COM_AMIGO.md` e conferir se os passos batem com o que o jogo faz (porta UDP 7777, IP no campo de entrar).
 - [ ] Rodar duas instâncias locais (host + cliente) e confirmar que o cliente consegue entrar, ver o padre e abrir a grade do subsolo.
 
+## PRIORIDADE: TUDO com textura e detalhe (pedido do Mateus: "literalmente tudo")
+Hoje ha muita coisa so de caixa/cor lisa. Fazer uma auditoria e resolver, sala por sala, com texturas CC0 (Poly Haven,
+ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que faltar, com credito).
+1. Auditoria: listar tudo que usa `_mat_cor(...)` (cor lisa) ou nao tem textura, em `mapa_expansao.gd`, `puzzles_mundo.gd`,
+   `cela_mundo.gd`, `*.tscn`. Tirar print de cada area (cemiterio, capela, subsolo 4 salas, cela, portao, casas) e anotar o que esta "pelado".
+2. CAPELA (hoje e so caixa de madeira e reboco): cruz grande e bonita atras do altar (modelo, nao 2 caixas), pano/toalha no altar,
+   candelabros, pulpito, confessionario, arcos e colunas de pedra, piso de ladrilho/pedra gasta em vez de tabua lisa, vitrais com desenho
+   (cruz/santos em cores escuras), rosacea com textura, bancos com textura de madeira velha e detalhe, quadros/crucifixos nas paredes,
+   teias, rachaduras (decal), sujeira no chao, biblias/livros, agua benta. Reboco com textura de parede descascada.
+3. SUBSOLO: cada sala com piso e parede de textura propria, mais props (caixotes, barris, correntes, ossos, velas, teias, manchas).
+4. EXTERIOR: cerca, portao, postes, casas, arvores, chao com variacao (terra, grama seca, folhas, lama), cruzes e estatuas.
+5. ITENS e PUZZLES: todo item pegavel e todo objeto interativo com modelo/textura (chave, pe de cabra, retratos, alavancas, caixa de ferro, diario).
+6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
+7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
+
+## Preparar a Steam sem pagar nada (so deixar pronto)
+- Pasta `loja_steam/` com: rascunho da descricao (EN e PT), lista de tags, 5+ screenshots em 1920x1080 (tirar do jogo), capsulas
+  (artes sem texto alem do nome) e roteiro do trailer. Ver `docs/STEAM_REQUISITOS.md`.
+- Preset de exportacao Windows em modo Release (nao debug) e testar instalacao limpa.
+- Tela de creditos (CC0, Meshy se usar, Godot) acessivel pelo menu.
+
 ## Menu novo (intro + menu principal + dificuldade + configurações): ver em tela
 O Claude do navegador montou tudo por código em `ui/menu.gd` (sem ver na tela). Abrir o jogo, tirar prints de cada tela
 (intro, principal, dificuldade, configurações) e ajustar: tamanho de fonte, espaçamento, cores, brilho do texto, fundo (pode
