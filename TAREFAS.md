@@ -24,6 +24,16 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       pode importar; manter poucos polígonos (estilo PS1) para PC fraco. Anotar licença.
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
 
+## Lista de materiais CC0 escolhida (o Claude do navegador não consegue baixar; o Claude Code baixa no PC)
+Texturas (Poly Haven, CC0, pegar 1K e reduzir para 256-512 px com filtro "nearest" para ficar PS1; usar só difuso, e normal se não pesar):
+- Chão de terra: `dirt_floor`, `forest_ground_04`, `brown_mud_leaves_01`, `leaves_forest_ground` (https://polyhaven.com/a/<id>)
+- Parede/capela/pedra: `rustic_stone_wall`, `stone_wall_02`, `rocks_ground_02` (pedra do chão)
+- Madeira (bancos, portas): `weathered_brown_planks`
+- Ferro/grade: procurar "rust" ou "metal" no ambientCG ou Poly Haven (CC0). Conferir a licença na página de cada um.
+Modelos: Kenney "Graveyard Kit" (CC0, 80 modelos, https://kenney-assets.itch.io/graveyard-kit): conferir se tem lápide, cruz,
+cerca, caixão, vela, árvore morta. Formato: ver se vem GLB/OBJ (Godot importa GLB direto). O que não tiver, listar para eu gerar no Meshy.
+Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis exige crédito: se usar, colocar "Modelos gerados com Meshy" na tela de créditos.
+
 ## Para o Claude (navegador) fazer depois
 - Validar distância por id no `pedir` (alavancas, retratos, diário).
 - (feito) Padre desce a escada a pé; remover código de corda sem uso.
