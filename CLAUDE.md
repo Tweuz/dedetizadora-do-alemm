@@ -45,6 +45,10 @@ Escadaria a pé (sem corda): vala ao leste da capela (x 7.5..10, z -12..-26), gr
 (id `porta_subsolo`, chave `chave_subsolo`), rampa invisível + degraus só visuais, patamar em y -3.5, porta
 para a sala em x 10. O padre desce andando (navmesh; `ghost._acompanhar_chao` segue a altura do chão,
 ele não tem gravidade). Constantes `ESC_*` em `mapa_expansao.gd`. Teste: `tests/escadaria.gd`.
+Subsolo em 4 salas (função `_subsolo_ampliado` em mapa_expansao.gd): salão (retratos + armário dos retratos), sala sul
+(caixa de ferro, passagem em x 14..16), sala leste (alavancas + armário, passagem em z -25..-23), sala do pentagrama
+(nordeste, passagem em x 24..26, centro em `PENT_CENTRO`). Deslocamentos em puzzles_mundo.gd: `ALAV_DX`, `CAIXA_DZ`.
+Teste: `tests/subsolo_salas.gd`.
 Resto do código de corda (`usar_corda`, ids `corda_*`) ficou sem uso, pode ser apagado depois.
 
 ## Pendências conhecidas

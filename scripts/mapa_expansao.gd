@@ -345,6 +345,7 @@ func _escadaria() -> void:
 	rampa.position = Vector3(cx, -prof / 2.0, (ESC_Z_TOPO + ESC_Z_FIM_RAMPA) / 2.0) + Vector3(0, cos(ang), -sin(ang)) * -0.15
 	rampa.rotation.x = -ang
 	_buildings.add_child(rampa)
+	_subsolo_ampliado()
 	var degraus := Node3D.new()
 	degraus.name = "DegrausEscada"
 	add_child(degraus)
@@ -800,3 +801,51 @@ func _pontos_de_item_novos() -> void:
 		m.position = Vector3(x, 0.3, z)
 		m.add_to_group("item_spawn")
 		raiz.add_child(m)
+
+# ==============================================================================
+# SUBSOLO AMPLIADO: salão (retratos) + sala sul (caixa de ferro) + sala leste (alavancas)
+# + sala do pentagrama (nordeste). O teto é o próprio chão do cemitério.
+# ==============================================================================
+
+func _parede_sub(pai: Node, x0: float, x1: float, z0: float, z1: float, mat: Material) -> void:
+	# Caixa de parede: de y -3.5 a -0.5
+	_caixa(pai, Vector3((x0 + x1) / 2.0, -2.0, (z0 + z1) / 2.0), Vector3(x1 - x0, 3.0, z1 - z0), mat)
+
+func _piso_sub(pai: Node, x0: float, x1: float, z0: float, z1: float, mat: Material) -> void:
+	_caixa(pai, Vector3((x0 + x1) / 2.0, -3.75, (z0 + z1) / 2.0), Vector3(x1 - x0, 0.5, z1 - z0), mat)
+
+func _subsolo_ampliado() -> void:
+	var sub := _buildings.get_node_or_null("Basement")
+	if sub == null:
+		return
+	# Tira as paredes leste e sul do salão: elas ganham passagens
+	for nome in ["WallEast", "WallSouth"]:
+		var n := sub.get_node_or_null(nome)
+		if n:
+			sub.remove_child(n)
+			n.queue_free()
+	var mat := _mat("reboco", 3.0, Color(0.45, 0.43, 0.46))
+	var raiz := Node3D.new()
+	raiz.name = "SubsoloAmpliado"
+	_buildings.add_child(raiz)
+	# Salão: parede leste com passagem (z -25..-23); parede sul com passagem (x 14..16)
+	_parede_sub(raiz, 19.75, 20.25, -28.25, -25.0, mat)
+	_parede_sub(raiz, 19.75, 20.25, -23.0, -19.75, mat)
+	_parede_sub(raiz, 9.75, 14.0, -20.25, -19.75, mat)
+	_parede_sub(raiz, 16.0, 20.25, -20.25, -19.75, mat)
+	# Sala sul (cofre): x 11..19, z -19.75..-12.75
+	_piso_sub(raiz, 11.0, 19.0, -20.0, -12.5, mat)
+	_parede_sub(raiz, 10.75, 11.25, -19.75, -12.5, mat)
+	_parede_sub(raiz, 18.75, 19.25, -19.75, -12.5, mat)
+	_parede_sub(raiz, 10.75, 19.25, -13.0, -12.5, mat)
+	# Sala leste (alavancas): x 20.25..28.75, z -28..-20 (passagem ao norte, x 24..26)
+	_piso_sub(raiz, 20.0, 29.0, -28.25, -19.75, mat)
+	_parede_sub(raiz, 20.25, 29.25, -20.25, -19.75, mat)
+	_parede_sub(raiz, 28.75, 29.25, -28.25, -19.75, mat)
+	_parede_sub(raiz, 20.25, 24.0, -28.25, -27.75, mat)
+	_parede_sub(raiz, 26.0, 29.25, -28.25, -27.75, mat)
+	# Sala do pentagrama: x 21..29, z -37.5..-28
+	_piso_sub(raiz, 20.75, 29.25, -38.0, -28.0, mat)
+	_parede_sub(raiz, 20.5, 21.0, -38.0, -28.25, mat)
+	_parede_sub(raiz, 29.0, 29.5, -38.0, -28.25, mat)
+	_parede_sub(raiz, 20.5, 29.5, -38.0, -37.5, mat)

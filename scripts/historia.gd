@@ -46,11 +46,11 @@ const SPOTS: Dictionary = {
 	"s_cima_8": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_w"],
 	"s_cima_9": ["cripta", Vector3(-17.0, 0.0, -19.0), "poste_s"],
 	"s_cima_10": ["livre", Vector3(8.5, 0.0, -21.0), "poste_w"],
-	"s_sub_1": ["subsolo", Vector3(19.0, -3.47, -23.0), ""],
+	"s_sub_1": ["subsolo", Vector3(17.5, -3.47, -16.0), ""],
 	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6), ""],
 	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8), ""],
-	"s_sub_4": ["subsolo", Vector3(17.6, -3.47, -27.2), ""],
-	"s_sub_5": ["subsolo", Vector3(19.3, -3.47, -20.9), ""],
+	"s_sub_4": ["subsolo", Vector3(23.5, -3.47, -21.0), ""],
+	"s_sub_5": ["subsolo", Vector3(22.0, -3.47, -35.5), ""],
 }
 # Bilhetes que sempre ficam no mesmo lugar (história)
 const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3", "s_banco_leste": "n_banco"}
@@ -378,7 +378,7 @@ func _pedido_digito(id: String) -> void:
 	_definir(id, (atual + 1) % 10)
 
 func _pos_cofre(prefixo: String) -> Vector3:
-	return Vector3(-18.0, 1.0, 18.0) if prefixo == "cofre" else Vector3(15.0, -3.0, -21.0)
+	return Vector3(-18.0, 1.0, 18.0) if prefixo == "cofre" else Vector3(15.0, -3.0, -14.0)
 
 func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
 	if tem(prefixo + "_aberto"):
@@ -399,7 +399,7 @@ func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
 		if prefixo == "cofre":
 			_spawn_item("chave_cripta", "Chave da Cripta", Vector3(-18.0, 0.6, 17.2), Color(0.9, 0.85, 0.1))
 		else:
-			_spawn_pertence(4, Vector3(15.0, -3.1, -21.6))
+			_spawn_pertence(4, Vector3(15.0, -3.1, -14.3))
 		return
 	# Errou: os discos voltam a zero
 	var erros: int = int(estado.get(prefixo + "_erros", 0)) + 1
@@ -455,7 +455,7 @@ func _pedido_alavanca(id: String) -> void:
 	var outra: String = "alavanca_b" if id == "alavanca_a" else "alavanca_a"
 	if tem(outra) and Time.get_ticks_msec() - int(_alavanca_ms[outra]) < 2600:
 		_definir("alavancas_ok", true)
-		_spawn_pertence(3, Vector3(19.3, -3.1, -24.0))
+		_spawn_pertence(3, Vector3(28.3, -3.1, -24.0))
 
 func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 	if tem("pentagrama_completo") or jogador == null:
@@ -685,7 +685,7 @@ func _proxima_dica() -> String:
 	if not tem("retratos_ok"):
 		return "Dica: no subsolo, olhe os retratos. Um bilhete diz a ordem em que as vítimas morreram."
 	if not tem("alavancas_ok"):
-		return "Dica: as alavancas da parede leste do subsolo precisam ser puxadas quase juntas."
+		return "Dica: as alavancas da sala leste do subsolo (pela porta do lado leste do salão) precisam ser puxadas quase juntas."
 	if not tem("pentagrama_completo"):
 		return "Dica: leve os 5 pertences das vítimas até o pentagrama do subsolo."
 	return "Dica: leia o diário do padre, no pentagrama."
@@ -873,9 +873,9 @@ func texto_nota(id: String) -> String:
 		"n_h_retratos":
 			return "As gavetas da cripta tinham plaquinhas. Pela data, estes morreram nesta ordem:\n\n%s.\n\nO padre mandou pintar o retrato de cada um. Os quadros estão no subsolo.\n\nE o pertence de cada um ficou guardado com ele. Ele não era um padre. Era um colecionador.\n\n— Ivo" % mortes
 		"n_h_alavancas":
-			return "As alavancas da parede leste do subsolo. Uma de cada lado.\n\nO mecanismo é velho e solta em dois segundinhos. Precisa de DUAS pessoas, ao mesmo tempo. Ou de alguém muito rápido.\n\nEu estava sozinho. Gil, se você estiver me ouvindo... ainda dá tempo de me ajudar."
+			return "As alavancas da sala leste do subsolo. Uma de cada lado.\n\nO mecanismo é velho e solta em dois segundinhos. Precisa de DUAS pessoas, ao mesmo tempo. Ou de alguém muito rápido.\n\nEu estava sozinho. Gil, se você estiver me ouvindo... ainda dá tempo de me ajudar."
 		"n_h_caixa_0":
-			return "Rabiscado a lápis:\n\n\"A caixa de ferro do subsolo tem SEIS números e DUAS chances. Dividi em dois papéis: um aqui em cima, outro lá embaixo.\n\nOs TRÊS PRIMEIROS: %s.\"" % _tres(caixa, 0)
+			return "Rabiscado a lápis:\n\n\"A caixa de ferro, na sala ao sul do subsolo, tem SEIS números e DUAS chances. Dividi em dois papéis: um aqui em cima, outro lá embaixo.\n\nOs TRÊS PRIMEIROS: %s.\"" % _tres(caixa, 0)
 		"n_h_caixa_1":
 			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os TRÊS ÚLTIMOS: %s.\n\nNão é só dinheiro que tem lá dentro.\n\nFoi o Gil quem me contou, antes de... enfim.\"" % _tres(caixa, 3)
 		"n_h_caixa_2":

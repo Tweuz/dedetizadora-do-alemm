@@ -15,7 +15,9 @@ const COR_VELAS: Array[Color] = [
 	Color(0.9, 0.12, 0.1), Color(0.2, 0.4, 1.0), Color(1.0, 0.68, 0.1), Color(0.15, 0.85, 0.3), Color(0.7, 0.25, 0.95)]
 const NOMES_VELAS: Array[String] = ["vermelha", "azul", "âmbar", "verde", "roxa"]
 const VITIMAS: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás"]
-const PENT_CENTRO := Vector3(15.0, Y_SUBSOLO, -24.0)
+const PENT_CENTRO := Vector3(25.0, Y_SUBSOLO, -33.0)   # sala do pentagrama (nordeste do subsolo)
+const ALAV_DX := 9.0       # alavancas e armário delas ficam na sala leste (x + 9)
+const CAIXA_DZ := 7.3      # a caixa de ferro fica na sala sul (z + 7.3)
 
 var _mapa: Node = null
 var _h: Node = null
@@ -420,9 +422,9 @@ func _construir_alavancas() -> void:
 	var ids := ["alavanca_a", "alavanca_b"]
 	var zs := [-27.0, -21.0]
 	for k in range(2):
-		_caixa(self, Vector3(19.68, -2.5, zs[k]), Vector3(0.12, 0.9, 0.6), ferro)
+		_caixa(self, Vector3(19.68 + ALAV_DX, -2.5, zs[k]), Vector3(0.12, 0.9, 0.6), ferro)
 		var pivo := Node3D.new()
-		pivo.position = Vector3(19.55, -2.5, zs[k])
+		pivo.position = Vector3(19.55 + ALAV_DX, -2.5, zs[k])
 		pivo.rotation.z = 0.7
 		add_child(pivo)
 		_caixa(pivo, Vector3(0, 0.3, 0), Vector3(0.07, 0.6, 0.07), _cor(Color(0.4, 0.25, 0.12)))
@@ -435,7 +437,7 @@ func _construir_alavancas() -> void:
 		bola.position = Vector3(0, 0.62, 0)
 		pivo.add_child(bola)
 		_alavancas[ids[k]] = pivo
-		_interagivel(self, ids[k], "Puxar a alavanca", Vector3(19.3, -2.4, zs[k]), Vector3(0.9, 1.1, 1.1))
+		_interagivel(self, ids[k], "Puxar a alavanca", Vector3(19.3 + ALAV_DX, -2.4, zs[k]), Vector3(0.9, 1.1, 1.1))
 
 func _alavanca_visual(id: String, ligada: bool) -> void:
 	var pivo: Node3D = _alavancas.get(id)
@@ -452,12 +454,12 @@ func _alavanca_visual(id: String, ligada: bool) -> void:
 
 func _construir_caixa_ferro() -> void:
 	var ferro := _cor(Color(0.14, 0.14, 0.16), 0.0, 0.45)
-	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6), Vector3(2.9, 1.3, 0.6), ferro, true)
-	_caixa_led = _luz_indicador(self, Vector3(16.2, Y_SUBSOLO + 1.05, -20.92))
+	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6 + CAIXA_DZ), Vector3(2.9, 1.3, 0.6), ferro, true)
+	_caixa_led = _luz_indicador(self, Vector3(16.2, Y_SUBSOLO + 1.05, -20.92 + CAIXA_DZ))
 	for i in range(6):
-		_disco(self, "caixa_d%d" % i, Vector3(15.75 - i * 0.3, Y_SUBSOLO + 0.7, -20.9), PI, "Girar o disco", 0.26)
-	_botao_ok(self, "caixa_ok", Vector3(13.85, Y_SUBSOLO + 0.7, -20.9), PI)
-	_tentativas["caixa"] = _rotulo(self, "Tentativas: 2", Vector3(15.0, Y_SUBSOLO + 1.1, -20.92), PI, 30, Color(0.7, 0.9, 0.7))
+		_disco(self, "caixa_d%d" % i, Vector3(15.75 - i * 0.3, Y_SUBSOLO + 0.7, -20.9 + CAIXA_DZ), PI, "Girar o disco", 0.26)
+	_botao_ok(self, "caixa_ok", Vector3(13.85, Y_SUBSOLO + 0.7, -20.9 + CAIXA_DZ), PI)
+	_tentativas["caixa"] = _rotulo(self, "Tentativas: 2", Vector3(15.0, Y_SUBSOLO + 1.1, -20.92 + CAIXA_DZ), PI, 30, Color(0.7, 0.9, 0.7))
 
 # Armários do subsolo: guardam os pertences 2 e 3 e só abrem quando o puzzle é resolvido
 var _armarios: Dictionary = {}
@@ -491,15 +493,18 @@ func _abrir_armario(nome: String) -> void:
 func _construir_armarios() -> void:
 	# Pertence 2 (retratos): armário na parede oeste, perto da corda. Pertence 3 (alavancas): parede leste.
 	_armario("retratos", Vector3(10.65, Y_SUBSOLO + 0.95, -26.5), Vector3(1, 0, 0))
-	_armario("alavancas", Vector3(19.45, Y_SUBSOLO + 0.95, -24.0), Vector3(-1, 0, 0))
+	_armario("alavancas", Vector3(19.45 + ALAV_DX, Y_SUBSOLO + 0.95, -24.0), Vector3(-1, 0, 0))
 
 func _luz_subsolo() -> void:
 	# Três lampiões pendurados no teto (luz sem sombra, barata): um no centro e
 	# dois fracos perto dos retratos (norte) e das alavancas/armário (leste).
 	# Não usar vela aqui: em cima as velas são puzzle e confundiria o jogador.
-	_lampiao(Vector3(15.0, -1.25, -24.0), 1.4, 10.0)
-	_lampiao(Vector3(15.5, -1.25, -26.6), 0.7, 5.0)
-	_lampiao(Vector3(18.7, -1.25, -24.0), 0.7, 5.0)
+	_lampiao(Vector3(15.0, -1.25, -24.0), 1.3, 9.0)    # salão
+	_lampiao(Vector3(15.5, -1.25, -26.6), 0.7, 5.0)    # retratos
+	_lampiao(Vector3(15.0, -1.25, -16.5), 1.0, 7.0)    # sala sul (caixa de ferro)
+	_lampiao(Vector3(24.5, -1.25, -24.0), 1.1, 8.0)    # sala leste
+	_lampiao(Vector3(27.6, -1.25, -24.0), 0.7, 5.0)    # alavancas e armário
+	_lampiao(Vector3(25.0, -1.25, -33.0), 1.2, 8.0)    # sala do pentagrama
 
 func _lampiao(pos: Vector3, energia: float, alcance: float) -> void:
 	var ferro := _cor(Color(0.1, 0.1, 0.11), 0.0, 0.6)
