@@ -609,7 +609,7 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0219 | padre carrega e cumprimenta"
+	versao.text = "build B-0220 | multiplayer testado"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))

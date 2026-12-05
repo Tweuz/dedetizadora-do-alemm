@@ -1155,6 +1155,10 @@ func _state_chase_process(delta: float) -> void:
 	# Capturou o jogador?
 	if dist_to_player <= catch_distance:
 		velocity = Vector3.ZERO
+		# Jogador já está numa captura (ou morto): não captura de novo e NÃO trava o padre
+		if _current_target_player.get("_em_captura") == true or _current_target_player.get("is_dead") == true:
+			_enter_search()
+			return
 		player_caught.emit(_current_target_player)
 		print("[FANTASMA] PEGOU O JOGADOR %s!" % _current_target_player.name)
 		

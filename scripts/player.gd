@@ -766,8 +766,11 @@ func _update_debug_overlay() -> void:
 # ==============================================================================
 # SINCRONIZAÇÃO DE NOME E LANTERNA
 # ==============================================================================
-@rpc("call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func set_player_name(p_name: String) -> void:
+	# Só o servidor define o nome (antes a chamada do servidor era recusada nos clientes)
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
 	player_name = p_name
 
 func toggle_flashlight() -> void:
