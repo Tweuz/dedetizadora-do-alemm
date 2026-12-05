@@ -25,8 +25,12 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       Feito: 9 texturas Poly Haven CC0 em `assets/texturas/` (256 px, chão 512, 64 cores, mipmaps + nearest). Mapa tipo->arquivo
       em `scripts/texturas.gd`; usado por `mapa_expansao._mat`, `visual_polish` e o ferro de `puzzles_mundo`/`cela_mundo`.
       Telha e carvão continuam gerados por código. Fontes em `assets/LICENCAS.md`.
-- [ ] Modelos 3D simples (túmulo, cruz, árvore seca, banco, poste): se achar modelos CC0 (Poly Haven, Kenney, Quaternius)
+- [x] Modelos 3D simples (túmulo, cruz, árvore seca, banco, poste): se achar modelos CC0 (Poly Haven, Kenney, Quaternius)
       pode importar; manter poucos polígonos (estilo PS1) para PC fraco. Anotar licença.
+      Feito (parte): Kenney Graveyard Kit (CC0, 91 GLB, 54-1100 triângulos, 1 paleta). Importados 12 (lápides, cruzes, túmulos)
+      com a paleta escurecida, nos 110 túmulos novos (as posições não mudaram; colisão por caixa invisível). O kit também tem banco,
+      poste, caixão, vela/lampião, cerca de ferro, cripta, muros, urnas e pinheiros, ainda não usados. NÃO tem árvore seca sem
+      folhas (só pinheiro e toco): essa fica para o Meshy. Os túmulos antigos da cena (parte central) continuam caixas.
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
 
 ## Subsolo (prioridade): conferir se está tudo visível e legível

@@ -19,8 +19,12 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 
 Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 
-## Modelos 3D
-(nenhum ainda)
+## Modelos 3D (`assets/modelos/kenney_graveyard/`)
+**Graveyard Kit 5.0**, de **Kenney** (https://kenney.nl/assets/graveyard-kit), licença **CC0 1.0** (domínio público;
+crédito opcional, mas vale pôr "Kenney" nos créditos). O `License.txt` original está na pasta.
+Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-decorative`, `-roof`, `-round`, `-wide`,
+`cross`, `cross-wood`, `grave`, `grave-border`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
+(o original é colorido/cartoon). Usados nos túmulos novos de `mapa_expansao._espalhar_tumulos`.
 
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.

@@ -690,20 +690,37 @@ func _espalhar_tumulos() -> void:
 		g.position = Vector3(x, 0, z)
 		g.rotation.y = yaw
 		raiz.add_child(g)
+		# Visual: modelos do Graveyard Kit (Kenney, CC0). Qual modelo sai depende só de
+		# "criados" (não gasta _rng, então o resto do mapa fica igual em todos os PCs).
+		# Sem o arquivo, volta para as caixas antigas.
 		if tipo < 0.55:
 			# Lápide em pé (levemente torta) + montinho de terra
-			var l := _caixa(g, Vector3(0, 0.55, 0), lapide_mesh.size, pedra)
-			l.rotation.z = _rng.randf_range(-0.12, 0.12)
+			var torto: float = _rng.randf_range(-0.12, 0.12)
+			var lap := _modelo(g, LAPIDES[criados % LAPIDES.size()], Vector3.ZERO, 1.8)
+			if lap:
+				lap.rotation.z = torto
+				_colisor(g, Vector3(0, 0.5, 0), Vector3(0.8, 1.0, 0.3))
+			else:
+				var l := _caixa(g, Vector3(0, 0.55, 0), lapide_mesh.size, pedra)
+				l.rotation.z = torto
 			_caixa(g, Vector3(0, 0.12, 1.1), Vector3(0.9, 0.24, 1.8), _mat("terra", 1.5), false)
 		elif tipo < 0.85:
-			# Cruz de madeira
-			var madeira := _mat("madeira", 1.5)
-			_caixa(g, Vector3(0, 0.7, 0), Vector3(0.12, 1.4, 0.12), madeira)
-			_caixa(g, Vector3(0, 1.0, 0), Vector3(0.7, 0.12, 0.12), madeira, false)
+			# Cruz (madeira ou pedra)
+			if _modelo(g, CRUZES[criados % CRUZES.size()], Vector3.ZERO, 1.4):
+				_colisor(g, Vector3(0, 0.7, 0), Vector3(0.3, 1.4, 0.3))
+			else:
+				var madeira := _mat("madeira", 1.5)
+				_caixa(g, Vector3(0, 0.7, 0), Vector3(0.12, 1.4, 0.12), madeira)
+				_caixa(g, Vector3(0, 1.0, 0), Vector3(0.7, 0.12, 0.12), madeira, false)
 			_caixa(g, Vector3(0, 0.1, 1.0), Vector3(0.9, 0.2, 1.8), _mat("terra", 1.5), false)
 		else:
-			# Túmulo de pedra (caixa baixa)
-			_caixa(g, Vector3(0, 0.35, 0.5), Vector3(1.2, 0.7, 2.2), pedra)
+			# Túmulo de pedra deitado, com lápide na cabeceira
+			if _modelo(g, "grave-border" if criados % 2 == 0 else "grave", Vector3(0, 0, 0.5), 1.65):
+				_modelo(g, LAPIDES[(criados + 3) % LAPIDES.size()], Vector3(0, 0, -0.75), 1.6)
+				_colisor(g, Vector3(0, 0.12, 0.5), Vector3(1.25, 0.24, 2.2))
+				_colisor(g, Vector3(0, 0.5, -0.75), Vector3(0.75, 1.0, 0.3))
+			else:
+				_caixa(g, Vector3(0, 0.35, 0.5), Vector3(1.2, 0.7, 2.2), pedra)
 	print("[MAPA] %d túmulos novos." % criados)
 
 func _arvores_secas() -> void:
@@ -938,4 +955,50 @@ func _marcar_subsolo(n: Node) -> void:
 			g.layers = CAMADA_SUBSOLO
 	for c in n.get_children():
 		_marcar_subsolo(c)
+
+# ==============================================================================
+# MODELOS 3D (Graveyard Kit do Kenney, CC0 — assets/LICENCAS.md)
+# ==============================================================================
+const PASTA_KENNEY := "res://assets/modelos/kenney_graveyard/"
+const LAPIDES: Array[String] = ["gravestone-round", "gravestone-bevel", "gravestone-roof", "gravestone-decorative",
+	"gravestone-wide", "gravestone-cross", "gravestone-broken", "gravestone-cross-large"]
+const CRUZES: Array[String] = ["cross-wood", "cross", "cross-wood"]
+var _cenas_modelo: Dictionary = {}
+var _mat_kenney: StandardMaterial3D = null
+
+# Põe um modelo do kit (com a paleta escurecida, filtro nearest). Sem colisão.
+# Retorna null se o arquivo não existe (quem chamou usa as caixas antigas).
+func _modelo(pai: Node3D, nome: String, pos: Vector3, escala: float) -> Node3D:
+	if not _cenas_modelo.has(nome):
+		var caminho: String = PASTA_KENNEY + nome + ".glb"
+		_cenas_modelo[nome] = load(caminho) if ResourceLoader.exists(caminho) else null
+	var cena: PackedScene = _cenas_modelo[nome]
+	if cena == null:
+		return null
+	if _mat_kenney == null:
+		_mat_kenney = StandardMaterial3D.new()
+		_mat_kenney.albedo_texture = load(PASTA_KENNEY + "Textures/colormap.png")
+		_mat_kenney.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_mat_kenney.roughness = 1.0
+		_mat_kenney.albedo_color = Color(0.78, 0.78, 0.8)  # pedra mais escura, no tom das outras
+	var n := cena.instantiate() as Node3D
+	n.position = pos
+	n.scale = Vector3.ONE * escala
+	pai.add_child(n)
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_override = _mat_kenney
+	return n
+
+# Só colisão (caixa invisível), para os modelos
+func _colisor(pai: Node3D, centro: Vector3, tam: Vector3) -> void:
+	var corpo := StaticBody3D.new()
+	corpo.position = centro
+	corpo.collision_layer = 1
+	corpo.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = tam
+	cs.shape = sh
+	corpo.add_child(cs)
+	pai.add_child(corpo)
 
