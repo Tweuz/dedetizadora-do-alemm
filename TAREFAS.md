@@ -85,6 +85,10 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
 6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
 7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
 
+AVISO CAPELA: o padre começa SENTADO na cadeira atras do altar (cadeira em x 0, z -45, `padre_assento.gd`; ele fica na posicao (0, 0, -44)).
+Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem colocar nada em cima dela ou na frente dela
+(o jogador precisa ve-lo sentado). Depois de mexer, rodar `tests/padre_olha.gd` e conferir em print que ele continua la.
+
 ### Extra (pedido do Mateus): textura tambem POR FORA e entrada do cemiterio
 - Fora conta tanto quanto dentro: portao (ferro enferrujado, correntes, cadeado, pilares de pedra com limo), cerca/muro, postes,
   casas, chao, caminhos, lapides, cruzes, arvores, placas. Nada de caixa lisa.
