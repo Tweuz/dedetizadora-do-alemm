@@ -12,6 +12,13 @@ var bulb_material: StandardMaterial3D
 func _ready() -> void:
 	# Adiciona ao grupo de iluminação do cenário
 	add_to_group("street_lights")
+
+	# PC fraco: sombra some a partir de 14 m e a luz some entre 22 e 30 m
+	if light:
+		light.distance_fade_enabled = true
+		light.distance_fade_shadow = 14.0
+		light.distance_fade_begin = 22.0
+		light.distance_fade_length = 8.0
 	
 	# Cria uma cópia do material da lâmpada para que cada poste possa piscar independentemente
 	if bulb_mesh.material_override:

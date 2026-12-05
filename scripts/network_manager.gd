@@ -61,6 +61,11 @@ func _ready() -> void:
 	polimento.name = "VisualPolish"
 	add_child(polimento)
 
+	# Pré-gera os sons procedurais agora (evita travadinha no susto/portão)
+	var banco = preload("res://scripts/sound_bank.gd")
+	for nome in ["grito", "sussurro", "rangido", "vento"]:
+		banco.get_sound(nome)
+
 	# Nó da história/puzzles (mesmo nome em todos os jogadores, senão os RPCs não casam)
 	var historia := Node.new()
 	historia.set_script(preload("res://scripts/historia.gd"))

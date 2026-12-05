@@ -362,8 +362,8 @@ func _reconstruir_capela() -> void:
 		l.position = Vector3(0, 4.2, z)
 		enfeite.add_child(l)
 	# Velas no corredor central, mais perto da porta
-	_vela(enfeite, Vector3(-2.2, 0.0, -32.0), 1.0)
-	_vela(enfeite, Vector3(2.2, 0.0, -32.0), 1.0)
+	_vela(enfeite, Vector3(-1.6, 0.0, -32.0), 1.0)
+	_vela(enfeite, Vector3(1.6, 0.0, -32.0), 1.0)
 
 func _mat_vitral(cor: Color) -> StandardMaterial3D:
 	var key := "vitral_%s" % cor.to_html()
@@ -506,7 +506,7 @@ func _ruinas_igreja_queimada() -> void:
 	# Vigas caídas e escombros
 	for i in range(14):
 		var p := Vector3(_rng.randf_range(-6.5, 6.5), 0.2, _rng.randf_range(-84.0, -68.0))
-		var viga := _caixa(raiz, p, Vector3(_rng.randf_range(0.2, 0.3), 0.3, _rng.randf_range(1.5, 3.5)), carvao)
+		var viga := _caixa(raiz, p, Vector3(_rng.randf_range(0.2, 0.3), 0.3, _rng.randf_range(1.5, 3.5)), carvao, false)
 		viga.rotation.y = _rng.randf_range(0.0, PI)
 		viga.rotation.z = _rng.randf_range(-0.12, 0.12)
 	# Um altar queimado no fundo

@@ -8,17 +8,18 @@ extends "res://scripts/lamp_post.gd"
 @export var max_flicker_delay: float = 0.32
 @export var darkness_chance: float = 0.38
 
+var _timer: Timer
+
 func _ready() -> void:
 	super._ready()
-	_run_flicker_loop()
+	# Timer filho: se o poste for liberado, o timer vai junto (sem await solto)
+	_timer = Timer.new()
+	_timer.one_shot = true
+	_timer.timeout.connect(_piscar)
+	add_child(_timer)
+	_timer.start(randf_range(min_flicker_delay, max_flicker_delay))
 
-func _run_flicker_loop() -> void:
-	while is_inside_tree():
-		var delay: float = randf_range(min_flicker_delay, max_flicker_delay)
-		await get_tree().create_timer(delay).timeout
-		if not is_inside_tree():
-			return
-		
-		# Alterna o estado com piscares curtos e falhas
-		var is_lit: bool = randf() > darkness_chance
-		set_light_enabled(is_lit)
+func _piscar() -> void:
+	# Alterna o estado com piscares curtos e falhas
+	set_light_enabled(randf() > darkness_chance)
+	_timer.start(randf_range(min_flicker_delay, max_flicker_delay))
