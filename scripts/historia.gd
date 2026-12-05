@@ -232,6 +232,9 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		var alvo: Vector3 = Vector3(0, 0, -37.0) if id == "corda_descer" else Vector3(10.9, -3.5, -23.0)
 		if (jogador as Node3D).global_position.distance_to(alvo) > 6.0:
 			return
+	# Distância: o servidor confere se quem pediu está perto do objeto (anti-trapaça/bug)
+	if not _perto_do_objeto(id, jogador):
+		return
 	if id == "banco_secreto":
 		if not tem(id):
 			_definir(id, true)
@@ -262,6 +265,18 @@ func _servidor_processa(id: String, remetente: int) -> void:
 	elif id == "diario_lido":
 		if tem("pentagrama_completo") and not tem("final"):
 			_definir("final", true)
+
+# Alcance máximo (m) entre o jogador e o objeto interagível. Sem nó com esse id = não checa.
+const ALCANCE_INTERACAO: float = 5.0
+
+func _perto_do_objeto(id: String, jogador: Node) -> bool:
+	if not (jogador is Node3D):
+		return false
+	var alvo_id: String = "diario" if id == "diario_lido" else id
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if n is Node3D and n.get("id") == alvo_id:
+			return (jogador as Node3D).global_position.distance_to((n as Node3D).global_position) <= ALCANCE_INTERACAO
+	return true
 
 func _definir(id: String, valor) -> void:
 	estado[id] = valor

@@ -42,7 +42,6 @@ Ciência da Computação, fala português do Brasil.
 
 ## Pendências conhecidas
 - O padre não alcança o subsolo (sem NavigationLink): hoje é zona segura. Decidir se ele desce pela corda.
-- Servidor aceita `pedir` de longe (alavancas, retratos, diário): falta validar distância por id.
 - Host caindo deixa o cliente com estado velho. Entrada tardia não recebe o estado do portão.
 - Chave da cela e pé de cabra voltam cinza ao soltar. Menu não desabilita botões ao conectar.
 - Revisão linha por linha ainda não feita em mapa/cenas.
