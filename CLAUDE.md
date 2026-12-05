@@ -40,6 +40,11 @@ Ciência da Computação, fala português do Brasil.
 - Não criar estacas/tochas com lanterna espalhadas (o Mateus não gostou). Bilhetes só
   em postes de luz (em cima) ou caixotes (subsolo).
 
+## Nome do jogador
+Não é digitado: `scripts/identidade.gd` (`Identidade.nome()`) pega o nome da Steam via GodotSteam (`Steam.getPersonaName()`)
+quando o plugin existir; senão usa o usuário do computador. O menu (`ui/menu.gd`) só mostra "Jogando como: <nome>".
+As descrições de dificuldade não citam o monstro (não entregar que é um padre).
+
 ## Subsolo
 Escadaria a pé (sem corda): vala ao leste da capela (x 7.5..10, z -12..-26), grade de ferro no topo
 (id `porta_subsolo`, chave `chave_subsolo`), rampa invisível + degraus só visuais, patamar em y -3.5, porta

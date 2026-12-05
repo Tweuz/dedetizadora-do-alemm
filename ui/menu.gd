@@ -1,5 +1,7 @@
 extends Control
 
+const Identidade = preload("res://scripts/identidade.gd")
+
 # ==============================================================================
 # MENU PRINCIPAL DE MULTIPLAYER
 # ==============================================================================
@@ -18,6 +20,11 @@ signal join_requested(ip: String, player_name: String)
 var dificuldade_opcoes: OptionButton = null
 
 func _ready() -> void:
+	# Campo de nome some: mostra só "Jogando como: <nome>"
+	name_line_edit.visible = false
+	var rot_nome := name_line_edit.get_parent().get_node_or_null("NameLabel") as Label
+	if rot_nome:
+		rot_nome.text = "Jogando como: " + Identidade.nome()
 	# Seletor de dificuldade (vale pra partida de quem cria a sala)
 	var caixa := host_button.get_parent()
 	var rotulo := Label.new()
@@ -25,9 +32,9 @@ func _ready() -> void:
 	rotulo.add_theme_font_size_override("font_size", 14)
 	dificuldade_opcoes = OptionButton.new()
 	dificuldade_opcoes.custom_minimum_size = Vector2(0, 34)
-	dificuldade_opcoes.add_item("Casual - padre mais calmo, dicas na tela", 0)
-	dificuldade_opcoes.add_item("Médio - padre normal, poucas dicas", 1)
-	dificuldade_opcoes.add_item("Pesadelo - padre rápido, ouve tudo, sem dicas", 2)
+	dificuldade_opcoes.add_item("Casual - mais tranquilo, com dicas na tela", 0)
+	dificuldade_opcoes.add_item("Médio - desafio normal, poucas dicas", 1)
+	dificuldade_opcoes.add_item("Pesadelo - mais rápido e atento, sem dicas", 2)
 	dificuldade_opcoes.select(1)
 	var idx: int = host_button.get_index()
 	caixa.add_child(rotulo)
@@ -42,11 +49,8 @@ func _ready() -> void:
 	ip_line_edit.text_submitted.connect(func(_text: String) -> void: _on_join_pressed())
 
 func get_player_name() -> String:
-	if name_line_edit:
-		var n = name_line_edit.text.strip_edges()
-		if not n.is_empty():
-			return n
-	return "Jogador"
+	# O nome não é digitado: vem da Steam (ou do usuário do computador, nos testes)
+	return Identidade.nome()
 
 func _on_host_pressed() -> void:
 	var p_name = get_player_name()
