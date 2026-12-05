@@ -513,12 +513,12 @@ func _luz_subsolo() -> void:
 	# Três lampiões pendurados no teto (luz sem sombra, barata): um no centro e
 	# dois fracos perto dos retratos (norte) e das alavancas/armário (leste).
 	# Não usar vela aqui: em cima as velas são puzzle e confundiria o jogador.
-	_lampiao(Vector3(15.0, -1.25, -24.0), 1.3, 9.0)    # salão
-	_lampiao(Vector3(15.5, -1.25, -26.6), 0.7, 5.0)    # retratos
-	_lampiao(Vector3(15.0, -1.25, -16.5), 1.0, 7.0)    # sala sul (caixa de ferro)
-	_lampiao(Vector3(24.5, -1.25, -24.0), 1.1, 8.0)    # sala leste
-	_lampiao(Vector3(27.6, -1.25, -24.0), 0.7, 5.0)    # alavancas e armário
-	_lampiao(Vector3(25.0, -1.25, -33.0), 1.2, 8.0)    # sala do pentagrama
+	_lampiao(Vector3(15.0, -1.25, -24.0), 1.8, 10.0)    # salão
+	_lampiao(Vector3(15.5, -1.25, -26.6), 0.8, 5.0)    # retratos
+	_lampiao(Vector3(15.0, -1.25, -16.5), 1.5, 8.0)    # sala sul (caixa de ferro)
+	_lampiao(Vector3(24.5, -1.25, -24.0), 1.5, 9.0)    # sala leste
+	_lampiao(Vector3(27.6, -1.25, -24.0), 0.8, 5.0)    # alavancas e armário
+	_lampiao(Vector3(25.0, -1.25, -33.0), 1.4, 9.0)    # sala do pentagrama
 
 func _lampiao(pos: Vector3, energia: float, alcance: float) -> void:
 	var ferro := _cor(Color(0.1, 0.1, 0.11), 0.0, 0.6)

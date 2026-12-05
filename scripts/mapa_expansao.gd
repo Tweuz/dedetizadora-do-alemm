@@ -838,7 +838,18 @@ func _subsolo_ampliado() -> void:
 		if n:
 			sub.remove_child(n)
 			n.queue_free()
-	var mat := _mat("reboco", 3.0, Color(0.45, 0.43, 0.46))
+	# Cada sala com um tom de parede (ajuda a se localizar): salão neutro, sul úmido
+	# (esverdeado), leste ferrugem, pentagrama avermelhado
+	var mat := _mat("reboco", 3.0, Color(0.85, 0.8, 0.76))
+	var mat_sul := _mat("reboco", 3.0, Color(0.66, 0.78, 0.66))
+	var mat_leste := _mat("reboco", 3.0, Color(0.9, 0.7, 0.55))
+	var mat_pent := _mat("reboco", 3.0, Color(0.78, 0.48, 0.45))
+	var piso := _mat("pedra", 2.0, Color(0.85, 0.82, 0.8))
+	# Paredes antigas do salão (da cena) ficam iguais às novas
+	for nome in ["WallNorth", "WallWestN", "WallWestS"]:
+		var w := sub.get_node_or_null(nome) as CSGBox3D
+		if w:
+			w.material = mat
 	var raiz := Node3D.new()
 	raiz.name = "SubsoloAmpliado"
 	_buildings.add_child(raiz)
@@ -848,18 +859,83 @@ func _subsolo_ampliado() -> void:
 	_parede_sub(raiz, 9.75, 14.0, -20.25, -19.75, mat)
 	_parede_sub(raiz, 16.0, 20.25, -20.25, -19.75, mat)
 	# Sala sul (cofre): x 11..19, z -19.75..-12.75
-	_piso_sub(raiz, 11.0, 19.0, -20.0, -12.5, mat)
-	_parede_sub(raiz, 10.75, 11.25, -19.75, -12.5, mat)
-	_parede_sub(raiz, 18.75, 19.25, -19.75, -12.5, mat)
-	_parede_sub(raiz, 10.75, 19.25, -13.0, -12.5, mat)
+	_piso_sub(raiz, 11.0, 19.0, -20.0, -12.5, piso)
+	_parede_sub(raiz, 10.75, 11.25, -19.75, -12.5, mat_sul)
+	_parede_sub(raiz, 18.75, 19.25, -19.75, -12.5, mat_sul)
+	_parede_sub(raiz, 10.75, 19.25, -13.0, -12.5, mat_sul)
 	# Sala leste (alavancas): x 20.25..28.75, z -28..-20 (passagem ao norte, x 24..26)
-	_piso_sub(raiz, 20.0, 29.0, -28.25, -19.75, mat)
-	_parede_sub(raiz, 20.25, 29.25, -20.25, -19.75, mat)
-	_parede_sub(raiz, 28.75, 29.25, -28.25, -19.75, mat)
-	_parede_sub(raiz, 20.25, 24.0, -28.25, -27.75, mat)
-	_parede_sub(raiz, 26.0, 29.25, -28.25, -27.75, mat)
+	_piso_sub(raiz, 20.0, 29.0, -28.25, -19.75, piso)
+	_parede_sub(raiz, 20.25, 29.25, -20.25, -19.75, mat_leste)
+	_parede_sub(raiz, 28.75, 29.25, -28.25, -19.75, mat_leste)
+	_parede_sub(raiz, 20.25, 24.0, -28.25, -27.75, mat_leste)
+	_parede_sub(raiz, 26.0, 29.25, -28.25, -27.75, mat_leste)
 	# Sala do pentagrama: x 21..29, z -37.5..-28
-	_piso_sub(raiz, 20.75, 29.25, -38.0, -28.0, mat)
-	_parede_sub(raiz, 20.5, 21.0, -38.0, -28.25, mat)
-	_parede_sub(raiz, 29.0, 29.5, -38.0, -28.25, mat)
-	_parede_sub(raiz, 20.5, 29.5, -38.0, -37.5, mat)
+	_piso_sub(raiz, 20.75, 29.25, -38.0, -28.0, piso)
+	_parede_sub(raiz, 20.5, 21.0, -38.0, -28.25, mat_pent)
+	_parede_sub(raiz, 29.0, 29.5, -38.0, -28.25, mat_pent)
+	_parede_sub(raiz, 20.5, 29.5, -38.0, -37.5, mat_pent)
+	_props_subsolo(raiz)
+	# Depois que os puzzles montarem os objetos, tira o subsolo da luz da lua
+	_subsolo_sem_lua.call_deferred()
+
+# Props simples do subsolo (só visual + colisão nos caixotes). Longe dos bilhetes
+# (s_sub_* em historia.gd) e das passagens.
+func _props_subsolo(raiz: Node3D) -> void:
+	var madeira := _mat("madeira", 1.0, Color(1.1, 1.0, 0.95))
+	var y0: float = -3.5
+	# [x, z, tamanho, giro]
+	var caixotes: Array = [
+		[19.2, -20.8, 0.8, 0.1], [10.9, -20.9, 0.7, -0.2], [19.25, -21.55, 0.5, 0.5],   # salão
+		[11.8, -18.9, 0.8, 0.0], [18.1, -14.0, 0.7, 0.3],                              # sala sul
+		[21.0, -27.1, 0.8, -0.15], [21.05, -26.2, 0.55, 0.4],                          # sala leste
+		[28.2, -36.7, 0.8, 0.2], [21.8, -29.0, 0.6, -0.3],                             # pentagrama
+	]
+	for c in caixotes:
+		var t: float = c[2]
+		var cx := _caixa(raiz, Vector3(c[0], y0 + t / 2.0, c[1]), Vector3(t, t, t), madeira)
+		cx.rotation.y = c[3]
+	# Velas acesas SEM luz própria em volta do pentagrama
+	# (o lampião da sala ilumina; aqui é só a chama emissiva)
+	var centro := Vector3(25.0, y0, -33.0)
+	for k in range(7):
+		var ang: float = k * TAU / 7.0 + 0.3
+		_vela_sem_luz(raiz, centro + Vector3(cos(ang) * 2.55, 0.0, sin(ang) * 2.55), 0.06 * float(k % 3))
+
+func _vela_sem_luz(pai: Node3D, pos: Vector3, extra: float) -> void:
+	var cera := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.04
+	cm.bottom_radius = 0.05
+	cm.height = 0.14 + extra
+	cm.radial_segments = 6
+	cera.mesh = cm
+	cera.material_override = _mat_cor(Color(0.8, 0.74, 0.6))
+	cera.position = pos + Vector3(0, cm.height / 2.0, 0)
+	pai.add_child(cera)
+	var chama := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.035
+	sm.height = 0.09
+	sm.radial_segments = 6
+	sm.rings = 3
+	chama.mesh = sm
+	chama.material_override = _mat_cor(Color(1.0, 0.65, 0.25), 3.0)
+	chama.position = pos + Vector3(0, cm.height + 0.04, 0)
+	pai.add_child(chama)
+
+# A lua (DirectionalLight) vazava pelas juntas parede/teto e deixava faixas azuis
+# no subsolo. Tudo que está lá embaixo vai para a camada visual 2, que a lua não
+# ilumina (light_cull_mask em visual_polish.gd). Lampiões e lanterna iluminam normal.
+const CAMADA_SUBSOLO := 2
+func _subsolo_sem_lua() -> void:
+	_marcar_subsolo(get_parent())
+
+func _marcar_subsolo(n: Node) -> void:
+	if n is GeometryInstance3D:
+		var g := n as GeometryInstance3D
+		var p: Vector3 = g.global_position
+		if p.y < -0.9 and p.x > 7.0 and p.x < 30.0 and p.z > -39.0 and p.z < -12.0:
+			g.layers = CAMADA_SUBSOLO
+	for c in n.get_children():
+		_marcar_subsolo(c)
+

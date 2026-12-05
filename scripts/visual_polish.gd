@@ -102,6 +102,8 @@ func _setup_moonlight() -> void:
 	moon.light_color = moon_color
 	moon.light_energy = moon_energy
 	moon.shadow_enabled = true
+	# Não ilumina a camada 2 (subsolo; ver mapa_expansao._subsolo_sem_lua)
+	moon.light_cull_mask = moon.light_cull_mask & ~2
 
 # ------------------------------------------------------------------------------
 # VINHETA + GRANULADO (cobre a tela toda, por cima do jogo e abaixo do HUD)

@@ -38,10 +38,14 @@ escuro demais (só 2 luzes fracas) ou se algo está escondido/dentro do armário
 mas escuro demais. Agora há 3 lampiões pendurados no teto (centro forte, retratos e alavancas fracos, sem sombra) e as alavancas
 ganharam placa maior e mais clara. Os pertences e o diário só aparecem depois de resolver os puzzles (normal).
 
-## Subsolo novo (4 salas): ver em tela e dar clima
+## Subsolo novo (4 salas): ver em tela e dar clima [x]
 Salão (retratos), sala sul (caixa de ferro), sala leste (alavancas) e sala do pentagrama. Tirar prints de cada uma, ajustar luz
 (1 luz fraca por sala, sem sombra), cor das paredes e props simples (caixotes, velas). Conferir se dá para achar cada passagem
 (salão -> leste em z -25..-23; salão -> sul em x 14..16; leste -> pentagrama em x 24..26).
+[x] Feito: prints das 4 salas e das 3 passagens (dá pra achar todas: vão iluminado pelo lampião da sala seguinte).
+Cada sala tem tom de parede próprio (salão neutro, sul esverdeado/úmido, leste ferrugem, pentagrama avermelhado), piso de pedra,
+caixotes nos cantos (longe dos bilhetes e passagens) e 7 velas sem luz em volta do pentagrama. Lampiões um pouco mais fortes.
+A lua vazava pelas juntas (faixas azuis no alto das paredes): o subsolo agora fica na camada visual 2 e a lua não ilumina essa camada.
 
 ## Lista de materiais CC0 escolhida (o Claude do navegador não consegue baixar; o Claude Code baixa no PC)
 Texturas (Poly Haven, CC0, pegar 1K e reduzir para 256-512 px com filtro "nearest" para ficar PS1; usar só difuso, e normal se não pesar):
