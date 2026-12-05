@@ -8,6 +8,8 @@ extends Node
 # e texturas geradas por código (terra, pedra, cascalho, madeira).
 # Tudo é ajustável pelos @export abaixo. Para desligar: polish_enabled = false.
 
+const Texturas := preload("res://scripts/texturas.gd")
+
 @export var polish_enabled: bool = true
 
 @export_group("Luz e Ambiente")
@@ -183,6 +185,14 @@ func _apply_textures() -> void:
 		var mats: Array = por_tipo[tipo]
 		var tam: int = 512 if tipo == "terra" else 256
 		var tile_m: float = ground_tile_meters if tipo == "terra" else other_tile_meters
+		# Textura de arquivo (CC0, assets/texturas) quando existe
+		if Texturas.textura(tipo) != null:
+			for m in mats:
+				var mat_a: StandardMaterial3D = m
+				Texturas.aplicar(mat_a, tipo, tile_m)
+				# A textura gerada era clara (~0,8); a de arquivo tem brilho ~0,59
+				mat_a.albedo_color = mat_a.albedo_color * (0.8 / Texturas.BRILHO_MEDIO)
+			continue
 		var tex := _make_textures(tipo, tam)
 		for m in mats:
 			var mat: StandardMaterial3D = m

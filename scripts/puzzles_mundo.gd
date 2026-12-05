@@ -7,6 +7,7 @@ extends Node3D
 # Só desenha e posiciona as coisas. Quem decide o que acontece é o Historia
 # (servidor); este script escuta o sinal "mudou" e atualiza o visual em todos.
 
+const Texturas := preload("res://scripts/texturas.gd")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const SoundBank := preload("res://scripts/sound_bank.gd")
 
@@ -80,6 +81,19 @@ func _cor(c: Color, emissivo: float = 0.0, rugoso: float = 0.9) -> StandardMater
 		m.emission_enabled = true
 		m.emission = c
 		m.emission_energy_multiplier = emissivo
+	_mats[key] = m
+	return m
+
+# Ferro enferrujado (textura CC0 de assets/texturas; sem arquivo vira cor lisa)
+func _ferro(c: Color, rugoso: float = 0.5) -> StandardMaterial3D:
+	var key := "ferro_%s" % c.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.roughness = rugoso
+	m.albedo_color = c
+	if Texturas.aplicar(m, "ferro", 1.0):
+		m.albedo_color = c * 2.2
 	_mats[key] = m
 	return m
 
@@ -202,7 +216,7 @@ func _construir_porta_subsolo() -> void:
 	var predios: Node = _mapa.get("_buildings")
 	if predios == null:
 		return
-	var ferro := _cor(Color(0.13, 0.13, 0.15), 0.0, 0.5)
+	var ferro := _ferro(Color(0.13, 0.13, 0.15), 0.5)
 	var x0: float = 7.5
 	var z0: float = -12.4
 	var larg: float = 2.5
@@ -242,7 +256,7 @@ func _construir_cripta() -> void:
 	sh.size = Vector3(2.05, 3.5, 0.3)
 	cs.shape = sh
 	grade.add_child(cs)
-	var ferro := _cor(Color(0.12, 0.12, 0.14), 0.0, 0.5)
+	var ferro := _ferro(Color(0.12, 0.12, 0.14), 0.5)
 	for i in range(7):
 		_caixa(grade, Vector3(-0.9 + i * 0.3, 0, 0), Vector3(0.07, 3.5, 0.07), ferro)
 	for y in [-1.2, 0.0, 1.2]:
@@ -293,7 +307,7 @@ func _abrir_porta_cripta() -> void:
 
 func _construir_cofre_coveiro() -> void:
 	var predios: Node = _mapa.get("_buildings")
-	var ferro := _cor(Color(0.16, 0.17, 0.2), 0.0, 0.45)
+	var ferro := _ferro(Color(0.16, 0.17, 0.2), 0.45)
 	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4), Vector3(2.3, 1.2, 0.7), ferro, true)
 	corpo.name = "CofreCoveiro"
 	_cofre_led = _luz_indicador(self, Vector3(-17.05, 1.0, 18.02))
@@ -418,7 +432,7 @@ func _retrato_visual(i: int, aceso: bool) -> void:
 # ==============================================================================
 
 func _construir_alavancas() -> void:
-	var ferro := _cor(Color(0.3, 0.28, 0.26), 0.0, 0.5)
+	var ferro := _ferro(Color(0.3, 0.28, 0.26), 0.5)
 	var ids := ["alavanca_a", "alavanca_b"]
 	var zs := [-27.0, -21.0]
 	for k in range(2):
@@ -453,7 +467,7 @@ func _alavanca_visual(id: String, ligada: bool) -> void:
 # ==============================================================================
 
 func _construir_caixa_ferro() -> void:
-	var ferro := _cor(Color(0.14, 0.14, 0.16), 0.0, 0.45)
+	var ferro := _ferro(Color(0.14, 0.14, 0.16), 0.45)
 	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6 + CAIXA_DZ), Vector3(2.9, 1.3, 0.6), ferro, true)
 	_caixa_led = _luz_indicador(self, Vector3(16.2, Y_SUBSOLO + 1.05, -20.92 + CAIXA_DZ))
 	for i in range(6):

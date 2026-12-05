@@ -31,6 +31,8 @@ func _ready() -> void:
 	var ferro := StandardMaterial3D.new()
 	ferro.albedo_color = Color(0.1, 0.1, 0.12)
 	ferro.roughness = 0.5
+	if preload("res://scripts/texturas.gd").aplicar(ferro, "ferro", 1.0):
+		ferro.albedo_color = ferro.albedo_color * 2.2
 
 	# Paredes (a oeste, dois pedaços com o vão da grade de z -26,8 a -25,2)
 	_mapa._caixa(predios, Vector3(36.0, ALTURA / 2.0, -28.0), Vector3(4.5, ALTURA, 0.5), pedra)

@@ -20,8 +20,11 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       patamar e a passagem para a sala. Ajustar material/luz/proporção. Não mexer nas constantes `ESC_*` sem rodar `tests/escadaria.gd`.
       Feito: a vala estava aberta nos lados leste/oeste/norte (dava pra pular lá dentro sem abrir a grade).
       Agora tem mureta de pedra de 1 m com capa nos 3 lados e pilares dos dois lados da grade. Luz e degraus ficaram como estavam.
-- [ ] Texturas: baixar de ambientCG ou Poly Haven (licença CC0, livres) para chão de terra, pedra/reboco, madeira, ferro.
+- [x] Texturas: baixar de ambientCG ou Poly Haven (licença CC0, livres) para chão de terra, pedra/reboco, madeira, ferro.
       Salvar em `res://assets/texturas/` e usar no lugar das texturas geradas por código (`visual_polish.gd`). Anotar a fonte em `assets/LICENCAS.md`.
+      Feito: 9 texturas Poly Haven CC0 em `assets/texturas/` (256 px, chão 512, 64 cores, mipmaps + nearest). Mapa tipo->arquivo
+      em `scripts/texturas.gd`; usado por `mapa_expansao._mat`, `visual_polish` e o ferro de `puzzles_mundo`/`cela_mundo`.
+      Telha e carvão continuam gerados por código. Fontes em `assets/LICENCAS.md`.
 - [ ] Modelos 3D simples (túmulo, cruz, árvore seca, banco, poste): se achar modelos CC0 (Poly Haven, Kenney, Quaternius)
       pode importar; manter poucos polígonos (estilo PS1) para PC fraco. Anotar licença.
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.

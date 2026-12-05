@@ -1,0 +1,27 @@
+# Licenças do material de terceiros
+
+## Texturas (`assets/texturas/`)
+Todas do **Poly Haven** (https://polyhaven.com), licença **CC0 1.0** (domínio público: uso livre, inclusive comercial,
+sem obrigação de crédito). Baixadas em 1K (mapa difuso), reduzidas para 256 px (512 px no chão), cor um pouco
+dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Importadas com mipmaps e usadas com filtro "nearest".
+
+| Arquivo | Asset no Poly Haven | Autor(es) | Uso no jogo |
+|---|---|---|---|
+| `brown_mud_leaves_01.png` | https://polyhaven.com/a/brown_mud_leaves_01 | Rob Tuytel | chão de terra (`terra`) |
+| `rocks_ground_02.png` | https://polyhaven.com/a/rocks_ground_02 | Rob Tuytel | cascalho dos caminhos (`cascalho`) |
+| `stone_wall_02.png` | https://polyhaven.com/a/stone_wall_02 | Dario Barresi, Charlotte Baglioni | pedra: túmulos, muros, mureta (`pedra`) |
+| `rustic_stone_wall.png` | https://polyhaven.com/a/rustic_stone_wall | Dimitrios Savva | paredes da capela, vala, cela (`reboco`) |
+| `weathered_brown_planks.png` | https://polyhaven.com/a/weathered_brown_planks | Dimitrios Savva, Rico Cilliers | madeira: piso, bancos, vigas (`madeira`) |
+| `rusty_metal_02.png` | https://polyhaven.com/a/rusty_metal_02 | Rob Tuytel | ferro: grades, cofre, caixa, alavancas (`ferro`) |
+| `dirt_floor.png` | https://polyhaven.com/a/dirt_floor | eye-candy.xyz | reserva (não usada) |
+| `forest_ground_04.png` | https://polyhaven.com/a/forest_ground_04 | Rob Tuytel, Rico Cilliers | reserva (não usada) |
+| `leaves_forest_ground.png` | https://polyhaven.com/a/leaves_forest_ground | Dario Barresi, Dimitrios Savva | reserva (não usada) |
+
+Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
+
+## Modelos 3D
+(nenhum ainda)
+
+## Lembretes
+- Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
+- Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).

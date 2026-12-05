@@ -13,6 +13,14 @@ extends Node3D
 
 const LampScene := preload("res://scenes/lamp_post.tscn")
 const Interagivel := preload("res://scripts/interagivel.gd")
+const Texturas := preload("res://scripts/texturas.gd")
+# Multiplica a cor das texturas de arquivo para ficarem no tom das antigas (noite, escuro)
+const FATOR_TEXTURA := {
+	"pedra": Color(0.42, 0.43, 0.48),
+	"reboco": Color(0.6, 0.58, 0.56),
+	"madeira": Color(0.32, 0.27, 0.24),
+	"terra": Color(0.2, 0.24, 0.19),
+}
 
 # Limites do cemitério novo
 @export var oeste_x: float = -46.0
@@ -131,9 +139,15 @@ func _mat(tipo: String, ladrilho: float = 3.0, tint: Color = Color.WHITE) -> Sta
 	if _mats.has(chave):
 		return _mats[chave]
 	var m := StandardMaterial3D.new()
+	m.roughness = 0.95
+	# Textura de arquivo (CC0) quando existe; o fator deixa o brilho parecido com o antigo
+	if Texturas.aplicar(m, tipo, ladrilho):
+		var f: Color = FATOR_TEXTURA.get(tipo, Color.WHITE)
+		m.albedo_color = Color(tint.r * f.r, tint.g * f.g, tint.b * f.b)
+		_mats[chave] = m
+		return m
 	m.albedo_texture = _tex(tipo)
 	m.albedo_color = tint
-	m.roughness = 0.95
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / ladrilho
