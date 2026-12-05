@@ -1,0 +1,54 @@
+# Dedetizadora do Além
+
+Jogo de terror co-op em primeira pessoa, estilo PS1 (retrô). Godot 4.7.2, GDScript.
+Multiplayer ENet, host + clientes. O servidor (host) manda em tudo (autoridade).
+Precisa rodar em PC fraco/médio. Dono do projeto: Mateus (GitHub Tweuz), estudante de
+Ciência da Computação, fala português do Brasil.
+
+## Como trabalhar com o Mateus
+- Responder em português, curto e direto. Pouca pergunta, assumir o razoável.
+- Branch de trabalho: `claude/jogo-completo`. Sempre `git pull origin claude/jogo-completo`
+  antes de mexer e `git push origin claude/jogo-completo` depois.
+- Duas pessoas/IAs mexem no repositório (Claude no navegador e Claude Code no PC).
+  Avise no commit o que mudou. Evite editar o mesmo arquivo ao mesmo tempo.
+- Divisão sugerida: Claude Code (PC) cuida de visual, luz, som e sensação de jogo, que
+  precisam de tela e GPU de verdade. Claude no navegador cuida de lógica, multiplayer,
+  revisão e testes automáticos.
+- Depois de puxar, apagar a pasta `.godot` antes de abrir o jogo.
+- Material de terceiros (textura, som, modelo 3D): conferir a licença. ambientCG e Poly
+  Haven são livres. Meshy gratuito exige citar o Meshy. Não usar pesos Qwen-Image 2.1
+  (licença de pesquisa, sem uso comercial).
+
+## Arquitetura (resumo)
+- `scripts/historia.gd` (nó Historia): estado da história no servidor. `pedir` (any_peer)
+  -> `_servidor_processa` -> `_definir` -> `aplicar` -> sinal `mudou`. Visuais em
+  `scripts/puzzles_mundo.gd` (`_on_mudou`). Bilhetes: SPOTS, POOL_CIMA, POOL_BAIXO.
+- `scripts/ghost.gd`: o padre (IA, só roda no servidor; o visual é criado em todos).
+  Capturas: `server_handle_caught` em `player.gd`, trava `_em_captura`, o padre carrega o
+  jogador (`levar_ate`), cela na segunda captura.
+- `scripts/player.gd`: jogador, inventário, `cutscene_lock`, `rpc_carregar`, `rpc_falar`.
+- `scripts/network_manager.gd`: host/join, spawn, itens do sorteio, desconexões.
+- `scripts/portao.gd`: portão (um Tween só, sempre matar o anterior antes de criar outro).
+- `scripts/mapa_expansao.gd`: capela, bancos (colisor alto), chão. `scripts/interagivel.gd`:
+  ids `n_`/`diario` = bilhete, `corda_` = corda do alçapão, outros = `pedir` no servidor.
+
+## Regras de código
+- RPC: validar o remetente (`get_remote_sender_id()`). Nada de confiar em posição do cliente.
+- Tween: nunca dois na mesma propriedade. `await` -> checar `is_instance_valid`.
+- Rotação: frente é -Z; para olhar um ponto use `atan2(-dx, -dz)`.
+- Área de interação (Area3D, máscara 8): o raio do jogador não detecta se a origem está dentro.
+- Não criar estacas/tochas com lanterna espalhadas (o Mateus não gostou). Bilhetes só
+  em postes de luz (em cima) ou caixotes (subsolo).
+
+## Pendências conhecidas
+- O padre não alcança o subsolo (sem NavigationLink): hoje é zona segura. Decidir se ele desce pela corda.
+- Servidor aceita `pedir` de longe (alavancas, retratos, diário): falta validar distância por id.
+- Host caindo deixa o cliente com estado velho. Entrada tardia não recebe o estado do portão.
+- Chave da cela e pé de cabra voltam cinza ao soltar. Menu não desabilita botões ao conectar.
+- Revisão linha por linha ainda não feita em mapa/cenas.
+
+## Testes
+Scripts em `tests/` (rodam com Godot, SceneTree, sem tela: `--headless --path . --script tests/arquivo.gd`).
+Os de rede: abrir DOIS terminais, um com `tests/mp_host.gd` e outro com `tests/mp_client.gd`.
+Os testes esperam `main._on_host_requested("Nome", 1)` e `main._on_join_requested("127.0.0.1", "Nome")`.
+Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais confiáveis com tela.
