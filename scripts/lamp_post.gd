@@ -15,6 +15,7 @@ func _ready() -> void:
 
 	# PC fraco: sombra some a partir de 14 m e a luz some entre 22 e 30 m
 	if light:
+		light.shadow_enabled = light.shadow_enabled and preload("res://scripts/configuracoes.gd").sombras
 		light.distance_fade_enabled = true
 		light.distance_fade_shadow = 14.0
 		light.distance_fade_begin = 22.0

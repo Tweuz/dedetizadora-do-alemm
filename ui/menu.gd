@@ -1,72 +1,420 @@
 extends Control
 
-const Identidade = preload("res://scripts/identidade.gd")
-
 # ==============================================================================
-# MENU PRINCIPAL DE MULTIPLAYER
+# MENU: intro (título) -> menu principal -> jogar (dificuldade) / convidar / configurações
 # ==============================================================================
+# Tudo é montado por código (sem tscn pesado). O nome do jogador NÃO é digitado:
+# vem da Steam (ver scripts/identidade.gd). Sinais usados pelo network_manager.
 
-# Sinais emitidos quando o usuário clica nos botões do menu
 signal host_requested(player_name: String, dificuldade: int)
 signal join_requested(ip: String, player_name: String)
 
-# Referências aos elementos visuais da interface
-@onready var name_line_edit: LineEdit = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/NameContainer/NameLineEdit
-@onready var host_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/HostButton
-@onready var join_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/JoinContainer/JoinButton
-@onready var ip_line_edit: LineEdit = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/JoinContainer/IpLineEdit
-@onready var status_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/StatusLabel
+const Identidade = preload("res://scripts/identidade.gd")
+const Config = preload("res://scripts/configuracoes.gd")
+const SoundBank = preload("res://scripts/sound_bank.gd")
 
-var dificuldade_opcoes: OptionButton = null
+const COR_FUNDO := Color(0.02, 0.0, 0.0)
+const COR_TEXTO := Color(0.82, 0.78, 0.74)
+const COR_SANGUE := Color(0.62, 0.05, 0.05)
+const COR_SANGUE_CLARO := Color(0.9, 0.18, 0.12)
+
+const DIFICULDADES := [
+	["CASUAL", "Mais tranquilo. Dicas aparecem na tela."],
+	["MÉDIO", "O desafio normal. Poucas dicas."],
+	["PESADELO", "Mais rápido, mais atento. Sem dicas."],
+]
+
+var _fonte: Font
+var _telas: Dictionary = {}
+var _status: Label
+var _dificuldade: int = 1
+var _botoes_acao: Array[Button] = []
+var _musica: AudioStreamPlayer
+var _intro_ativa: bool = false
+var _intro_tween: Tween
+var _ip_edit: LineEdit
+var _botoes_dif: Array[Button] = []
+var _ocupado: bool = false
 
 func _ready() -> void:
-	# Campo de nome some: mostra só "Jogando como: <nome>"
-	name_line_edit.visible = false
-	var rot_nome := name_line_edit.get_parent().get_node_or_null("NameLabel") as Label
-	if rot_nome:
-		rot_nome.text = "Jogando como: " + Identidade.nome()
-	# Seletor de dificuldade (vale pra partida de quem cria a sala)
-	var caixa := host_button.get_parent()
-	var rotulo := Label.new()
-	rotulo.text = "Dificuldade (quem cria a sala escolhe):"
-	rotulo.add_theme_font_size_override("font_size", 14)
-	dificuldade_opcoes = OptionButton.new()
-	dificuldade_opcoes.custom_minimum_size = Vector2(0, 34)
-	dificuldade_opcoes.add_item("Casual - mais tranquilo, com dicas na tela", 0)
-	dificuldade_opcoes.add_item("Médio - desafio normal, poucas dicas", 1)
-	dificuldade_opcoes.add_item("Pesadelo - mais rápido e atento, sem dicas", 2)
-	dificuldade_opcoes.select(1)
-	var idx: int = host_button.get_index()
-	caixa.add_child(rotulo)
-	caixa.move_child(rotulo, idx)
-	caixa.add_child(dificuldade_opcoes)
-	caixa.move_child(dificuldade_opcoes, idx + 1)
-	# Conecta os eventos de clique dos botões aos métodos deste script
-	host_button.pressed.connect(_on_host_pressed)
-	join_button.pressed.connect(_on_join_pressed)
-	
-	# Permite que o jogador pressione Enter no campo de texto para conectar diretamente
-	ip_line_edit.text_submitted.connect(func(_text: String) -> void: _on_join_pressed())
+	Config.carregar()
+	Config.aplicar(get_tree())
+	var sf := SystemFont.new()
+	sf.font_names = PackedStringArray(["Georgia", "Palatino Linotype", "Times New Roman", "serif"])
+	_fonte = sf
+	_construir_fundo()
+	_construir_principal()
+	_construir_dificuldade()
+	_construir_configuracoes()
+	_construir_status()
+	_musica = AudioStreamPlayer.new()
+	_musica.bus = Config.BUS_MUSICA
+	_musica.volume_db = -6.0
+	var som = SoundBank.get_sound("vento")
+	if som is AudioStreamWAV:
+		som.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		som.loop_end = som.data.size() / (2 if som.format == AudioStreamWAV.FORMAT_16_BITS else 1)
+	_musica.stream = som
+	add_child(_musica)
+	visibility_changed.connect(_ao_mudar_visibilidade)
+	_tocar_intro()
 
-func get_player_name() -> String:
-	# O nome não é digitado: vem da Steam (ou do usuário do computador, nos testes)
-	return Identidade.nome()
+func _ao_mudar_visibilidade() -> void:
+	if _musica == null:
+		return
+	if visible:
+		if not _musica.playing:
+			_musica.play()
+		if not _intro_ativa:
+			_mostrar("principal")
+	else:
+		_musica.stop()
 
-func _on_host_pressed() -> void:
-	var p_name = get_player_name()
-	set_status("Iniciando servidor (Host)...")
-	host_requested.emit(p_name, dificuldade_opcoes.get_selected_id() if dificuldade_opcoes else 1)
+# ---------------------------------------------------------------- estilo
 
-func _on_join_pressed() -> void:
-	var ip: String = ip_line_edit.text.strip_edges()
+func _estilo(cor: Color, borda: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = cor
+	s.border_color = borda
+	s.border_width_left = 3
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+func _botao(texto: String, tam: int = 26) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_override("font", _fonte)
+	b.add_theme_font_size_override("font_size", tam)
+	b.add_theme_color_override("font_color", COR_TEXTO)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_focus_color", Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", Color(0.35, 0.33, 0.32))
+	b.add_theme_stylebox_override("normal", _estilo(Color(0, 0, 0, 0)))
+	b.add_theme_stylebox_override("hover", _estilo(Color(0.25, 0.0, 0.0, 0.7), COR_SANGUE_CLARO))
+	b.add_theme_stylebox_override("focus", _estilo(Color(0.25, 0.0, 0.0, 0.7), COR_SANGUE_CLARO))
+	b.add_theme_stylebox_override("pressed", _estilo(Color(0.4, 0.0, 0.0, 0.8), COR_SANGUE_CLARO))
+	b.add_theme_stylebox_override("disabled", _estilo(Color(0, 0, 0, 0)))
+	b.mouse_entered.connect(func() -> void: b.grab_focus() if not b.disabled else null)
+	return b
+
+func _rotulo(texto: String, tam: int, cor: Color = COR_TEXTO) -> Label:
+	var l := Label.new()
+	l.text = texto
+	l.add_theme_font_override("font", _fonte)
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", cor)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+func _tela(nome: String, largura: float = 520.0) -> VBoxContainer:
+	var margem := MarginContainer.new()
+	margem.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margem.add_theme_constant_override("margin_left", 90)
+	margem.add_theme_constant_override("margin_top", 60)
+	margem.add_theme_constant_override("margin_bottom", 60)
+	margem.add_theme_constant_override("margin_right", 60)
+	margem.visible = false
+	add_child(margem)
+	var caixa := VBoxContainer.new()
+	caixa.custom_minimum_size = Vector2(largura, 0)
+	caixa.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	caixa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa.add_theme_constant_override("separation", 10)
+	margem.add_child(caixa)
+	_telas[nome] = margem
+	return caixa
+
+func _mostrar(nome: String) -> void:
+	for k in _telas:
+		(_telas[k] as Control).visible = (k == nome)
+	if nome == "principal":
+		(_telas["principal"] as Control).find_children("*", "Button", true, false)
+		for b in _botoes_acao:
+			if b.visible and not b.disabled:
+				b.grab_focus()
+				break
+
+# ---------------------------------------------------------------- fundo
+
+func _construir_fundo() -> void:
+	var fundo := ColorRect.new()
+	fundo.name = "Fundo"
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.color = COR_FUNDO
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec2 uv = UV;
+	float v = smoothstep(0.95, 0.22, distance(uv, vec2(0.5)));
+	float g = h(floor(uv * vec2(480.0, 270.0)) + floor(TIME * 12.0)) * 0.06;
+	float pulso = 0.5 + 0.5 * sin(TIME * 0.5);
+	float nevoa = 0.012 * sin(uv.x * 6.0 + TIME * 0.2) * sin(uv.y * 4.0 - TIME * 0.15);
+	vec3 col = vec3(0.035 + 0.02 * pulso + nevoa, 0.0, 0.0) * v + vec3(g) * v;
+	COLOR = vec4(col, 1.0);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	fundo.material = m
+	add_child(fundo)
+
+func _construir_status() -> void:
+	_status = _rotulo("", 16, Color(0.7, 0.62, 0.58))
+	_status.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_status.anchor_top = 1.0
+	_status.offset_top = -52
+	_status.offset_left = 90
+	_status.offset_right = -60
+	_status.offset_bottom = -16
+	add_child(_status)
+
+# ---------------------------------------------------------------- intro
+
+func _tocar_intro() -> void:
+	_intro_ativa = true
+	for k in _telas:
+		(_telas[k] as Control).visible = false
+	var caixa := VBoxContainer.new()
+	caixa.name = "Intro"
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa.add_theme_constant_override("separation", 14)
+	add_child(caixa)
+	var pre := _rotulo("um jogo de terror cooperativo", 18, Color(0.6, 0.55, 0.5))
+	pre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var t1 := _rotulo("DEDETIZADORA", 78, COR_SANGUE_CLARO)
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var t2 := _rotulo("DO ALÉM", 78, COR_SANGUE_CLARO)
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for l in [pre, t1, t2]:
+		l.modulate.a = 0.0
+		caixa.add_child(l)
+	var dica := _rotulo("pressione qualquer tecla", 14, Color(0.45, 0.4, 0.38))
+	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dica.modulate.a = 0.0
+	caixa.add_child(dica)
+	if _musica:
+		_musica.play()
+	_intro_tween = create_tween()
+	_intro_tween.tween_interval(1.0)
+	_intro_tween.tween_property(pre, "modulate:a", 1.0, 1.4)
+	_intro_tween.tween_interval(0.9)
+	_intro_tween.tween_property(t1, "modulate:a", 1.0, 0.15)
+	# Pisca como lâmpada ruim
+	for a in [0.2, 1.0, 0.0, 1.0, 0.45, 1.0]:
+		_intro_tween.tween_property(t1, "modulate:a", a, 0.07)
+	_intro_tween.tween_callback(func() -> void:
+		var s = SoundBank.get_sound("rangido")
+		if s:
+			var p := AudioStreamPlayer.new()
+			p.stream = s
+			p.bus = Config.BUS_MUSICA
+			add_child(p)
+			p.play()
+			p.finished.connect(p.queue_free))
+	_intro_tween.tween_property(t2, "modulate:a", 1.0, 1.6)
+	_intro_tween.tween_property(dica, "modulate:a", 0.8, 0.8)
+	_intro_tween.tween_interval(2.4)
+	_intro_tween.tween_callback(_fim_intro)
+
+func _fim_intro() -> void:
+	if not _intro_ativa:
+		return
+	_intro_ativa = false
+	if _intro_tween:
+		_intro_tween.kill()
+	var intro := get_node_or_null("Intro")
+	if intro:
+		intro.queue_free()
+	_mostrar("principal")
+
+func _input(ev: InputEvent) -> void:
+	if _intro_ativa and visible and ev.is_pressed() and not ev.is_echo():
+		if ev is InputEventKey or ev is InputEventMouseButton or ev is InputEventJoypadButton:
+			get_viewport().set_input_as_handled()
+			_fim_intro()
+
+# ---------------------------------------------------------------- principal
+
+func _construir_principal() -> void:
+	var c := _tela("principal")
+	var tit := _rotulo("DEDETIZADORA\nDO ALÉM", 54, COR_SANGUE_CLARO)
+	c.add_child(tit)
+	c.add_child(_espaco(34))
+	var b_jogar := _botao("JOGAR")
+	b_jogar.pressed.connect(func() -> void: _mostrar("dificuldade"))
+	var b_convidar := _botao("CONVIDAR AMIGOS")
+	b_convidar.pressed.connect(_convidar_amigos)
+	var b_conf := _botao("CONFIGURAÇÕES")
+	b_conf.pressed.connect(func() -> void: _mostrar("config"))
+	var b_sair := _botao("SAIR")
+	b_sair.pressed.connect(func() -> void: get_tree().quit())
+	for b in [b_jogar, b_convidar, b_conf, b_sair]:
+		c.add_child(b)
+		_botoes_acao.append(b)
+
+func _espaco(h: float) -> Control:
+	var e := Control.new()
+	e.custom_minimum_size = Vector2(0, h)
+	return e
+
+func _convidar_amigos() -> void:
+	# Na versão Steam: abre o convite de amigos da Steam (lobby). Ainda não integrado.
+	if Engine.has_singleton("Steam"):
+		set_status("Convite pela Steam: em breve.")
+	else:
+		set_status("Convidar amigos pela Steam estará disponível na versão da Steam.")
+
+# ---------------------------------------------------------------- dificuldade
+
+func _construir_dificuldade() -> void:
+	var c := _tela("dificuldade", 640.0)
+	c.add_child(_rotulo("ESCOLHA A DIFICULDADE", 36, COR_SANGUE_CLARO))
+	c.add_child(_espaco(10))
+	for i in range(DIFICULDADES.size()):
+		var b := _botao("%s\n%s" % [DIFICULDADES[i][0], DIFICULDADES[i][1]], 22)
+		b.toggle_mode = true
+		b.pressed.connect(_escolher_dificuldade.bind(i))
+		c.add_child(b)
+		_botoes_dif.append(b)
+	_escolher_dificuldade(1)
+	c.add_child(_espaco(14))
+	var b_ir := _botao("COMEÇAR")
+	b_ir.pressed.connect(_comecar)
+	var b_voltar := _botao("VOLTAR")
+	b_voltar.pressed.connect(func() -> void: _mostrar("principal"))
+	c.add_child(b_ir)
+	c.add_child(b_voltar)
+	_botoes_acao.append(b_ir)
+
+func _escolher_dificuldade(i: int) -> void:
+	_dificuldade = i
+	for k in range(_botoes_dif.size()):
+		_botoes_dif[k].button_pressed = (k == i)
+
+func _comecar() -> void:
+	if _ocupado:
+		return
+	set_status("Iniciando...")
+	host_requested.emit(Identidade.nome(), _dificuldade)
+
+# ---------------------------------------------------------------- configurações
+
+func _linha(c: Control, texto: String, ctl: Control) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	var l := _rotulo(texto, 20)
+	l.custom_minimum_size = Vector2(250, 0)
+	h.add_child(l)
+	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(ctl)
+	c.add_child(h)
+
+func _slider(minv: float, maxv: float, val: float, passo: float, ao_mudar: Callable) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = minv
+	s.max_value = maxv
+	s.step = passo
+	s.value = val
+	s.custom_minimum_size = Vector2(240, 26)
+	s.value_changed.connect(ao_mudar)
+	return s
+
+func _caixa_marcar(val: bool, ao_mudar: Callable) -> CheckBox:
+	var cb := CheckBox.new()
+	cb.button_pressed = val
+	cb.add_theme_font_override("font", _fonte)
+	cb.toggled.connect(ao_mudar)
+	return cb
+
+var _ui_qualidade: OptionButton
+var _ui_escala: HSlider
+var _ui_sombras: CheckBox
+var _ui_efeitos: CheckBox
+var _carregando_ui: bool = false
+
+func _construir_configuracoes() -> void:
+	var c := _tela("config", 720.0)
+	c.add_child(_rotulo("CONFIGURAÇÕES", 36, COR_SANGUE_CLARO))
+	c.add_child(_rotulo("SOM", 22, Color(0.7, 0.55, 0.5)))
+	_linha(c, "Volume geral", _slider(0.0, 1.0, Config.vol_geral, 0.05, func(v: float) -> void:
+		Config.vol_geral = v; Config.aplicar(get_tree())))
+	_linha(c, "Música e ambiente", _slider(0.0, 1.0, Config.vol_musica, 0.05, func(v: float) -> void:
+		Config.vol_musica = v; Config.aplicar(get_tree())))
+	c.add_child(_rotulo("IMAGEM (para rodar em qualquer PC)", 22, Color(0.7, 0.55, 0.5)))
+	_ui_qualidade = OptionButton.new()
+	_ui_qualidade.add_item("Baixo (PC fraco)", 0)
+	_ui_qualidade.add_item("Médio", 1)
+	_ui_qualidade.add_item("Alto", 2)
+	_ui_qualidade.select(Config.qualidade)
+	_ui_qualidade.item_selected.connect(_ao_escolher_qualidade)
+	_linha(c, "Qualidade", _ui_qualidade)
+	_ui_escala = _slider(0.5, 1.0, Config.escala_3d, 0.05, func(v: float) -> void:
+		if not _carregando_ui:
+			Config.escala_3d = v; Config.aplicar(get_tree()))
+	_linha(c, "Resolução do 3D", _ui_escala)
+	_ui_sombras = _caixa_marcar(Config.sombras, func(on: bool) -> void:
+		if not _carregando_ui:
+			Config.sombras = on)
+	_linha(c, "Sombras", _ui_sombras)
+	_ui_efeitos = _caixa_marcar(Config.efeitos, func(on: bool) -> void:
+		if not _carregando_ui:
+			Config.efeitos = on)
+	_linha(c, "Efeitos pesados (neblina e oclusão)", _ui_efeitos)
+	_linha(c, "Brilho", _slider(0.7, 1.5, Config.brilho, 0.05, func(v: float) -> void:
+		Config.brilho = v))
+	_linha(c, "Tela cheia", _caixa_marcar(Config.tela_cheia, func(on: bool) -> void:
+		Config.tela_cheia = on; Config.aplicar(get_tree())))
+	_linha(c, "Sincronia vertical (VSync)", _caixa_marcar(Config.vsync, func(on: bool) -> void:
+		Config.vsync = on; Config.aplicar(get_tree())))
+	c.add_child(_rotulo("TESTE (sem Steam)", 22, Color(0.7, 0.55, 0.5)))
+	_ip_edit = LineEdit.new()
+	_ip_edit.placeholder_text = "IP do anfitrião (ex.: 26.10.20.30)"
+	_ip_edit.custom_minimum_size = Vector2(0, 34)
+	_ip_edit.text_submitted.connect(func(_t: String) -> void: _entrar_por_ip())
+	var b_ip := _botao("ENTRAR POR IP", 20)
+	b_ip.pressed.connect(_entrar_por_ip)
+	_linha(c, "Entrar numa sala", _ip_edit)
+	c.add_child(b_ip)
+	var b_voltar := _botao("VOLTAR E SALVAR", 24)
+	b_voltar.pressed.connect(func() -> void:
+		Config.salvar()
+		_mostrar("principal"))
+	c.add_child(b_voltar)
+
+func _ao_escolher_qualidade(idx: int) -> void:
+	Config.aplicar_preset(idx)
+	_carregando_ui = true
+	_ui_escala.value = Config.escala_3d
+	_ui_sombras.button_pressed = Config.sombras
+	_ui_efeitos.button_pressed = Config.efeitos
+	_carregando_ui = false
+	Config.aplicar(get_tree())
+
+func _entrar_por_ip() -> void:
+	if _ocupado:
+		return
+	var ip: String = _ip_edit.text.strip_edges()
 	if ip.is_empty():
 		ip = "127.0.0.1"
-	
-	var p_name = get_player_name()
-	set_status("Tentando conectar a " + ip + " como " + p_name + "...")
-	join_requested.emit(ip, p_name)
+	set_status("Conectando a " + ip + "...")
+	join_requested.emit(ip, Identidade.nome())
 
-# Atualiza a mensagem de status exibida para o usuário
+# ---------------------------------------------------------------- status (usado pelo network_manager)
+
 func set_status(text: String) -> void:
-	if status_label:
-		status_label.text = text
+	if _status:
+		_status.text = text
+	# Bloqueia os botões enquanto conecta/inicia; libera quando vier outra mensagem
+	_ocupado = text.begins_with("Conectando") or text.begins_with("Iniciando")
+	for b in _botoes_acao:
+		b.disabled = _ocupado

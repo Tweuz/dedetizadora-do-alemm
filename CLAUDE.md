@@ -45,6 +45,11 @@ Não é digitado: `scripts/identidade.gd` (`Identidade.nome()`) pega o nome da S
 quando o plugin existir; senão usa o usuário do computador. O menu (`ui/menu.gd`) só mostra "Jogando como: <nome>".
 As descrições de dificuldade não citam o monstro (não entregar que é um padre).
 
+## Menu e configurações
+`ui/menu.gd` monta tudo por código: intro -> principal (Jogar, Convidar amigos, Configurações, Sair) -> dificuldade -> `host_requested`.
+Configurações em `scripts/configuracoes.gd` (salva em user://configuracoes.cfg): volume, qualidade Baixo/Médio/Alto, resolução 3D,
+sombras, efeitos pesados, brilho, tela cheia, vsync. `visual_polish.gd` e `lamp_post.gd` leem esses valores. Steam: ver docs/STEAM_REQUISITOS.md.
+
 ## Subsolo
 Escadaria a pé (sem corda): vala ao leste da capela (x 7.5..10, z -12..-26), grade de ferro no topo
 (id `porta_subsolo`, chave `chave_subsolo`), rampa invisível + degraus só visuais, patamar em y -3.5, porta

@@ -90,8 +90,11 @@ func _setup_environment() -> void:
 	env.adjustment_saturation = saturation
 
 	# Só têm efeito no renderizador Forward+ (ignorados nos outros)
-	env.ssao_enabled = true
-	env.volumetric_fog_enabled = true
+	var cfg = preload("res://scripts/configuracoes.gd")
+	cfg.carregar()
+	env.adjustment_brightness = cfg.brilho
+	env.ssao_enabled = cfg.efeitos
+	env.volumetric_fog_enabled = cfg.efeitos
 	env.volumetric_fog_density = 0.012
 	env.volumetric_fog_albedo = Color(0.35, 0.42, 0.55)
 
@@ -101,7 +104,7 @@ func _setup_moonlight() -> void:
 		return
 	moon.light_color = moon_color
 	moon.light_energy = moon_energy
-	moon.shadow_enabled = true
+	moon.shadow_enabled = preload("res://scripts/configuracoes.gd").sombras
 	# Não ilumina a camada 2 (subsolo; ver mapa_expansao._subsolo_sem_lua)
 	moon.light_cull_mask = moon.light_cull_mask & ~2
 

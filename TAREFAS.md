@@ -69,6 +69,13 @@ Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis ex
 - [ ] Ler `docs/TESTE_COM_AMIGO.md` e conferir se os passos batem com o que o jogo faz (porta UDP 7777, IP no campo de entrar).
 - [ ] Rodar duas instâncias locais (host + cliente) e confirmar que o cliente consegue entrar, ver o padre e abrir a grade do subsolo.
 
+## Menu novo (intro + menu principal + dificuldade + configurações): ver em tela
+O Claude do navegador montou tudo por código em `ui/menu.gd` (sem ver na tela). Abrir o jogo, tirar prints de cada tela
+(intro, principal, dificuldade, configurações) e ajustar: tamanho de fonte, espaçamento, cores, brilho do texto, fundo (pode
+ter um fundo 3D leve ou imagem escura atrás), som da intro. Conferir resoluções 1280x720 e 1920x1080 e tela cheia.
+Testar o preset Baixo/Médio/Alto no PC (FPS) e ver se "Resolução do 3D" realmente melhora o desempenho.
+`tests/menu_ui.gd` deve continuar passando. Não colocar campo de nome nem a palavra "padre" no menu.
+
 ## Para o Claude (navegador) fazer depois
 - Validar distância por id no `pedir` (alavancas, retratos, diário).
 - (feito) Padre desce a escada a pé; remover código de corda sem uso.
