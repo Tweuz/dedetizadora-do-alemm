@@ -75,10 +75,15 @@ Hoje ha muita coisa so de caixa/cor lisa. Fazer uma auditoria e resolver, sala p
 ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que faltar, com credito).
 1. Auditoria: listar tudo que usa `_mat_cor(...)` (cor lisa) ou nao tem textura, em `mapa_expansao.gd`, `puzzles_mundo.gd`,
    `cela_mundo.gd`, `*.tscn`. Tirar print de cada area (cemiterio, capela, subsolo 4 salas, cela, portao, casas) e anotar o que esta "pelado".
-2. CAPELA (hoje e so caixa de madeira e reboco): cruz grande e bonita atras do altar (modelo, nao 2 caixas), pano/toalha no altar,
+2. [x] CAPELA (hoje e so caixa de madeira e reboco): cruz grande e bonita atras do altar (modelo, nao 2 caixas), pano/toalha no altar,
    candelabros, pulpito, confessionario, arcos e colunas de pedra, piso de ladrilho/pedra gasta em vez de tabua lisa, vitrais com desenho
    (cruz/santos em cores escuras), rosacea com textura, bancos com textura de madeira velha e detalhe, quadros/crucifixos nas paredes,
    teias, rachaduras (decal), sujeira no chao, biblias/livros, agua benta. Reboco com textura de parede descascada.
+   FEITO (prints antes/depois): piso de lajes (monastery_stone_floor), lambri de madeira até 1,2 m + reboco descascado
+   por dentro, 8 vitrais com desenho (santo/cruz/cálice/pomba), rosácea com textura, cruz grande (Kenney), toalha no altar
+   + cálice, 4 candelabros de pé, púlpito e confessionário (com colisão), meias-colunas com capitel, arcos sobre os vitrais e
+   friso, 10 quadros da Via-Sacra, 2 crucifixos, 2 pias de água benta, livros nos bancos, teias, rachaduras e manchas (decal).
+   Código: `scripts/capela_detalhes.gd` + `_revestir`/`_mat_vidro`/`_tex_capela` em mapa_expansao. Falta: bancos com entalhe.
 3. SUBSOLO: cada sala com piso e parede de textura propria, mais props (caixotes, barris, correntes, ossos, velas, teias, manchas).
 4. EXTERIOR: cerca, portao, postes, casas, arvores, chao com variacao (terra, grama seca, folhas, lama), cruzes e estatuas.
 5. ITENS e PUZZLES: todo item pegavel e todo objeto interativo com modelo/textura (chave, pe de cabra, retratos, alavancas, caixa de ferro, diario).

@@ -20,6 +20,9 @@ const FATOR_TEXTURA := {
 	"reboco": Color(0.6, 0.58, 0.56),
 	"madeira": Color(0.32, 0.27, 0.24),
 	"terra": Color(0.2, 0.24, 0.19),
+	"piso_capela": Color(0.5, 0.48, 0.46),
+	"reboco_interno": Color(0.6, 0.58, 0.55),
+	"lambri": Color(0.42, 0.36, 0.3),
 }
 
 # Limites do cemitério novo
@@ -43,6 +46,7 @@ const ALTURA := 6.0
 const ESPESSURA := 0.5
 
 var _region: NavigationRegion3D
+var _enfeite_capela: Node3D = null   # onde vai o revestimento interno das paredes da capela
 var _buildings: Node3D
 var _mats: Dictionary = {}
 var _texs: Dictionary = {}
@@ -401,9 +405,10 @@ func _reconstruir_capela() -> void:
 	var madeira := _mat("madeira", 2.0)
 	var comp: float = CAP_SUL - CAP_NORTE
 	var cz: float = (CAP_NORTE + CAP_SUL) / 2.0
+	_enfeite_capela = enfeite
 
-	# Piso de tábuas
-	_caixa(cap, Vector3(0, -0.04, cz), Vector3(CAP_X * 2.0, 0.12, comp), madeira)
+	# Piso de pedra gasta (lajes de mosteiro)
+	_caixa(cap, Vector3(0, -0.04, cz), Vector3(CAP_X * 2.0, 0.12, comp), _mat("piso_capela", 2.5, Color(0.95, 0.92, 0.9)))
 
 	# Paredes laterais com vitrais; a leste tem a passagem do subsolo (z -25 a -23)
 	var janelas: Array = [-28.5, -33.0, -37.5, -42.0]
@@ -416,6 +421,13 @@ func _reconstruir_capela() -> void:
 	_caixa(cap, Vector3(-(2.0 + larg_lado / 2.0), ALTURA / 2.0, CAP_SUL), Vector3(larg_lado, ALTURA, ESPESSURA), parede)
 	_caixa(cap, Vector3((2.0 + larg_lado / 2.0), ALTURA / 2.0, CAP_SUL), Vector3(larg_lado, ALTURA, ESPESSURA), parede)
 	_caixa(cap, Vector3(0, (3.6 + ALTURA) / 2.0, CAP_SUL), Vector3(4.0, ALTURA - 3.6, ESPESSURA), parede)
+	# Revestimento interno (fundo e frente; as laterais ganham em _trecho_parede)
+	var zf: float = CAP_NORTE + ESPESSURA / 2.0 + 0.011
+	_revestir(Vector3(0, 0, zf), CAP_X * 2.0 - ESPESSURA, 0.0, ALTURA, false)
+	var zs: float = CAP_SUL - ESPESSURA / 2.0 - 0.011
+	for lado in [-1.0, 1.0]:
+		_revestir(Vector3(lado * (2.0 + (CAP_X - ESPESSURA / 2.0 - 2.0) / 2.0), 0, zs), CAP_X - ESPESSURA / 2.0 - 2.0, 0.0, ALTURA, false)
+	_revestir(Vector3(0, 0, zs), 4.0, 3.6, ALTURA, false)
 
 	# Telhado de duas águas (sem colisão, fora da navegação)
 	var tel := _mat("telha", 2.0)
@@ -443,15 +455,22 @@ func _reconstruir_capela() -> void:
 
 	# Rosácea (vitral redondo) atrás do altar
 	var rosa := MeshInstance3D.new()
-	var cil := CylinderMesh.new()
-	cil.top_radius = 1.5
-	cil.bottom_radius = 1.5
-	cil.height = 0.1
-	cil.radial_segments = 16
-	rosa.mesh = cil
-	rosa.material_override = _mat_cor(Color(0.75, 0.15, 0.1), 1.2)
-	rosa.rotation.x = PI / 2.0
-	rosa.position = Vector3(0, 4.3, CAP_NORTE + 0.3)
+	var tex_rosa: Texture2D = _tex_capela("rosacea")
+	if tex_rosa:
+		var qm := QuadMesh.new()
+		qm.size = Vector2(3.0, 3.0)
+		rosa.mesh = qm
+		rosa.material_override = _mat_vidro(tex_rosa, 1.4)
+	else:
+		var cil := CylinderMesh.new()
+		cil.top_radius = 1.5
+		cil.bottom_radius = 1.5
+		cil.height = 0.1
+		cil.radial_segments = 16
+		rosa.mesh = cil
+		rosa.material_override = _mat_cor(Color(0.75, 0.15, 0.1), 1.2)
+		rosa.rotation.x = PI / 2.0
+	rosa.position = Vector3(0, 4.3, CAP_NORTE + 0.33)
 	enfeite.add_child(rosa)
 
 	# Luz quente fraca atrás do altar pra enxergar o padre sentado
@@ -466,12 +485,13 @@ func _reconstruir_capela() -> void:
 	var pedra := _mat("pedra", 2.0)
 	_caixa(cap, Vector3(0, 0.55, -43.3), Vector3(2.8, 1.1, 1.1), pedra)
 	_caixa(cap, Vector3(0, 0.1, -42.4), Vector3(3.4, 0.2, 1.2), pedra)
-	_caixa(enfeite, Vector3(0, 2.6, -45.5), Vector3(0.18, 2.2, 0.18), madeira, false)
-	_caixa(enfeite, Vector3(0, 3.1, -45.5), Vector3(1.0, 0.18, 0.18), madeira, false)
+	# Cruz grande atrás do altar (modelo do kit; sem ele, duas caixas)
+	var cruz := _modelo(enfeite, "cross", Vector3(0, 2.0, -45.45), 2.4)
+	if cruz == null:
+		_caixa(enfeite, Vector3(0, 2.6, -45.5), Vector3(0.18, 2.2, 0.18), madeira, false)
+		_caixa(enfeite, Vector3(0, 3.1, -45.5), Vector3(1.0, 0.18, 0.18), madeira, false)
 	for vx in [-1.0, 1.0]:
 		_vela(enfeite, Vector3(vx, 1.1, -43.3))
-	_vela(enfeite, Vector3(-2.6, 0.0, -41.0), 1.0)
-	_vela(enfeite, Vector3(2.6, 0.0, -41.0), 1.0)
 
 	# Bancos: duas colunas, sete fileiras. O lado leste deixa um corredor junto à parede.
 	# (giro PI: o encosto fica pro lado da porta e quem senta olha pro altar)
@@ -503,9 +523,13 @@ func _reconstruir_capela() -> void:
 		l.omni_range = 14.0
 		l.position = Vector3(0, 4.2, z)
 		enfeite.add_child(l)
-	# Velas no corredor central, mais perto da porta
-	_vela(enfeite, Vector3(-1.6, 0.0, -32.0), 1.0)
-	_vela(enfeite, Vector3(1.6, 0.0, -32.0), 1.0)
+	# Candelabros, púlpito, confessionário, colunas, quadros, teias, manchas...
+	var det := Node3D.new()
+	det.name = "CapelaDetalhes"
+	det.set_script(preload("res://scripts/capela_detalhes.gd"))
+	det.set("mapa", self)
+	det.set("cap", cap)
+	add_child(det)
 
 func _mat_vitral(cor: Color) -> StandardMaterial3D:
 	var key := "vitral_%s" % cor.to_html()
@@ -560,9 +584,23 @@ func _parede_lateral(cap: Node3D, enfeite: Node3D, x: float, janelas: Array, bur
 		if ab[2] > 0.0:
 			var cores: Array = [Color(0.7, 0.12, 0.1), Color(0.15, 0.25, 0.75), Color(0.75, 0.55, 0.12), Color(0.2, 0.55, 0.3)]
 			var idx: int = int((absf(ab[0]) - 27.0) / 4.5) % 4
-			var vidro := _caixa(enfeite, Vector3(x, (ab[2] + ab[3]) / 2.0, (ab[0] + ab[1]) / 2.0),
-				Vector3(0.08, ab[3] - ab[2], ab[1] - ab[0]), _mat_vitral(cores[idx]), false)
-			vidro.name = "Vitral"
+			var desenhos: Array = ["vitral_santo", "vitral_cruz", "vitral_calice", "vitral_pomba"]
+			var tex_v: Texture2D = _tex_capela(desenhos[(idx + (1 if x > 0 else 0)) % 4])
+			if tex_v:
+				# Vitral com desenho (pixel art): um quad visto dos dois lados
+				var vq := MeshInstance3D.new()
+				var qmv := QuadMesh.new()
+				qmv.size = Vector2(ab[1] - ab[0], ab[3] - ab[2])
+				vq.mesh = qmv
+				vq.material_override = _mat_vidro(tex_v, 1.6)
+				vq.position = Vector3(x, (ab[2] + ab[3]) / 2.0, (ab[0] + ab[1]) / 2.0)
+				vq.rotation.y = PI / 2.0
+				vq.name = "Vitral"
+				enfeite.add_child(vq)
+			else:
+				var vidro := _caixa(enfeite, Vector3(x, (ab[2] + ab[3]) / 2.0, (ab[0] + ab[1]) / 2.0),
+					Vector3(0.08, ab[3] - ab[2], ab[1] - ab[0]), _mat_vitral(cores[idx]), false)
+				vidro.name = "Vitral"
 		z_atual = ab[1]
 	if z_atual < CAP_SUL:
 		_trecho_parede(cap, x, z_atual, CAP_SUL, 0.0, ALTURA, mat)
@@ -571,6 +609,52 @@ func _trecho_parede(cap: Node3D, x: float, z0: float, z1: float, y0: float, y1: 
 	if z1 - z0 < 0.05 or y1 - y0 < 0.05:
 		return
 	_caixa(cap, Vector3(x, (y0 + y1) / 2.0, (z0 + z1) / 2.0), Vector3(ESPESSURA, y1 - y0, z1 - z0), mat)
+	var xi: float = x - signf(x) * (ESPESSURA / 2.0 + 0.011)
+	_revestir(Vector3(xi, 0, (z0 + z1) / 2.0), z1 - z0, y0, y1, true)
+
+# Revestimento interno da capela (só visual, fora da navegação): lambri de madeira até
+# 1,2 m e reboco descascado acima. "lateral" = parede ao longo de z (fina em x).
+const LAMBRI_ALT := 1.2
+func _revestir(centro: Vector3, largura: float, y0: float, y1: float, lateral: bool) -> void:
+	if _enfeite_capela == null or largura < 0.05:
+		return
+	var faixas: Array = []
+	if y0 < LAMBRI_ALT:
+		faixas.append([y0, minf(y1, LAMBRI_ALT), _mat("lambri", 1.5)])
+	if y1 > LAMBRI_ALT:
+		faixas.append([maxf(y0, LAMBRI_ALT), y1, _mat("reboco_interno", 2.5)])
+	for f in faixas:
+		var alt: float = f[1] - f[0]
+		if alt < 0.05:
+			continue
+		var tam := Vector3(0.02, alt, largura) if lateral else Vector3(largura, alt, 0.02)
+		_caixa(_enfeite_capela, Vector3(centro.x, (f[0] + f[1]) / 2.0, centro.z), tam, f[2], false)
+	# Rodapé/friso de madeira escura na emenda
+	if y0 < LAMBRI_ALT and y1 > LAMBRI_ALT:
+		var friso := Vector3(0.05, 0.08, largura) if lateral else Vector3(largura, 0.08, 0.05)
+		_caixa(_enfeite_capela, Vector3(centro.x, LAMBRI_ALT, centro.z), friso, _mat("madeira", 1.0, Color(0.7, 0.6, 0.55)), false)
+
+# Texturas próprias da capela (pixel art em assets/texturas/capela)
+func _tex_capela(nome: String) -> Texture2D:
+	var c: String = "res://assets/texturas/capela/%s.png" % nome
+	return load(c) as Texture2D if ResourceLoader.exists(c) else null
+
+# Vidro colorido: recorta o alfa (arco), brilha um pouco, visto dos dois lados
+func _mat_vidro(t: Texture2D, brilho: float) -> StandardMaterial3D:
+	var key := "vidro_%s" % t.resource_path
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = t
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.emission_enabled = true
+	m.emission_texture = t
+	m.emission_energy_multiplier = brilho
+	_mats[key] = m
+	return m
 
 func _banco(pai: Node3D, pos: Vector3, comprimento: float, giro: float, mat: Material, camada: int = 1) -> void:
 	var b := Node3D.new()

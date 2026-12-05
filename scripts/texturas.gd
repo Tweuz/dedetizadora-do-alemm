@@ -18,6 +18,9 @@ const ARQUIVO := {
 	"reboco": "rustic_stone_wall",
 	"madeira": "weathered_brown_planks",
 	"ferro": "rusty_metal_02",
+	"piso_capela": "monastery_stone_floor",
+	"reboco_interno": "damaged_plaster",
+	"lambri": "medieval_wood",
 }
 const BRILHO_MEDIO := 0.59
 

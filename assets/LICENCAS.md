@@ -13,17 +13,25 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 | `rustic_stone_wall.png` | https://polyhaven.com/a/rustic_stone_wall | Dimitrios Savva | paredes da capela, vala, cela (`reboco`) |
 | `weathered_brown_planks.png` | https://polyhaven.com/a/weathered_brown_planks | Dimitrios Savva, Rico Cilliers | madeira: piso, bancos, vigas (`madeira`) |
 | `rusty_metal_02.png` | https://polyhaven.com/a/rusty_metal_02 | Rob Tuytel | ferro: grades, cofre, caixa, alavancas (`ferro`) |
+| `monastery_stone_floor.png` | https://polyhaven.com/a/monastery_stone_floor | Amal Kumar | piso da capela (`piso_capela`) |
+| `damaged_plaster.png` | https://polyhaven.com/a/damaged_plaster | Amal Kumar | reboco descascado por dentro da capela (`reboco_interno`) |
+| `medieval_wood.png` | https://polyhaven.com/a/medieval_wood | Rob Tuytel | lambri, púlpito, confessionário (`lambri`) |
 | `dirt_floor.png` | https://polyhaven.com/a/dirt_floor | eye-candy.xyz | reserva (não usada) |
 | `forest_ground_04.png` | https://polyhaven.com/a/forest_ground_04 | Rob Tuytel, Rico Cilliers | reserva (não usada) |
 | `leaves_forest_ground.png` | https://polyhaven.com/a/leaves_forest_ground | Dario Barresi, Dimitrios Savva | reserva (não usada) |
 
 Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 
+## Texturas próprias (`assets/texturas/capela/`)
+Pixel art feita para o jogo (gerada por script, arte original do projeto, sem licença de terceiros): vitrais (santo, cruz,
+cálice, pomba), rosácea, toalha do altar, quadros da Via-Sacra, teia, rachadura e mancha.
+
 ## Modelos 3D (`assets/modelos/kenney_graveyard/`)
 **Graveyard Kit 5.0**, de **Kenney** (https://kenney.nl/assets/graveyard-kit), licença **CC0 1.0** (domínio público;
 crédito opcional, mas vale pôr "Kenney" nos créditos). O `License.txt` original está na pasta.
 Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-decorative`, `-roof`, `-round`, `-wide`,
-`cross`, `cross-wood`, `grave`, `grave-border`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
+`cross`, `cross-wood`, `grave`, `grave-border`, e para a capela: `candle`, `candle-multiple`, `column-large`,
+`pillar-small`, `pillar-square`, `detail-chalice`, `detail-bowl`, `lantern-candle`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
 (o original é colorido/cartoon). Usados nos túmulos novos de `mapa_expansao._espalhar_tumulos`.
 
 ## Lembretes
