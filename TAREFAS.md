@@ -31,6 +31,9 @@ O subsolo deve ter: 4 retratos na parede oeste (x 12 a 19, z -27), 2 alavancas n
 (z -21.15), o pentagrama no centro (15,-3,-24), o diário e 4 bilhetes. O Mateus só viu o pentagrama: ver em tela se está
 escuro demais (só 2 luzes fracas) ou se algo está escondido/dentro do armário. Tirar prints de cada parede, melhorar luz sem pesar
 (poucas luzes, sem sombra) e dar um jeito de os objetos aparecerem sem estragar o clima.
+[x] Feito: prints das 4 paredes com e sem lanterna. Tudo estava lá (retratos na parede norte, caixa na sul, alavancas e armário na leste),
+mas escuro demais. Agora há 3 lampiões pendurados no teto (centro forte, retratos e alavancas fracos, sem sombra) e as alavancas
+ganharam placa maior e mais clara. Os pertences e o diário só aparecem depois de resolver os puzzles (normal).
 
 ## Lista de materiais CC0 escolhida (o Claude do navegador não consegue baixar; o Claude Code baixa no PC)
 Texturas (Poly Haven, CC0, pegar 1K e reduzir para 256-512 px com filtro "nearest" para ficar PS1; usar só difuso, e normal se não pesar):

@@ -416,11 +416,11 @@ func _retrato_visual(i: int, aceso: bool) -> void:
 # ==============================================================================
 
 func _construir_alavancas() -> void:
-	var ferro := _cor(Color(0.15, 0.15, 0.17), 0.0, 0.5)
+	var ferro := _cor(Color(0.3, 0.28, 0.26), 0.0, 0.5)
 	var ids := ["alavanca_a", "alavanca_b"]
 	var zs := [-27.0, -21.0]
 	for k in range(2):
-		_caixa(self, Vector3(19.68, -2.5, zs[k]), Vector3(0.12, 0.7, 0.45), ferro)
+		_caixa(self, Vector3(19.68, -2.5, zs[k]), Vector3(0.12, 0.9, 0.6), ferro)
 		var pivo := Node3D.new()
 		pivo.position = Vector3(19.55, -2.5, zs[k])
 		pivo.rotation.z = 0.7
@@ -494,12 +494,33 @@ func _construir_armarios() -> void:
 	_armario("alavancas", Vector3(19.45, Y_SUBSOLO + 0.95, -24.0), Vector3(-1, 0, 0))
 
 func _luz_subsolo() -> void:
+	# Três lampiões pendurados no teto (luz sem sombra, barata): um no centro e
+	# dois fracos perto dos retratos (norte) e das alavancas/armário (leste).
+	# Não usar vela aqui: em cima as velas são puzzle e confundiria o jogador.
+	_lampiao(Vector3(15.0, -1.25, -24.0), 1.4, 10.0)
+	_lampiao(Vector3(15.5, -1.25, -26.6), 0.7, 5.0)
+	_lampiao(Vector3(18.7, -1.25, -24.0), 0.7, 5.0)
+
+func _lampiao(pos: Vector3, energia: float, alcance: float) -> void:
+	var ferro := _cor(Color(0.1, 0.1, 0.11), 0.0, 0.6)
+	var teto_y: float = -0.6
+	var raiz := Node3D.new()
+	raiz.position = pos
+	add_child(raiz)
+	var corrente: float = teto_y - (pos.y + 0.18)
+	_caixa(raiz, Vector3(0, 0.18 + corrente / 2.0, 0), Vector3(0.03, corrente, 0.03), ferro)
+	_caixa(raiz, Vector3(0, 0.16, 0), Vector3(0.22, 0.04, 0.22), ferro)   # tampa
+	_caixa(raiz, Vector3(0, -0.16, 0), Vector3(0.22, 0.04, 0.22), ferro)  # base
+	for c in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
+		_caixa(raiz, Vector3(c.x, 0, c.y), Vector3(0.025, 0.3, 0.025), ferro)
+	_caixa(raiz, Vector3(0, -0.02, 0), Vector3(0.09, 0.14, 0.09), _cor(Color(1.0, 0.62, 0.3), 2.5))  # chama
 	var l := OmniLight3D.new()
-	l.light_color = Color(0.9, 0.55, 0.35)
-	l.light_energy = 1.0
-	l.omni_range = 9.0
-	l.position = Vector3(15.0, -1.6, -24.0)
-	add_child(l)
+	l.light_color = Color(0.95, 0.6, 0.38)
+	l.light_energy = energia
+	l.omni_range = alcance
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = false
+	raiz.add_child(l)
 
 # ==============================================================================
 # 7) PENTAGRAMA E DIÁRIO (subsolo, centro)
