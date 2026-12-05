@@ -309,6 +309,24 @@ func _escadaria() -> void:
 	_caixa(_buildings, Vector3(ESC_X0 - 0.15, -prof / 2.0 + 0.05, (ESC_Z_TOPO + ESC_Z_FUNDO) / 2.0), Vector3(0.3, prof + 0.1, ESC_Z_TOPO - ESC_Z_FUNDO), pedra)
 	_caixa(_buildings, Vector3(ESC_X1 + 0.15, -prof / 2.0 + 0.05, ESC_Z_TOPO - 4.0), Vector3(0.3, prof + 0.1, 8.0), pedra)
 	_caixa(_buildings, Vector3(cx, -prof / 2.0 + 0.05, ESC_Z_FUNDO - 0.15), Vector3(larg + 0.6, prof + 0.1, 0.3), pedra)
+	# Mureta em volta da vala (oeste, leste e norte): acabamento e impede pular
+	# lá dentro pelo lado sem abrir a grade (a grade fica no lado sul, z -12.4)
+	var mureta := _mat("pedra", 2.0, Color(0.75, 0.75, 0.8))
+	var topo := _mat("pedra", 2.0, Color(0.5, 0.5, 0.55))
+	var alt_mur: float = 1.0
+	var z_sul: float = -12.4
+	var z_norte: float = ESC_Z_FUNDO - 0.3
+	var comp_lado: float = z_sul - z_norte
+	var cz_lado: float = (z_sul + z_norte) / 2.0
+	for xm in [ESC_X0 - 0.15, ESC_X1 + 0.15]:
+		_caixa(_buildings, Vector3(xm, alt_mur / 2.0, cz_lado), Vector3(0.3, alt_mur, comp_lado), mureta)
+		_caixa(_buildings, Vector3(xm, alt_mur + 0.04, cz_lado), Vector3(0.42, 0.08, comp_lado + 0.12), topo, false)
+	_caixa(_buildings, Vector3(cx, alt_mur / 2.0, ESC_Z_FUNDO - 0.15), Vector3(larg + 0.6, alt_mur, 0.3), mureta)
+	_caixa(_buildings, Vector3(cx, alt_mur + 0.04, ESC_Z_FUNDO - 0.15), Vector3(larg + 0.72, 0.08, 0.42), topo, false)
+	# Pilares nos cantos da grade (onde a mureta encontra o portão)
+	for xp in [ESC_X0 - 0.2, ESC_X1 + 0.2]:
+		_caixa(_buildings, Vector3(xp, 1.85, z_sul), Vector3(0.4, 3.7, 0.4), mureta)
+		_caixa(_buildings, Vector3(xp, 3.74, z_sul), Vector3(0.5, 0.08, 0.5), topo, false)
 	# Patamar lá embaixo
 	_caixa(_buildings, Vector3(cx + 0.05, -prof - 0.25, (ESC_Z_FIM_RAMPA + ESC_Z_FUNDO) / 2.0), Vector3(larg + 0.1, 0.5, ESC_Z_FIM_RAMPA - ESC_Z_FUNDO), pedra)
 	# Rampa invisível (colisão suave) e degraus só visuais
