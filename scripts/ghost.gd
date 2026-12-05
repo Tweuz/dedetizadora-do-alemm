@@ -1295,6 +1295,7 @@ func levar_ate(player: CharacterBody3D, destino: Vector3, velocidade: float = 4.
 			var dir: Vector3 = alvo - global_position
 			dir.y = 0.0
 			global_position += dir.normalized() * minf(velocidade * delta, dir.length())
+			_acompanhar_chao()
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 0.2)
 	if is_instance_valid(player):
 		player.rpc_carregar.rpc(NodePath())
@@ -1597,6 +1598,23 @@ func _update_debug_text(delta: float) -> void:
 # MOVIMENTAÇÃO E NAVEGAÇÃO
 # ==============================================================================
 
+# O padre não tem gravidade: acompanha a altura do chão (escadaria do subsolo)
+var _chao_off: float = NAN
+
+func _chao_y() -> float:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.2, 0), global_position + Vector3(0, -6.0, 0), 1)
+	q.exclude = [get_rid()]
+	var r: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	return r.position.y if r else NAN
+
+func _acompanhar_chao(forca: float = 0.35) -> void:
+	var gy: float = _chao_y()
+	if is_nan(gy):
+		return
+	if is_nan(_chao_off):
+		_chao_off = clampf(global_position.y - gy, 0.0, 1.0)
+	global_position.y = lerpf(global_position.y, gy + _chao_off, forca)
+
 func _move_along_path(speed: float, delta: float) -> void:
 	var next_pos: Vector3 = nav_agent.get_next_path_position()
 
@@ -1618,6 +1636,7 @@ func _move_along_path(speed: float, delta: float) -> void:
 		velocity.z = 0.0
 
 	move_and_slide()
+	_acompanhar_chao()
 
 # ==============================================================================
 # APAGÃO DINÂMICO DE POSTES POR ONDE PASSA

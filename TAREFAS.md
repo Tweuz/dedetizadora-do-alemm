@@ -15,9 +15,18 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
 - [ ] Ouvir os sons (grito, sussurro, rangido, vento): estão bons ou muito altos/baixos?
 - [ ] Testar host + cliente na mesma máquina (2 janelas) e relatar bugs.
 
+## Visual e modelagem (Claude Code, no PC)
+- [ ] Ver a escadaria nova do subsolo (ao leste da capela, grade de ferro no topo): paredes da vala, degraus, luz,
+      patamar e a passagem para a sala. Ajustar material/luz/proporção. Não mexer nas constantes `ESC_*` sem rodar `tests/escadaria.gd`.
+- [ ] Texturas: baixar de ambientCG ou Poly Haven (licença CC0, livres) para chão de terra, pedra/reboco, madeira, ferro.
+      Salvar em `res://assets/texturas/` e usar no lugar das texturas geradas por código (`visual_polish.gd`). Anotar a fonte em `assets/LICENCAS.md`.
+- [ ] Modelos 3D simples (túmulo, cruz, árvore seca, banco, poste): se achar modelos CC0 (Poly Haven, Kenney, Quaternius)
+      pode importar; manter poucos polígonos (estilo PS1) para PC fraco. Anotar licença.
+- [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
+
 ## Para o Claude (navegador) fazer depois
 - Validar distância por id no `pedir` (alavancas, retratos, diário).
-- Decidir se o padre desce a corda para o subsolo.
+- (feito) Padre desce a escada a pé; remover código de corda sem uso.
 - Estado do portão para quem entra tarde; host caindo.
 - Cor do item ao soltar (chave_cela, pe_de_cabra).
 

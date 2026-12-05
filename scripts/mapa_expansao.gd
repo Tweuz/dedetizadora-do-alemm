@@ -22,6 +22,13 @@ const Interagivel := preload("res://scripts/interagivel.gd")
 
 # Capela: x de -7 a 7, z de -46 (altar, norte) a -20 (porta, sul)
 const CAP_X := 7.0
+# Escadaria do subsolo (vala ao leste da capela): topo ao sul (z -12), desce para o norte
+const ESC_X0 := 7.5
+const ESC_X1 := 10.0
+const ESC_Z_TOPO := -12.0
+const ESC_Z_FIM_RAMPA := -21.5
+const ESC_Z_FUNDO := -26.0
+const ESC_PROF := 3.5
 const CAP_NORTE := -46.0
 const CAP_SUL := -20.0
 const ALTURA := 6.0
@@ -48,6 +55,7 @@ func _ready() -> void:
 	_reservar_areas_antigas()
 	_reconstruir_perimetro()
 	_estender_chao()
+	_escadaria()
 	_ocupados.append(Vector3(36, 0, -26))
 	_reconstruir_capela()
 	_ruinas_igreja_queimada()
@@ -185,6 +193,9 @@ func _livre(x: float, z: float, folga: float) -> bool:
 		return false
 	if x > -24.0 - folga and x < -12.0 + folga and z > -28.0 - folga and z < -20.0 + folga:
 		return false
+	# Vala da escadaria do subsolo
+	if x > ESC_X0 - 1.0 - folga and x < ESC_X1 + 1.5 + folga and z > ESC_Z_FUNDO - folga and z < ESC_Z_TOPO + 4.0 + folga:
+		return false
 	# Cela (onde o padre prende quem ele pega)
 	if x > 29.0 - folga and x < 41.0 + folga and z > -31.0 - folga and z < -21.0 + folga:
 		return false
@@ -230,11 +241,108 @@ func _estender_chao() -> void:
 	var x1: float = comp_x / 2.0
 	var z0: float = cz - comp_z / 2.0
 	var z1: float = cz + comp_z / 2.0
-	var fatias: Array = [
-		[x0, x1, z0, z1],
-	]
+	var fatias: Array = _fatias_com_buraco(x0, x1, z0, z1)
 	for f in fatias:
 		_caixa(_region, Vector3((f[0] + f[1]) / 2.0, -0.53, (f[2] + f[3]) / 2.0), Vector3(f[1] - f[0], 1.0, f[3] - f[2]), mt)
+
+func _fatias_com_buraco(x0: float, x1: float, z0: float, z1: float) -> Array:
+	# Retângulo do chão com o buraco da escadaria
+	return [
+		[x0, ESC_X0, z0, z1],
+		[ESC_X1, x1, z0, z1],
+		[ESC_X0, ESC_X1, z0, ESC_Z_FUNDO],
+		[ESC_X0, ESC_X1, ESC_Z_TOPO, z1],
+	]
+
+# ==============================================================================
+# ESCADARIA DO SUBSOLO (o padre e os jogadores descem a pé)
+# ==============================================================================
+
+func _escadaria() -> void:
+	# 1) Chão antigo da cena: troca a caixa única por pedaços com o buraco
+	var antigo := _region.get_node_or_null("Ground") as StaticBody3D
+	if antigo:
+		var malha_antiga := antigo.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		var forma_antiga := antigo.get_node_or_null("CollisionShape3D")
+		var mat: Material = null
+		if malha_antiga and malha_antiga.mesh:
+			mat = malha_antiga.mesh.material
+		if malha_antiga:
+			antigo.remove_child(malha_antiga)
+			malha_antiga.queue_free()
+		if forma_antiga:
+			antigo.remove_child(forma_antiga)
+			forma_antiga.queue_free()
+		for f in _fatias_com_buraco(-32.0, 32.0, -37.0, 37.0):
+			var tam := Vector3(f[1] - f[0], 1.0, f[3] - f[2])
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = tam
+			cs.shape = bs
+			cs.position = Vector3((f[0] + f[1]) / 2.0, 0, (f[2] + f[3]) / 2.0)
+			antigo.add_child(cs)
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = tam
+			bm.material = mat
+			mi.mesh = bm
+			mi.position = cs.position
+			antigo.add_child(mi)
+	# 2) Remove a escada e a porta antigas do subsolo (ficavam enterradas)
+	var sub := _buildings.get_node_or_null("Basement")
+	if sub:
+		for nome in ["Stairs", "LockedBasementDoor"]:
+			var n := sub.get_node_or_null(nome)
+			if n:
+				sub.remove_child(n)
+				n.queue_free()
+	# 3) O poste do subsolo estava onde agora é a vala
+	var poste := get_parent().get_node_or_null("StreetLights/LampPost_Basement") as Node3D
+	if poste:
+		poste.position = Vector3(11.4, poste.position.y, -17.0)
+
+	var pedra := _mat("reboco", 3.0, Color(0.55, 0.55, 0.6))
+	var larg: float = ESC_X1 - ESC_X0
+	var cx: float = (ESC_X0 + ESC_X1) / 2.0
+	var prof: float = ESC_PROF
+	# Paredes da vala (de y -3.5 a 0)
+	_caixa(_buildings, Vector3(ESC_X0 - 0.15, -prof / 2.0 + 0.05, (ESC_Z_TOPO + ESC_Z_FUNDO) / 2.0), Vector3(0.3, prof + 0.1, ESC_Z_TOPO - ESC_Z_FUNDO), pedra)
+	_caixa(_buildings, Vector3(ESC_X1 + 0.15, -prof / 2.0 + 0.05, ESC_Z_TOPO - 4.0), Vector3(0.3, prof + 0.1, 8.0), pedra)
+	_caixa(_buildings, Vector3(cx, -prof / 2.0 + 0.05, ESC_Z_FUNDO - 0.15), Vector3(larg + 0.6, prof + 0.1, 0.3), pedra)
+	# Patamar lá embaixo
+	_caixa(_buildings, Vector3(cx + 0.05, -prof - 0.25, (ESC_Z_FIM_RAMPA + ESC_Z_FUNDO) / 2.0), Vector3(larg + 0.1, 0.5, ESC_Z_FIM_RAMPA - ESC_Z_FUNDO), pedra)
+	# Rampa invisível (colisão suave) e degraus só visuais
+	var run: float = ESC_Z_TOPO - ESC_Z_FIM_RAMPA
+	var ang: float = atan2(prof, run)
+	var comp: float = sqrt(run * run + prof * prof)
+	var rampa := StaticBody3D.new()
+	rampa.name = "RampaEscada"
+	rampa.collision_layer = 1
+	rampa.collision_mask = 0
+	var cs2 := CollisionShape3D.new()
+	var b2 := BoxShape3D.new()
+	b2.size = Vector3(larg, 0.3, comp)
+	cs2.shape = b2
+	rampa.add_child(cs2)
+	rampa.position = Vector3(cx, -prof / 2.0, (ESC_Z_TOPO + ESC_Z_FIM_RAMPA) / 2.0) + Vector3(0, cos(ang), -sin(ang)) * -0.15
+	rampa.rotation.x = -ang
+	_buildings.add_child(rampa)
+	var degraus := Node3D.new()
+	degraus.name = "DegrausEscada"
+	add_child(degraus)
+	var prof_deg: float = 0.5
+	var n: int = int(run / prof_deg)
+	var madeira := _mat("madeira", 2.0)
+	for i in range(n):
+		var z: float = ESC_Z_TOPO - prof_deg * (i + 0.5)
+		var y: float = -prof * (ESC_Z_TOPO - z) / run
+		var d := MeshInstance3D.new()
+		var bm2 := BoxMesh.new()
+		bm2.size = Vector3(larg - 0.05, 0.4, prof_deg - 0.02)
+		d.mesh = bm2
+		d.material_override = pedra
+		d.position = Vector3(cx, y - 0.2, z)
+		degraus.add_child(d)
 
 # ==============================================================================
 # CAPELA

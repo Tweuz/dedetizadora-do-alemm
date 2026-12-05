@@ -196,25 +196,33 @@ func _vela_visual(i: int, aceso: bool) -> void:
 # ==============================================================================
 
 func _construir_porta_subsolo() -> void:
-	# Alçapão de ferro no corredor da capela. A chave abre; depois, desce-se pela corda.
-	var cap: Node = _mapa.get("_buildings")
-	if cap == null:
+	# Grade de ferro no topo da escadaria (leste da capela). A chave abre; depois é só descer a pé.
+	var predios: Node = _mapa.get("_buildings")
+	if predios == null:
 		return
 	var ferro := _cor(Color(0.13, 0.13, 0.15), 0.0, 0.5)
-	var raiz := Node3D.new()
-	raiz.name = "AlcapaoFerro"
-	raiz.position = Vector3(0, 0.0, -37.0)
-	cap.add_child(raiz)
+	var x0: float = 7.5
+	var z0: float = -12.4
+	var larg: float = 2.5
+	var raiz := StaticBody3D.new()
+	raiz.name = "GradeSubsolo"
+	raiz.collision_layer = 1
+	raiz.collision_mask = 0
+	raiz.position = Vector3(x0, 1.75, z0)  # dobradiça na borda oeste
+	predios.add_child(raiz)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(larg, 3.5, 0.3)
+	cs.shape = sh
+	cs.position = Vector3(larg / 2.0, 0, 0)
+	raiz.add_child(cs)
+	for i in range(8):
+		_caixa(raiz, Vector3(0.1 + i * 0.33, 0, 0), Vector3(0.07, 3.5, 0.07), ferro)
+	for y in [-1.2, 0.0, 1.2]:
+		_caixa(raiz, Vector3(larg / 2.0, y, 0), Vector3(larg, 0.09, 0.09), ferro)
+	_caixa(raiz, Vector3(larg - 0.2, 0.0, 0.1), Vector3(0.18, 0.2, 0.12), _cor(Color(0.55, 0.45, 0.15), 0.0, 0.3))  # cadeado
 	_porta_subsolo = raiz
-	_caixa(raiz, Vector3(0, 0.02, 0), Vector3(1.5, 0.04, 1.5), _cor(Color(0.05, 0.05, 0.06)))  # moldura
-	_alcapao_tampa = Node3D.new()
-	_alcapao_tampa.position = Vector3(-0.7, 0.07, 0)  # dobradiça na borda oeste
-	raiz.add_child(_alcapao_tampa)
-	_caixa(_alcapao_tampa, Vector3(0.7, 0, 0), Vector3(1.4, 0.07, 1.4), ferro)
-	for i in range(3):
-		_caixa(_alcapao_tampa, Vector3(0.7, 0.05, -0.45 + i * 0.45), Vector3(1.3, 0.03, 0.06), _cor(Color(0.2, 0.2, 0.22), 0.0, 0.4))
-	_caixa(_alcapao_tampa, Vector3(1.2, 0.08, 0), Vector3(0.18, 0.1, 0.12), _cor(Color(0.55, 0.45, 0.15), 0.0, 0.3))  # cadeado
-	_interagivel(raiz, "porta_subsolo", "Abrir o alçapão de ferro", Vector3(0, 0.5, 0), Vector3(1.8, 1.0, 1.8))
+	_interagivel(raiz, "porta_subsolo", "Abrir a grade do subsolo", Vector3(larg / 2.0, -0.4, 1.0), Vector3(2.6, 2.8, 1.6))
 
 func _construir_cripta() -> void:
 	var predios: Node = _mapa.get("_buildings")
@@ -252,26 +260,19 @@ func _abrir_porta_subsolo() -> void:
 	for c in _porta_subsolo.get_children():
 		if c.is_in_group("interactables"):
 			c.set("enabled", false)
+	# A grade gira na dobradiça e encosta na parede da vala
 	var tw := create_tween()
-	tw.tween_property(_alcapao_tampa, "rotation:z", deg_to_rad(100.0), 1.2).set_trans(Tween.TRANS_SINE)
-	# Buraco escuro + corda pendurada
-	var escuro := _cor(Color(0.0, 0.0, 0.0))
-	_caixa(_porta_subsolo, Vector3(0, 0.06, 0), Vector3(1.3, 0.02, 1.3), escuro)
-	var corda_mat := _cor(Color(0.45, 0.33, 0.18), 0.0, 1.0)
-	_caixa(_porta_subsolo, Vector3(0.3, -0.5, 0.3), Vector3(0.06, 1.2, 0.06), corda_mat)
-	_interagivel(_porta_subsolo, "corda_descer", "Descer pela corda", Vector3(0, 0.5, 0), Vector3(1.8, 1.0, 1.8))
-	# Lá embaixo: corda para voltar
-	var sub := Node3D.new()
-	sub.position = Vector3(10.9, -3.5, -23.0)
-	add_child(sub)
-	_caixa(sub, Vector3(0, 1.6, 0), Vector3(0.06, 3.4, 0.06), corda_mat)
-	var lux := OmniLight3D.new()
-	lux.light_color = Color(1.0, 0.7, 0.4)
-	lux.light_energy = 0.8
-	lux.omni_range = 5.0
-	lux.position = Vector3(0.8, 1.5, 0)
-	sub.add_child(lux)
-	_interagivel(sub, "corda_subir", "Subir pela corda", Vector3(0, 0.9, 0), Vector3(1.4, 1.8, 1.4))
+	tw.tween_property(_porta_subsolo, "rotation:y", deg_to_rad(90.0), 1.6).set_trans(Tween.TRANS_SINE)
+	tw.finished.connect(_rebake)
+	# Luz fraca lá embaixo
+	if get_node_or_null("LuzEscada") == null:
+		var lux := OmniLight3D.new()
+		lux.name = "LuzEscada"
+		lux.light_color = Color(1.0, 0.7, 0.4)
+		lux.light_energy = 0.8
+		lux.omni_range = 6.0
+		lux.position = Vector3(8.8, -2.0, -23.5)
+		add_child(lux)
 
 func _abrir_porta_cripta() -> void:
 	if _porta_cripta == null:

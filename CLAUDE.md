@@ -40,8 +40,14 @@ Ciência da Computação, fala português do Brasil.
 - Não criar estacas/tochas com lanterna espalhadas (o Mateus não gostou). Bilhetes só
   em postes de luz (em cima) ou caixotes (subsolo).
 
+## Subsolo
+Escadaria a pé (sem corda): vala ao leste da capela (x 7.5..10, z -12..-26), grade de ferro no topo
+(id `porta_subsolo`, chave `chave_subsolo`), rampa invisível + degraus só visuais, patamar em y -3.5, porta
+para a sala em x 10. O padre desce andando (navmesh; `ghost._acompanhar_chao` segue a altura do chão,
+ele não tem gravidade). Constantes `ESC_*` em `mapa_expansao.gd`. Teste: `tests/escadaria.gd`.
+Resto do código de corda (`usar_corda`, ids `corda_*`) ficou sem uso, pode ser apagado depois.
+
 ## Pendências conhecidas
-- O padre não alcança o subsolo (sem NavigationLink): hoje é zona segura. Decidir se ele desce pela corda.
 - Host caindo deixa o cliente com estado velho. Entrada tardia não recebe o estado do portão.
 - Chave da cela e pé de cabra voltam cinza ao soltar. Menu não desabilita botões ao conectar.
 - Revisão linha por linha ainda não feita em mapa/cenas.

@@ -32,8 +32,9 @@ func _process(_d: float) -> bool:
 		print("locked=", g.is_locked, " closing=", g._is_closing_sequence, " aberto=", g.is_opened)
 		print("OK nao trancou com jogador fora" if not g.is_locked else "FALHA trancou fora")
 		p.global_position = g.global_position + Vector3(0, 0.3, -3.0)
-	if frames == 400:
-		print("locked=", g.is_locked)
+		t0 = now
+	# espera pelo relogio (nao por frames): o portao usa segundos reais
+	if frames > 200 and (g.is_locked or now - t0 > 20.0):
 		print("OK trancou com todos dentro" if g.is_locked else "FALHA nao trancou")
 		quit()
 	return false

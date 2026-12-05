@@ -54,7 +54,7 @@ const SPOTS: Dictionary = {
 }
 # Bilhetes que sempre ficam no mesmo lugar (história)
 const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3", "s_banco_leste": "n_banco"}
-# Só aparecem EM CIMA (a ordem das velas é obrigatória lá: sem ela não se abre o alçapão)
+# Só aparecem EM CIMA (a ordem das velas é obrigatória lá: sem ela não se abre a grade do subsolo)
 const NOTAS_CIMA: Array[String] = ["n_h_velas", "n_h_retratos", "n_h_alavancas", "n_h_cofre_0", "n_h_caixa_0",
 	"n_tumulo_1", "n_tumulo_2", "n_tumulo_3", "n_coveiro_2"]
 # Só aparecem EMBAIXO (no subsolo)
@@ -247,7 +247,7 @@ func _servidor_processa(id: String, remetente: int) -> void:
 	elif id.begins_with("vela_"):
 		_pedido_vela(id, jogador)
 	elif id == "porta_subsolo":
-		_pedido_porta(id, "chave_subsolo", remetente, jogador, "O alçapão está trancado com cadeado. Falta a chave.")
+		_pedido_porta(id, "chave_subsolo", remetente, jogador, "A grade do subsolo está trancada com cadeado. Falta a chave.")
 	elif id == "porta_cripta":
 		_pedido_porta(id, "chave_cripta", remetente, jogador, "Trancada. O coveiro deve ter guardado a chave.")
 	elif id.begins_with("cofre_d") or id.begins_with("caixa_d"):
@@ -675,11 +675,11 @@ func _montar_ui() -> void:
 # Dicas no topo da tela: Casual a cada ~70 s, Médio a cada ~200 s, Pesadelo nunca
 func _proxima_dica() -> String:
 	if not tem("altar_aberto") and not tem("porta_subsolo_aberta"):
-		return "Dica: o alçapão de ferro no corredor da capela está trancado. A chave aparece no altar quando as velas são acesas na ordem certa (a ordem está num bilhete colado num poste)."
+		return "Dica: a grade de ferro da escadaria, ao lado da capela (lado leste), está trancada. A chave aparece no altar quando as velas são acesas na ordem certa (a ordem está num bilhete colado num poste)."
 	if not tem("altar_aberto"):
 		return "Dica: acenda as velas do altar. A ordem das cores está num bilhete fora da capela."
 	if not tem("porta_subsolo_aberta"):
-		return "Dica: pegue a chave que apareceu no altar e abra o alçapão de ferro no corredor da capela e desça pela corda."
+		return "Dica: pegue a chave que apareceu no altar e abra a grade de ferro ao lado da capela (lado leste) e desça a escada."
 	if not tem("cofre_aberto") and not tem("porta_cripta_aberta"):
 		return "Dica: o cofre do cemitério guarda a chave da cripta. Procure bilhetes com os números."
 	if not tem("retratos_ok"):
@@ -841,15 +841,15 @@ func texto_nota(id: String) -> String:
 		"n_portao":
 			return "ORDEM DE SERVIÇO — Pragas & Cia\n\nCliente: ANÔNIMO. Pagou adiantado, em dinheiro: 40 mil.\nLocal: cemitério. Praga: \"umas coisinhas\".\n\nObs.: nunca me pagaram tanto pra matar barata. Se der certo, compro uma churrasqueira.\n\n(Gil disse que o portão fechou sozinho atrás da gente. Gil exagera.)\n\n— Ivo"
 		"n_banco":
-			return "Tem um ALÇAPÃO DE FERRO no chão da capela, no corredor do meio, perto do altar. Está trancado com cadeado.\n\nA chave só aparece no altar quando as velas são acesas na ordem certa. Mas CUIDADO: errar a ordem três vezes já acorda ele.\n\nLá embaixo se desce por uma CORDA. É onde ele guardava tudo.\n\n— Ivo"
+			return "Tem uma GRADE DE FERRO na escadaria do subsolo, do lado de fora da capela, no lado leste. Está trancada com cadeado.\n\nA chave só aparece no altar quando as velas são acesas na ordem certa. Mas CUIDADO: errar a ordem três vezes já acorda ele.\n\nLá embaixo se chega por uma ESCADA longa. É onde ele guardava tudo.\n\n— Ivo"
 		"n_capela_2":
 			return "O padre Eugênio sumiu em 1987, depois do incêndio da igreja velha.\n\nA cadeira atrás do altar é a dele. Ninguém mexe nela. Ela ainda está QUENTE.\n\nSe vocês acenderem as velas, ELE levanta. Eu vi.\n\nE o cofre, a caixa de ferro... qualquer barulhão que vocês fizerem por aqui, ele ouve. Ele ouve TUDO.\n\n— Ivo"
 		"n_subsolo_1":
-			return "Marcas de unha na parede, e um papel preso com um prego:\n\n\"Desci pela corda e a corda não desceu comigo. Quem a puxa lá em cima?\n\nEu juro que ouvi a tampa do alçapão fechando.\""
+			return "Marcas de unha na parede, e um papel preso com um prego:\n\n\"Desci a escada devagar, contando os degraus. Eram trinta e um.\n\nNa volta, contei de novo. Eram trinta e dois.\""
 		"n_subsolo_2":
 			return "Papel úmido, tinta borrada:\n\n\"Ele não vem aqui embaixo. Eu acho. Por isso eu fico.\n\nMas eu ouço ele andando em cima, de um lado pro outro, a noite toda.\""
 		"n_subsolo_3":
-			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá no alçapão\n\nele sabe meu nome"
+			return "EU ENTENDI TUDO.\n\nO padre matou quem veio ajudar na reforma, em 87. Cinco pessoas. Ele guardou o que era de cada uma.\n\nCinco pertences. Coloquem no pentagrama. DEPOIS leiam o diário dele.\n\nEle não quer matar a gente. Ele quer que alguém LEIA.\n\nA cadeira tá arrastando de novo\n\nele tá na escada\n\nele sabe meu nome"
 		# ---------------- HISTÓRIA (lugar sorteado) ----------------
 		"n_tumulo_1":
 			return "Gil sumiu faz uma hora.\n\nDisse que ia \"só ali na capela ver que barulho era aquele de cadeira arrastando\".\n\nQuem em sã consciência vai ver barulho de cadeira em cemitério?\n\nVou atrás dele. Se eu não voltar, a van tá destravada.\n\n— Ivo"
