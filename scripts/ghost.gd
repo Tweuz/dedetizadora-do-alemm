@@ -800,6 +800,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_vigiar_olhares(delta)
+	_vigiar_voz(delta)
 
 	if _rage_timer > 0.0:
 		_rage_timer -= delta
@@ -1139,6 +1140,11 @@ func _is_player_in_safe_spot(player: CharacterBody3D) -> bool:
 # ==============================================================================
 
 func _enter_chase(player: CharacterBody3D) -> void:
+	if current_state != State.CHASE and current_phase == Phase.ACTIVE and _grito_cd <= 0.0:
+		_grito_cd = 14.0
+		_grito_chase.rpc()
+		if randf() < 0.6:
+			_falar_para(player, FalasPadre.PERSEGUINDO, 0.0)
 	current_state = State.CHASE
 	_current_target_player = player
 	_last_seen_player_pos = player.global_position
@@ -1269,6 +1275,68 @@ func _cumprimentar(p: CharacterBody3D) -> void:
 		get_tree().create_timer(1.4).timeout.connect(func():
 			if is_instance_valid(p) and not _script_lock and p.get("is_dead") != true:
 				_enter_chase(p))
+
+# ------------------------------------------------------------------------------
+# VOZ: frases prontas (legenda + voz do sistema, se houver) só quando está PERTO de alguém.
+# Quem está por perto também ouve (call de voz) e vê a legenda com o nome de quem ele fala.
+# ------------------------------------------------------------------------------
+const FalasPadre = preload("res://scripts/falas_padre.gd")
+const VOZ_ALCANCE_PERTO: float = 9.0
+const VOZ_ALCANCE_BUSCA: float = 16.0
+var _voz_cd: float = 12.0
+var _grito_cd: float = 0.0
+
+func _vigiar_voz(delta: float) -> void:
+	if _grito_cd > 0.0:
+		_grito_cd -= delta
+	if _voz_cd > 0.0:
+		_voz_cd -= delta
+		return
+	if current_phase != Phase.ACTIVE or _wake_timer > 0.0 or current_state == State.CHASE:
+		return
+	var alvo: CharacterBody3D = null
+	var menor: float = 1e9
+	for p in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(p) or not (p is CharacterBody3D) or p.get("is_dead") == true:
+			continue
+		var d: float = global_position.distance_to(p.global_position)
+		if d < menor:
+			menor = d
+			alvo = p
+	if alvo == null:
+		return
+	if current_state == State.SEARCH and menor <= VOZ_ALCANCE_BUSCA:
+		_falar_para(alvo, FalasPadre.PROCURANDO, 0.0)
+		_voz_cd = randf_range(14.0, 22.0)
+	elif menor <= VOZ_ALCANCE_PERTO:
+		_falar_para(alvo, FalasPadre.PERTO, 0.0)
+		_voz_cd = randf_range(18.0, 30.0)
+
+func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float) -> void:
+	var nome: String = str(p.get("player_name"))
+	var frase: String = FalasPadre.escolher(lista, nome)
+	_voz_sussurro.rpc()
+	var hist: Node = get_tree().root.find_child("Historia", true, false)
+	# Quem está a até 16 m escuta (e vê a legenda); o alvo sempre
+	for q in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(q) or not (q is CharacterBody3D):
+			continue
+		if q != p and global_position.distance_to(q.global_position) > 16.0:
+			continue
+		var peer: int = str(q.name).to_int()
+		if q.has_method("rpc_falar"):
+			q.rpc_falar.rpc_id(peer, frase)
+		if hist and hist.has_method("_avisar_peer"):
+			hist._avisar_peer(peer, "Padre: \"%s\"" % frase)
+	print("[FANTASMA] Falou com %s: %s" % [nome, frase])
+
+@rpc("call_local", "reliable")
+func _voz_sussurro() -> void:
+	_play_wake_sound("sussurro", 4.0, 0.0)
+
+@rpc("call_local", "reliable")
+func _grito_chase() -> void:
+	_play_wake_sound("grito", -2.0, 0.0)
 
 # Carrega o jogador pelo caminho de navegação até o destino (todos veem). Termina com o jogador solto.
 func levar_ate(player: CharacterBody3D, destino: Vector3, velocidade: float = 4.5) -> void:

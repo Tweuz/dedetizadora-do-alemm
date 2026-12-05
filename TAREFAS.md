@@ -85,6 +85,19 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
 6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
 7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
 
+### Extra (pedido do Mateus): textura tambem POR FORA e entrada do cemiterio
+- Fora conta tanto quanto dentro: portao (ferro enferrujado, correntes, cadeado, pilares de pedra com limo), cerca/muro, postes,
+  casas, chao, caminhos, lapides, cruzes, arvores, placas. Nada de caixa lisa.
+- ENTRADA (arvores ao redor do portao): hoje tem arvores "quebradas" e nada bonito. Refazer com arvores mortas de modelo
+  (Kenney/Quaternius/Poly Haven ou Meshy: prompt "low poly dead tree, bare twisted branches, no leaves, dark gray-brown bark,
+  horror graveyard, PS1 style, under 800 triangles"), neblina baixa, corvos, tochas/lampioes fracos, caminho de terra e pedra,
+  arco de ferro com nome do cemiterio, estatuas. Os OLHOS do padre e das criaturas (brilho, forma) tambem precisam ficar bonitos
+  e assustadores (emissivo, sem caixa).
+- SONS: o jogo gera sons por codigo (`scripts/sound_bank.gd`). Trocar por arquivos reais CC0 (freesound com licenca CC0, ou
+  Kenney/OpenGameArt): colocar em `res://audio/` com os nomes `rangido.ogg` (portao abrindo), `pancada.ogg` (portao fechando),
+  `grito_1.ogg`, `grito_2.ogg` (padre gritando), `sussurro_1..N.ogg` (voz sussurrada), `passos.ogg`, `vento.ogg`, `folhagem.ogg`.
+  O SoundBank usa o arquivo se existir. Citar a fonte em `assets/LICENCAS.md`. Ajustar volume no jogo.
+
 ## Preparar a Steam sem pagar nada (so deixar pronto)
 - Pasta `loja_steam/` com: rascunho da descricao (EN e PT), lista de tags, 5+ screenshots em 1920x1080 (tirar do jogo), capsulas
   (artes sem texto alem do nome) e roteiro do trailer. Ver `docs/STEAM_REQUISITOS.md`.

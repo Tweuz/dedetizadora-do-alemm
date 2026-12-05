@@ -45,6 +45,11 @@ Não é digitado: `scripts/identidade.gd` (`Identidade.nome()`) pega o nome da S
 quando o plugin existir; senão usa o usuário do computador. O menu (`ui/menu.gd`) só mostra "Jogando como: <nome>".
 As descrições de dificuldade não citam o monstro (não entregar que é um padre).
 
+## Voz do padre
+`scripts/falas_padre.gd` guarda as frases (`PERTO`, `PROCURANDO`, `PERSEGUINDO`; `%s` = nome do jogador, vem de `player_name`).
+`ghost.gd` (`_vigiar_voz`, `_falar_para`) só fala quando está perto (9 m; 16 m na busca), com cooldown. Legenda via `Historia._avisar_peer`,
+voz do sistema via `rpc_falar` (TTS, se existir) e sussurro 3D. Grito ao começar perseguição (cooldown 14 s). Teste: `tests/padre_voz.gd`.
+
 ## Menu e configurações
 `ui/menu.gd` monta tudo por código: intro -> principal (Jogar, Convidar amigos, Configurações, Sair) -> dificuldade -> `host_requested`.
 Configurações em `scripts/configuracoes.gd` (salva em user://configuracoes.cfg): volume, qualidade Baixo/Médio/Alto, resolução 3D,
