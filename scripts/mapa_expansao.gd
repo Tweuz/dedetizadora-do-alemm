@@ -940,13 +940,19 @@ func _subsolo_ampliado() -> void:
 		if n:
 			sub.remove_child(n)
 			n.queue_free()
-	# Cada sala com um tom de parede (ajuda a se localizar): salão neutro, sul úmido
-	# (esverdeado), leste ferrugem, pentagrama avermelhado
-	var mat := _mat("reboco", 3.0, Color(0.85, 0.8, 0.76))
-	var mat_sul := _mat("reboco", 3.0, Color(0.66, 0.78, 0.66))
-	var mat_leste := _mat("reboco", 3.0, Color(0.9, 0.7, 0.55))
-	var mat_pent := _mat("reboco", 3.0, Color(0.78, 0.48, 0.45))
-	var piso := _mat("pedra", 2.0, Color(0.85, 0.82, 0.8))
+	# Cada sala com parede e piso próprios (ajuda a se localizar): salão de blocos
+	# de pedra, sul úmido (musgo), leste de tijolo, pentagrama de tijolo vermelho
+	var mat := _mat("sub_salao_parede", 2.5, Color(0.5, 0.47, 0.45))
+	var mat_sul := _mat("sub_sul_parede", 2.5, Color(0.5, 0.56, 0.5))
+	var mat_leste := _mat("sub_leste_parede", 2.0, Color(0.52, 0.46, 0.42))
+	var mat_pent := _mat("sub_pent_parede", 2.0, Color(0.5, 0.36, 0.34))
+	var piso_salao := _mat("sub_salao_piso", 2.0, Color(0.42, 0.4, 0.38))
+	var piso_sul := _mat("sub_sul_piso", 2.0, Color(0.42, 0.45, 0.4))
+	var piso_leste := _mat("sub_leste_piso", 2.0, Color(0.5, 0.45, 0.42))
+	var piso_pent := _mat("sub_pent_piso", 2.0, Color(0.48, 0.4, 0.38))
+	var chao_velho := sub.get_node_or_null("Floor") as CSGBox3D
+	if chao_velho:
+		chao_velho.material = piso_salao
 	# Paredes antigas do salão (da cena) ficam iguais às novas
 	for nome in ["WallNorth", "WallWestN", "WallWestS"]:
 		var w := sub.get_node_or_null(nome) as CSGBox3D
@@ -961,22 +967,29 @@ func _subsolo_ampliado() -> void:
 	_parede_sub(raiz, 9.75, 14.0, -20.25, -19.75, mat)
 	_parede_sub(raiz, 16.0, 20.25, -20.25, -19.75, mat)
 	# Sala sul (cofre): x 11..19, z -19.75..-12.75
-	_piso_sub(raiz, 11.0, 19.0, -20.0, -12.5, piso)
+	_piso_sub(raiz, 11.0, 19.0, -20.0, -12.5, piso_sul)
 	_parede_sub(raiz, 10.75, 11.25, -19.75, -12.5, mat_sul)
 	_parede_sub(raiz, 18.75, 19.25, -19.75, -12.5, mat_sul)
 	_parede_sub(raiz, 10.75, 19.25, -13.0, -12.5, mat_sul)
 	# Sala leste (alavancas): x 20.25..28.75, z -28..-20 (passagem ao norte, x 24..26)
-	_piso_sub(raiz, 20.0, 29.0, -28.25, -19.75, piso)
+	_piso_sub(raiz, 20.0, 29.0, -28.25, -19.75, piso_leste)
 	_parede_sub(raiz, 20.25, 29.25, -20.25, -19.75, mat_leste)
 	_parede_sub(raiz, 28.75, 29.25, -28.25, -19.75, mat_leste)
 	_parede_sub(raiz, 20.25, 24.0, -28.25, -27.75, mat_leste)
 	_parede_sub(raiz, 26.0, 29.25, -28.25, -27.75, mat_leste)
 	# Sala do pentagrama: x 21..29, z -37.5..-28
-	_piso_sub(raiz, 20.75, 29.25, -38.0, -28.0, piso)
+	_piso_sub(raiz, 20.75, 29.25, -38.0, -28.0, piso_pent)
 	_parede_sub(raiz, 20.5, 21.0, -38.0, -28.25, mat_pent)
 	_parede_sub(raiz, 29.0, 29.5, -38.0, -28.25, mat_pent)
 	_parede_sub(raiz, 20.5, 29.5, -38.0, -37.5, mat_pent)
 	_props_subsolo(raiz)
+	# Teto de tábuas, barris, correntes, ossos, velas, teias e manchas
+	var det := Node3D.new()
+	det.name = "SubsoloDetalhes"
+	det.set_script(preload("res://scripts/subsolo_detalhes.gd"))
+	det.set("mapa", self)
+	det.set("nav", raiz)
+	add_child(det)
 	# Depois que os puzzles montarem os objetos, tira o subsolo da luz da lua
 	_subsolo_sem_lua.call_deferred()
 

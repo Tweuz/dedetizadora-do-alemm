@@ -21,6 +21,16 @@ const ARQUIVO := {
 	"piso_capela": "monastery_stone_floor",
 	"reboco_interno": "damaged_plaster",
 	"lambri": "medieval_wood",
+	# subsolo: cada sala com parede e piso próprios
+	"sub_salao_parede": "medieval_blocks_02",
+	"sub_salao_piso": "cobblestone_floor_04",
+	"sub_sul_parede": "mossy_stone_wall",
+	"sub_sul_piso": "mossy_cobblestone",
+	"sub_leste_parede": "castle_brick_07",
+	"sub_leste_piso": "brick_floor_02",
+	"sub_pent_parede": "castle_brick_02_red",
+	"sub_pent_piso": "dirty_tiles",
+	"teto_madeira": "old_planks_02",
 }
 const BRILHO_MEDIO := 0.59
 

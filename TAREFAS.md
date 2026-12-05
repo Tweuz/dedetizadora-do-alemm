@@ -84,7 +84,12 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
    + cálice, 4 candelabros de pé, púlpito e confessionário (com colisão), meias-colunas com capitel, arcos sobre os vitrais e
    friso, 10 quadros da Via-Sacra, 2 crucifixos, 2 pias de água benta, livros nos bancos, teias, rachaduras e manchas (decal).
    Código: `scripts/capela_detalhes.gd` + `_revestir`/`_mat_vidro`/`_tex_capela` em mapa_expansao. Falta: bancos com entalhe.
-3. SUBSOLO: cada sala com piso e parede de textura propria, mais props (caixotes, barris, correntes, ossos, velas, teias, manchas).
+3. [x] SUBSOLO: cada sala com piso e parede de textura propria, mais props (caixotes, barris, correntes, ossos, velas, teias, manchas).
+   FEITO (prints antes/depois): salão = blocos de pedra + paralelepípedo; sul = pedra com musgo + calçamento úmido;
+   leste = tijolo + piso de tijolo; pentagrama = tijolo vermelho + ladrilho sujo (Poly Haven, CC0). Forro de tábuas com vigas
+   em y -1,05 (a laje do chão de cima desce até -1,03: o que ficar acima disso não aparece). Barris (com colisão), correntes
+   penduradas e grilhões (1 malha só), ossos e caveiras (1 malha), velas Kenney nos caixotes, teias, manchas de sangue/umidade
+   e rachaduras (decal). Código: `scripts/subsolo_detalhes.gd`; texturas em `Texturas.ARQUIVO` (chaves `sub_*`, `teto_madeira`).
 4. EXTERIOR: cerca, portao, postes, casas, arvores, chao com variacao (terra, grama seca, folhas, lama), cruzes e estatuas.
 5. ITENS e PUZZLES: todo item pegavel e todo objeto interativo com modelo/textura (chave, pe de cabra, retratos, alavancas, caixa de ferro, diario).
 6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
