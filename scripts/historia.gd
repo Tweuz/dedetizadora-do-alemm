@@ -89,7 +89,6 @@ var _final_label: Label
 var _nota_aberta: String = ""
 var _leitura_t: float = 0.0
 var _travei_jogador: bool = false
-var _descendo: bool = false
 var _nota_pos: Vector3 = Vector3.ZERO
 var _aviso_ate: float = 0.0
 var _dica: Label = null
@@ -227,23 +226,12 @@ func _servidor_processa(id: String, remetente: int) -> void:
 	if not _id_valido(id):
 		return
 	var jogador: Node = _jogador(remetente)
-	# Corda: só quem está perto do alçapão (ou da corda do subsolo)
-	if (id == "corda_descer" or id == "corda_subir") and jogador is Node3D:
-		var alvo: Vector3 = Vector3(0, 0, -37.0) if id == "corda_descer" else Vector3(10.9, -3.5, -23.0)
-		if (jogador as Node3D).global_position.distance_to(alvo) > 6.0:
-			return
 	# Distância: o servidor confere se quem pediu está perto do objeto (anti-trapaça/bug)
 	if not _perto_do_objeto(id, jogador):
 		return
 	if id == "banco_secreto":
 		if not tem(id):
 			_definir(id, true)
-	elif id == "corda_descer" or id == "corda_subir":
-		# Mexer na corda faz barulho: o padre vem até o alçapão
-		if tem("porta_subsolo_aberta"):
-			var f: Node = get_tree().get_first_node_in_group("ghost")
-			if f and f.has_method("alertar") and jogador:
-				f.alertar(Vector3(0, 0, -37.0), jogador)
 	elif id.begins_with("vela_"):
 		_pedido_vela(id, jogador)
 	elif id == "porta_subsolo":
@@ -774,50 +762,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
 		fechar_nota()
 		get_viewport().set_input_as_handled()
-
-# Corda do alçapão: cada jogador sobe/desce sozinho (com um escurecer rápido)
-func usar_corda(id: String) -> void:
-	var eu: Node3D = _meu_jogador()
-	if eu == null or _fade == null or _descendo:
-		return
-	_descendo = true
-	var destino: Vector3 = Vector3(11.3, -3.3, -23.0) if id == "corda_descer" else Vector3(0.0, 0.3, -35.4)
-	var yaw: float = -PI / 2.0 if id == "corda_descer" else 0.0
-	_som_corda(eu.global_position)
-	var travou: bool = false
-	if "cutscene_lock" in eu and not eu.cutscene_lock:
-		eu.cutscene_lock = true
-		travou = true
-	_fade.visible = true
-	_fade.color.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0, 0.45)
-	tw.tween_interval(0.35)
-	tw.tween_callback(func():
-		if not is_instance_valid(eu) or eu.get("is_dead") == true or eu.get("_carregado_por") != null:
-			return
-		eu.global_position = destino
-		if "velocity" in eu:
-			eu.velocity = Vector3.ZERO
-		eu.rotation.y = yaw
-		_som_corda(destino))
-	tw.tween_property(_fade, "color:a", 0.0, 0.5)
-	tw.tween_callback(func():
-		_fade.visible = false
-		if travou and is_instance_valid(eu):
-			eu.cutscene_lock = false
-		_descendo = false)
-
-func _som_corda(pos: Vector3) -> void:
-	var p := AudioStreamPlayer3D.new()
-	p.stream = SoundBank.get_sound("rangido")
-	p.unit_size = 8.0
-	p.pitch_scale = 1.6
-	p.volume_db = -4.0
-	add_child(p)
-	p.global_position = pos
-	p.finished.connect(p.queue_free)
-	p.play()
 
 func _ordem_texto(ordem: Array, nomes: Array) -> String:
 	var partes: Array[String] = []

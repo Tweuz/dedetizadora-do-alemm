@@ -30,7 +30,7 @@ Ciência da Computação, fala português do Brasil.
 - `scripts/network_manager.gd`: host/join, spawn, itens do sorteio, desconexões.
 - `scripts/portao.gd`: portão (um Tween só, sempre matar o anterior antes de criar outro).
 - `scripts/mapa_expansao.gd`: capela, bancos (colisor alto), chão. `scripts/interagivel.gd`:
-  ids `n_`/`diario` = bilhete, `corda_` = corda do alçapão, outros = `pedir` no servidor.
+  ids `n_`/`diario` = bilhete, outros = `pedir` no servidor.
 
 ## Regras de código
 - RPC: validar o remetente (`get_remote_sender_id()`). Nada de confiar em posição do cliente.
@@ -59,7 +59,7 @@ Subsolo em 4 salas (função `_subsolo_ampliado` em mapa_expansao.gd): salão (r
 (caixa de ferro, passagem em x 14..16), sala leste (alavancas + armário, passagem em z -25..-23), sala do pentagrama
 (nordeste, passagem em x 24..26, centro em `PENT_CENTRO`). Deslocamentos em puzzles_mundo.gd: `ALAV_DX`, `CAIXA_DZ`.
 Teste: `tests/subsolo_salas.gd`.
-Resto do código de corda (`usar_corda`, ids `corda_*`) ficou sem uso, pode ser apagado depois.
+(O código de corda foi removido.)
 
 ## Pendências conhecidas
 - Host caindo deixa o cliente com estado velho. Entrada tardia não recebe o estado do portão.

@@ -45,7 +45,5 @@ func usar(_player: Node) -> void:
 	if id.begins_with("n_") or id == "diario":
 		h.ler_nota(id, global_position)
 		return
-	if id.begins_with("corda_") and h.has_method("usar_corda"):
-		h.usar_corda(id)
 	if h.has_method("pedir"):
 		h.pedir.rpc_id(1, id)
