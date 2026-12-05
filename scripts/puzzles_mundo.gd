@@ -97,6 +97,45 @@ func _ferro(c: Color, rugoso: float = 0.5) -> StandardMaterial3D:
 	_mats[key] = m
 	return m
 
+# Madeira e pedra com textura (CC0); sem arquivo vira cor lisa
+func _tex(tipo: String, c: Color, escala: float = 1.0) -> StandardMaterial3D:
+	var key := "%s_%s_%s" % [tipo, c.to_html(), escala]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.9
+	m.albedo_color = c * 0.6
+	if Texturas.aplicar(m, tipo, escala):
+		m.albedo_color = c
+	_mats[key] = m
+	return m
+
+# Rebites numa face (uma malha só): borda de um retângulo largura x altura.
+# `normal` aponta para fora da face; a face fica em `centro`.
+func _rebites(centro: Vector3, largura: float, altura: float, normal: Vector3, mat: Material, passo: float = 0.22) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lado := Vector3(-normal.z, 0, normal.x)   # horizontal, ao longo da face
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.035, 0.035, 0.035)
+	var pontos: Array[Vector3] = []
+	var nx: int = maxi(1, int(largura / passo))
+	for i in range(nx + 1):
+		var t: float = -largura / 2.0 + largura * float(i) / nx
+		pontos.append(lado * t + Vector3(0, altura / 2.0, 0))
+		pontos.append(lado * t - Vector3(0, altura / 2.0, 0))
+	var ny: int = maxi(1, int(altura / passo))
+	for j in range(1, ny):
+		var u: float = -altura / 2.0 + altura * float(j) / ny
+		pontos.append(lado * (largura / 2.0) + Vector3(0, u, 0))
+		pontos.append(-lado * (largura / 2.0) + Vector3(0, u, 0))
+	for p in pontos:
+		st.append_from(bm, 0, Transform3D(Basis(), centro + p + normal * 0.012))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	add_child(mi)
+
 func _caixa(pai: Node, pos: Vector3, tam: Vector3, mat: Material, colisao: bool = false) -> Node3D:
 	var n: Node3D
 	if colisao:
@@ -170,8 +209,16 @@ func _construir_velas() -> void:
 	var xs: Array[float] = [-1.6, -0.8, 0.0, 0.8, 1.6]
 	for i in range(5):
 		var pos := Vector3(xs[i], 0.2, -42.4)
-		var base := _caixa(self, pos + Vector3(0, 0.05, 0), Vector3(0.22, 0.1, 0.22), _cor(COR_VELAS[i] * 0.6, 0.4))
+		# castiçal de latão (prato + haste) e um anel da cor da vela
+		var latao := _cor(Color(0.55, 0.42, 0.2), 0.0, 0.4)
+		var base := Node3D.new()
 		base.name = "VelaBase%d" % i
+		base.position = pos
+		add_child(base)
+		_cilindro(base, Vector3(0, 0.015, 0), 0.11, 0.1, 0.03, latao)
+		_cilindro(base, Vector3(0, 0.055, 0), 0.025, 0.035, 0.06, latao)
+		_cilindro(base, Vector3(0, 0.095, 0), 0.07, 0.07, 0.02, latao)
+		_cilindro(base, Vector3(0, 0.06, 0), 0.042, 0.042, 0.025, _cor(COR_VELAS[i] * 0.6, 0.4))
 		var cera := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.05
@@ -181,6 +228,9 @@ func _construir_velas() -> void:
 		cera.material_override = _cor(COR_VELAS[i] * 0.8)
 		cera.position = pos + Vector3(0, 0.1 + 0.225, 0)
 		add_child(cera)
+		# cera escorrida
+		for k in range(2):
+			_caixa(self, pos + Vector3(0.055 - k * 0.11, 0.36 + k * 0.08, 0.0), Vector3(0.02, 0.12, 0.02), _cor(COR_VELAS[i] * 0.85))
 		var chama := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.06
@@ -234,9 +284,10 @@ func _construir_porta_subsolo() -> void:
 	raiz.add_child(cs)
 	for i in range(8):
 		_caixa(raiz, Vector3(0.1 + i * 0.33, 0, 0), Vector3(0.07, 3.5, 0.07), ferro)
+		_cilindro(raiz, Vector3(0.1 + i * 0.33, 1.85, 0), 0.07, 0.0, 0.22, ferro, 4)   # lança
 	for y in [-1.2, 0.0, 1.2]:
 		_caixa(raiz, Vector3(larg / 2.0, y, 0), Vector3(larg, 0.09, 0.09), ferro)
-	_caixa(raiz, Vector3(larg - 0.2, 0.0, 0.1), Vector3(0.18, 0.2, 0.12), _cor(Color(0.55, 0.45, 0.15), 0.0, 0.3))  # cadeado
+	_cadeado(raiz, Vector3(larg - 0.2, 0.0, 0.1))
 	_porta_subsolo = raiz
 	_interagivel(raiz, "porta_subsolo", "Abrir a grade do subsolo", Vector3(larg / 2.0, -0.4, 1.0), Vector3(2.6, 2.8, 1.6))
 
@@ -259,15 +310,19 @@ func _construir_cripta() -> void:
 	var ferro := _ferro(Color(0.12, 0.12, 0.14), 0.5)
 	for i in range(7):
 		_caixa(grade, Vector3(-0.9 + i * 0.3, 0, 0), Vector3(0.07, 3.5, 0.07), ferro)
+	_cadeado(grade, Vector3(0.45, 0.0, 0.1))
 	for y in [-1.2, 0.0, 1.2]:
 		_caixa(grade, Vector3(0, y, 0), Vector3(2.05, 0.09, 0.09), ferro)
 	_porta_cripta = grade
 	_interagivel(grade, "porta_cripta", "Abrir a grade da cripta", Vector3(0, -0.4, 0.9), Vector3(2.4, 2.8, 1.6))
 
 	# Sarcófago onde fica o primeiro pertence
-	var pedra := _cor(Color(0.35, 0.34, 0.36))
+	var pedra := _tex("pedra", Color(0.45, 0.45, 0.48), 1.0)
 	_caixa(predios, Vector3(-18.0, 0.4, -25.5), Vector3(2.2, 0.8, 1.0), pedra, true)
 	_caixa(predios, Vector3(-18.0, 0.85, -25.5), Vector3(2.4, 0.1, 1.2), pedra, false)
+	_caixa(predios, Vector3(-18.0, 0.06, -25.5), Vector3(2.35, 0.12, 1.15), pedra, false)            # rodapé
+	_caixa(predios, Vector3(-18.0, 0.915, -25.5), Vector3(1.4, 0.03, 0.12), pedra, false)            # cruz em relevo
+	_caixa(predios, Vector3(-18.35, 0.915, -25.5), Vector3(0.12, 0.03, 0.6), pedra, false)
 
 func _abrir_porta_subsolo() -> void:
 	if _porta_subsolo == null:
@@ -310,11 +365,46 @@ func _construir_cofre_coveiro() -> void:
 	var ferro := _ferro(Color(0.16, 0.17, 0.2), 0.45)
 	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4), Vector3(2.3, 1.2, 0.7), ferro, true)
 	corpo.name = "CofreCoveiro"
+	_rebites(Vector3(-18.0, 0.6, 18.05), 2.2, 1.1, Vector3(0, 0, -1), _ferro(Color(0.2, 0.2, 0.22), 0.4))
+	_caixa(self, Vector3(-18.0, 1.22, 18.4), Vector3(2.36, 0.05, 0.76), ferro)    # tampo
+	for px in [-19.0, -17.0]:
+		_caixa(self, Vector3(px, 0.6, 18.04), Vector3(0.06, 0.3, 0.04), ferro)     # dobradiças
 	_cofre_led = _luz_indicador(self, Vector3(-17.05, 1.0, 18.02))
 	for i in range(6):
 		_disco(self, "cofre_d%d" % i, Vector3(-17.35 - i * 0.26, 0.7, 18.03), PI, "Girar o disco", 0.23)
 	_botao_ok(self, "cofre_ok", Vector3(-18.9, 0.7, 18.03), PI)
 	_tentativas["cofre"] = _rotulo(self, "Tentativas: 2", Vector3(-18.0, 1.02, 18.0), PI, 30, Color(0.7, 0.9, 0.7))
+
+func _cilindro(pai: Node, pos: Vector3, r0: float, r1: float, alt: float, mat: Material, lados: int = 10) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = r0
+	cm.top_radius = r1
+	cm.height = alt
+	cm.radial_segments = lados
+	cm.rings = 0
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	pai.add_child(mi)
+	return mi
+
+# Cadeado de latão: corpo + alça (meio anel)
+func _cadeado(pai: Node, pos: Vector3) -> void:
+	var latao := _cor(Color(0.5, 0.4, 0.15), 0.0, 0.3)
+	_caixa(pai, pos, Vector3(0.16, 0.16, 0.07), latao)
+	var alca := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.045
+	tm.outer_radius = 0.065
+	tm.rings = 8
+	tm.ring_segments = 4
+	alca.mesh = tm
+	alca.material_override = _ferro(Color(0.25, 0.25, 0.27), 0.4)
+	alca.position = pos + Vector3(0, 0.1, 0)
+	alca.rotation.x = PI / 2.0
+	pai.add_child(alca)
+	_caixa(pai, pos + Vector3(0, -0.02, 0.037), Vector3(0.02, 0.05, 0.005), _cor(Color(0.02, 0.02, 0.02)))   # buraco da chave
 
 func _luz_indicador(pai: Node, pos: Vector3) -> MeshInstance3D:
 	var led := MeshInstance3D.new()
@@ -330,7 +420,14 @@ func _luz_indicador(pai: Node, pos: Vector3) -> MeshInstance3D:
 # Um disco numerado que gira a cada E (0..9)
 func _disco(pai: Node, id: String, pos: Vector3, giro_y: float, prompt: String, largura: float = 0.3) -> void:
 	var normal := Vector3(sin(giro_y), 0, cos(giro_y))
-	_caixa(pai, pos + normal * 0.0, Vector3(largura, largura, 0.05), _cor(Color(0.3, 0.3, 0.33), 0.0, 0.4))
+	var giro := Node3D.new()
+	giro.position = pos
+	giro.rotation.y = giro_y
+	pai.add_child(giro)
+	var d := _cilindro(giro, Vector3.ZERO, largura / 2.0, largura / 2.0, 0.05, _ferro(Color(0.32, 0.32, 0.34), 0.35), 12)
+	d.rotation.x = PI / 2.0
+	var aro := _cilindro(giro, Vector3(0, 0, -0.01), largura / 2.0 + 0.02, largura / 2.0 + 0.02, 0.03, _cor(Color(0.4, 0.33, 0.15), 0.0, 0.3), 12)
+	aro.rotation.x = PI / 2.0
 	var rot := _rotulo(pai, "0", pos + normal * 0.035, giro_y, 56, Color(1.0, 0.9, 0.6))
 	_digitos[id] = rot
 	_interagivel(pai, id, prompt, pos + normal * 0.25, Vector3(largura + 0.04, largura + 0.1, 0.5))
@@ -361,10 +458,18 @@ func _atualizar_tentativas(prefixo: String) -> void:
 # ==============================================================================
 
 func _construir_retratos() -> void:
-	var madeira := _cor(Color(0.2, 0.12, 0.07))
+	var madeira := _tex("lambri", Color(0.32, 0.24, 0.18), 0.5)
+	var ouro := _cor(Color(0.42, 0.32, 0.12), 0.0, 0.4)
 	for i in range(4):
 		var x: float = 12.2 + i * 2.2
 		_caixa(self, Vector3(x, -2.0, -27.7), Vector3(1.0, 1.3, 0.08), madeira)
+		# moldura em relevo + filete dourado em volta da pintura
+		for b in [[Vector3(0, 0.6, 0), Vector3(1.04, 0.1, 0.05)], [Vector3(0, -0.6, 0), Vector3(1.04, 0.1, 0.05)],
+				[Vector3(-0.47, 0, 0), Vector3(0.1, 1.3, 0.05)], [Vector3(0.47, 0, 0), Vector3(0.1, 1.3, 0.05)]]:
+			_caixa(self, Vector3(x, -2.0, -27.64) + b[0], b[1], madeira)
+		for b in [[Vector3(0, 0.54, 0), Vector3(0.84, 0.025, 0.02)], [Vector3(0, -0.54, 0), Vector3(0.84, 0.025, 0.02)],
+				[Vector3(-0.415, 0, 0), Vector3(0.025, 1.1, 0.02)], [Vector3(0.415, 0, 0), Vector3(0.025, 1.1, 0.02)]]:
+			_caixa(self, Vector3(x, -2.0, -27.63) + b[0], b[1], ouro)
 		var quad := MeshInstance3D.new()
 		var qm := QuadMesh.new()
 		qm.size = Vector2(0.8, 1.05)
@@ -437,11 +542,14 @@ func _construir_alavancas() -> void:
 	var zs := [-27.0, -21.0]
 	for k in range(2):
 		_caixa(self, Vector3(19.68 + ALAV_DX, -2.5, zs[k]), Vector3(0.12, 0.9, 0.6), ferro)
+		_rebites(Vector3(19.62 + ALAV_DX, -2.5, zs[k]), 0.48, 0.78, Vector3(-1, 0, 0), _ferro(Color(0.2, 0.2, 0.2), 0.4), 0.24)
+		_caixa(self, Vector3(19.6 + ALAV_DX, -2.5, zs[k]), Vector3(0.04, 0.7, 0.08), _cor(Color(0.03, 0.03, 0.03)))   # fenda
 		var pivo := Node3D.new()
 		pivo.position = Vector3(19.55 + ALAV_DX, -2.5, zs[k])
 		pivo.rotation.z = 0.7
 		add_child(pivo)
-		_caixa(pivo, Vector3(0, 0.3, 0), Vector3(0.07, 0.6, 0.07), _cor(Color(0.4, 0.25, 0.12)))
+		_caixa(pivo, Vector3(0, 0.3, 0), Vector3(0.07, 0.6, 0.07), _tex("madeira", Color(0.6, 0.45, 0.35), 0.4))
+		_caixa(pivo, Vector3(0, 0.05, 0), Vector3(0.1, 0.1, 0.1), ferro)   # bucha
 		var bola := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.09
@@ -469,6 +577,10 @@ func _alavanca_visual(id: String, ligada: bool) -> void:
 func _construir_caixa_ferro() -> void:
 	var ferro := _ferro(Color(0.14, 0.14, 0.16), 0.45)
 	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6 + CAIXA_DZ), Vector3(2.9, 1.3, 0.6), ferro, true)
+	_rebites(Vector3(15.0, Y_SUBSOLO + 0.65, -20.9 + CAIXA_DZ), 2.8, 1.2, Vector3(0, 0, -1), _ferro(Color(0.2, 0.2, 0.22), 0.4))
+	_caixa(self, Vector3(15.0, Y_SUBSOLO + 1.33, -20.6 + CAIXA_DZ), Vector3(3.0, 0.06, 0.66), ferro)
+	for cx in [13.65, 16.35]:
+		_caixa(self, Vector3(cx, Y_SUBSOLO + 0.03, -20.6 + CAIXA_DZ), Vector3(0.2, 0.06, 0.66), ferro)   # sapatas
 	_caixa_led = _luz_indicador(self, Vector3(16.2, Y_SUBSOLO + 1.05, -20.92 + CAIXA_DZ))
 	for i in range(6):
 		_disco(self, "caixa_d%d" % i, Vector3(15.75 - i * 0.3, Y_SUBSOLO + 0.7, -20.9 + CAIXA_DZ), PI, "Girar o disco", 0.26)
@@ -484,7 +596,7 @@ func _armario(nome: String, centro: Vector3, de_frente: Vector3) -> void:
 	raiz.position = centro
 	raiz.rotation.y = atan2(de_frente.x, de_frente.z)  # +z local = frente do armário
 	add_child(raiz)
-	var m := _cor(Color(0.22, 0.14, 0.08), 0.0, 0.9)
+	var m := _tex("lambri", Color(0.3, 0.22, 0.16), 0.6)
 	_caixa(raiz, Vector3(0, 0, -0.32), Vector3(1.0, 1.9, 0.06), m, true)      # fundo
 	_caixa(raiz, Vector3(-0.5, 0, 0), Vector3(0.06, 1.9, 0.7), m, true)       # lado
 	_caixa(raiz, Vector3(0.5, 0, 0), Vector3(0.06, 1.9, 0.7), m, true)        # lado
@@ -493,7 +605,9 @@ func _armario(nome: String, centro: Vector3, de_frente: Vector3) -> void:
 	var porta := Node3D.new()
 	porta.position = Vector3(-0.5, 0, 0.36)   # dobradiça no lado esquerdo
 	raiz.add_child(porta)
-	_caixa(porta, Vector3(0.5, 0, 0), Vector3(0.98, 1.84, 0.05), _cor(Color(0.28, 0.18, 0.1), 0.0, 0.9))
+	_caixa(porta, Vector3(0.5, 0, 0), Vector3(0.98, 1.84, 0.05), _tex("lambri", Color(0.36, 0.27, 0.2), 0.6))
+	for py in [0.45, -0.45]:
+		_caixa(porta, Vector3(0.5, py, 0.03), Vector3(0.7, 0.7, 0.025), _tex("lambri", Color(0.3, 0.22, 0.16), 0.6))
 	_caixa(porta, Vector3(0.85, 0, 0.05), Vector3(0.05, 0.14, 0.05), _cor(Color(0.55, 0.45, 0.15), 0.0, 0.3))
 	_armarios[nome] = porta
 
@@ -593,7 +707,12 @@ func _construir_pentagrama() -> void:
 	_diario.visible = false
 	add_child(_diario)
 	_caixa(_diario, Vector3.ZERO, Vector3(0.38, 0.07, 0.28), _cor(Color(0.18, 0.06, 0.05), 0.2))
-	_caixa(_diario, Vector3(0, 0.04, 0), Vector3(0.1, 0.01, 0.2), _cor(Color(0.8, 0.7, 0.3), 0.6))
+	_caixa(_diario, Vector3(0.01, 0.0, 0), Vector3(0.37, 0.056, 0.27), _cor(Color(0.55, 0.5, 0.38)))       # páginas
+	var dourado := _cor(Color(0.8, 0.62, 0.25), 0.6)
+	_caixa(_diario, Vector3(0, 0.037, 0.03), Vector3(0.02, 0.006, 0.16), dourado)                          # cruz invertida
+	_caixa(_diario, Vector3(0, 0.037, -0.02), Vector3(0.1, 0.006, 0.02), dourado)
+	_caixa(_diario, Vector3(0.19, 0.0, 0), Vector3(0.03, 0.08, 0.06), _cor(Color(0.1, 0.04, 0.03)))       # fecho de couro
+	_caixa(_diario, Vector3(0.2, 0.0, 0), Vector3(0.012, 0.04, 0.03), dourado)
 	_diario_inter = _interagivel(_diario, "diario", "Ler o diário do padre", Vector3(0, 0.5, 0), Vector3(1.6, 1.2, 1.6))
 	_diario_inter.set("enabled", false)
 

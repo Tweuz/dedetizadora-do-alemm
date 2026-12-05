@@ -99,7 +99,16 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
    10 monumentos com colisao (obelisco, coluna quebrada, urna, cruz em coluna, altar), 40 pedras/tocos/entulho, 90 manchas
    de chao (folhas secas, lama, grama morta; decal). Codigo: `scripts/exterior_detalhes.gd`, `lamp_post.gd._enfeitar`,
    `abertura.gd._duas_superficies`. Falta: estatua de anjo/santo de verdade (o kit do Kenney nao tem).
-5. ITENS e PUZZLES: todo item pegavel e todo objeto interativo com modelo/textura (chave, pe de cabra, retratos, alavancas, caixa de ferro, diario).
+5. [x] ITENS e PUZZLES: todo item pegavel e todo objeto interativo com modelo/textura (chave, pe de cabra, retratos, alavancas, caixa de ferro, diario).
+   FEITO (prints antes/depois): itens deixaram de ser cubos. `scripts/item_modelos.gd` monta o modelo pelo id (chaves com
+   etiqueta colorida, pe de cabra, revolver, caixinha de balas, seringa, livro, lampiao quebrado, alianca na caixinha,
+   chapeu, medalhao, relogio de bolso, boneca de pano). `item_pickup.gd` esconde o cubo, gira o modelo pela posicao e
+   assenta no chao (so visual). Como o visual vem do id, soltar o item (G) nao deixa mais cinza. Puzzles: castical de
+   latao nas velas, lancas e cadeado nas grades, sarcofago de pedra com cruz, rebites/tampo/dobradicas no cofre e na
+   caixa de ferro, discos redondos, moldura com filete dourado nos retratos, alavancas com placa e cabo de madeira,
+   armarios de madeira com almofadas, diario com paginas, fecho e cruz invertida.
+   PARA O CLAUDE DO NAVEGADOR: o item na mao (`player.gd`, `_setup_held_item`) ainda e o bloco colorido. Da para usar
+   `preload("res://scripts/item_modelos.gd").construir(id)` no held_pivot (escala ~1.5, girar para ficar de pe).
 6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
 7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
 

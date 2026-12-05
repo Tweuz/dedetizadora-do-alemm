@@ -43,6 +43,10 @@ Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 Pixel art feita para o jogo (gerada por script, arte original do projeto, sem licença de terceiros): vitrais (santo, cruz,
 cálice, pomba), rosácea, toalha do altar, quadros da Via-Sacra, teia, rachadura e mancha.
 
+## Modelos dos itens
+Feitos por código (`scripts/item_modelos.gd`), arte original do projeto, sem material de terceiros além das texturas
+CC0 acima (ferro, madeira).
+
 ## Modelos 3D (`assets/modelos/kenney_graveyard/`)
 **Graveyard Kit 5.0**, de **Kenney** (https://kenney.nl/assets/graveyard-kit), licença **CC0 1.0** (domínio público;
 crédito opcional, mas vale pôr "Kenney" nos créditos). O `License.txt` original está na pasta.

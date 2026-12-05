@@ -30,19 +30,44 @@ func setup_item(p_id: String, p_name: String, p_color: Color) -> void:
 	item_color = p_color
 	_apply_visual()
 
+const ItemModelos := preload("res://scripts/item_modelos.gd")
+const ESCALA_MODELO := 1.35   # um pouco maior que o real, para achar no escuro
+var _modelo: Node3D = null
+var _modelo_id: String = ""
+
 func _apply_visual() -> void:
 	if not is_inside_tree():
 		return
+	# Modelo pelo id (o cubo da cena fica escondido; a área de pegar continua a mesma)
+	if _modelo_id != item_id:
+		if _modelo:
+			_modelo.queue_free()
+		_modelo = ItemModelos.construir(item_id, item_color)
+		_modelo.scale = Vector3.ONE * ESCALA_MODELO
+		# giro "aleatório" mas igual em todos os peers (vem da posição)
+		_modelo.rotation.y = fposmod(position.x * 12.9898 + position.z * 78.233, TAU)
+		add_child(_modelo)
+		_modelo_id = item_id
+		_assentar_no_chao.call_deferred()
 	if mesh_instance:
-		var mat = StandardMaterial3D.new()
-		mat.albedo_color = item_color
-		mat.roughness = 0.5
-		# Pequeno brilho sutil para itens especiais
-		if item_id.begins_with("item_pentagrama"):
-			mat.emission_enabled = true
-			mat.emission = item_color
-			mat.emission_energy_multiplier = 0.5
-		mesh_instance.material_override = mat
+		mesh_instance.visible = false
+
+# Alguns pontos de item ficam um pouco acima do chão: o modelo desce até encostar.
+# (Só o visual; a posição do item, que é sincronizada, não muda.)
+func _assentar_no_chao() -> void:
+	if not is_instance_valid(_modelo) or not is_inside_tree():
+		return
+	var mundo := get_world_3d()
+	if mundo == null:
+		return
+	var de := global_position + Vector3(0, 0.25, 0)
+	var q := PhysicsRayQueryParameters3D.create(de, de + Vector3(0, -1.5, 0), 1)
+	var r := mundo.direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return
+	var desce: float = global_position.y - (r["position"] as Vector3).y
+	if desce > 0.0 and desce < 1.0:
+		_modelo.position.y = -desce + 0.005
 
 # Interação acionada quando o jogador pressiona E olhando para este item
 func interact_pickup(player: Node) -> void:

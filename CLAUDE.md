@@ -68,7 +68,8 @@ Teste: `tests/subsolo_salas.gd`.
 
 ## Pendências conhecidas
 - Host caindo deixa o cliente com estado velho.
-- Chave da cela e pé de cabra voltam cinza ao soltar. Menu não desabilita botões ao conectar.
+- Chave da cela e pé de cabra voltam cinza ao soltar: no chão o modelo já vem do id (`item_modelos.gd`), falta a cor
+  no inventário/mão. Menu não desabilita botões ao conectar.
 - Revisão linha por linha ainda não feita em mapa/cenas.
 
 ## Testes
