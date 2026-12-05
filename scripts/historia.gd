@@ -609,7 +609,7 @@ func _montar_ui() -> void:
 	_painel.add_child(_texto)
 
 	var versao := Label.new()
-	versao.text = "build B-0220 | multiplayer testado"
+	versao.text = "build B-0221 | revisao rede e itens"
 	versao.position = Vector2(8, 4)
 	versao.add_theme_font_size_override("font_size", 12)
 	versao.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
@@ -706,6 +706,12 @@ func _meu_jogador() -> Node3D:
 	for p in get_tree().get_nodes_in_group("players"):
 		if p is Node3D and p.is_multiplayer_authority():
 			return p
+	# Espectador sai do grupo "players": procura direto na pasta dos jogadores
+	var pasta: Node = get_tree().root.find_child("Players", true, false)
+	if pasta:
+		for p in pasta.get_children():
+			if p is Node3D and p.is_multiplayer_authority():
+				return p
 	return null
 
 func mostrar_aviso(texto: String, segundos: float = 3.0) -> void:
@@ -773,6 +779,8 @@ func usar_corda(id: String) -> void:
 	tw.tween_property(_fade, "color:a", 1.0, 0.45)
 	tw.tween_interval(0.35)
 	tw.tween_callback(func():
+		if not is_instance_valid(eu) or eu.get("is_dead") == true or eu.get("_carregado_por") != null:
+			return
 		eu.global_position = destino
 		if "velocity" in eu:
 			eu.velocity = Vector3.ZERO

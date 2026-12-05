@@ -64,10 +64,20 @@ func server_request_pickup(player_path: NodePath) -> void:
 		return
 	_server_process_pickup(player)
 
+var _taken: bool = false
+
 func _server_process_pickup(player: Node) -> void:
+	# Servidor valida: item único (nada de pegar duas vezes no mesmo frame), jogador vivo e perto
+	if _taken or is_queued_for_deletion() or not (player is Node3D):
+		return
+	if player.get("is_dead") == true or player.get("_carregado_por") != null:
+		return
+	if (player as Node3D).global_position.distance_to(global_position) > 4.5:
+		return
 	if player.has_method("server_try_add_item"):
 		var added = player.server_try_add_item(item_id, display_name, item_color)
 		if added:
+			_taken = true
 			picked_up.emit(player)
 			# Despacha sinal global no servidor se necessário
 			var nm = get_tree().current_scene

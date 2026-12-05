@@ -77,7 +77,8 @@ func _connect_to_gate() -> void:
 func _on_gate_slammed() -> void:
 	gate_slammed_time = Time.get_ticks_msec() / 1000.0
 	print("[MULTIPLAYER] Portão bateu em t = %.2f s." % gate_slammed_time)
-	rpc_sync_gate_time.rpc(gate_slammed_time)
+	if multiplayer.is_server():
+		rpc_sync_gate_time.rpc(gate_slammed_time)
 
 	# O sorteio roda uma vez por partida, depois que o portão bate, no servidor
 	if multiplayer.is_server() and not _items_already_spawned:
@@ -152,7 +153,25 @@ func _on_peer_disconnected(id: int) -> void:
 	if multiplayer.is_server():
 		var player_node = players_container.get_node_or_null(str(id))
 		if player_node:
+			# Itens do jogador que saiu caem no chão e o fim de jogo é reavaliado
+			if player_node.has_method("server_soltar_inventario"):
+				player_node.server_soltar_inventario()
 			player_node.queue_free()
+			_checar_todos_mortos(str(id))
+
+# Se quem saiu era o último vivo, a partida acaba (senão ninguém recebia a tela de fim)
+func _checar_todos_mortos(saiu: String) -> void:
+	var restantes: Array = []
+	for p in players_container.get_children():
+		if str(p.name) != saiu and is_instance_valid(p) and not p.is_queued_for_deletion():
+			restantes.append(p)
+	if restantes.is_empty():
+		return
+	for p in restantes:
+		if p.get("is_dead") != true:
+			return
+	if restantes[0].has_method("rpc_show_game_over"):
+		restantes[0].rpc_show_game_over.rpc()
 
 func _on_connected_to_server() -> void:
 	print("[MULTIPLAYER] Conexão bem-sucedida! Meu ID de peer é: ", multiplayer.get_unique_id())
@@ -163,9 +182,16 @@ func _on_connected_to_server() -> void:
 func server_register_player_name(peer_id: int, p_name: String) -> void:
 	if not multiplayer.is_server():
 		return
-	var player_node = players_container.get_node_or_null(str(peer_id))
+	# O nome vale para quem enviou (um cliente não renomeia outro) e tem tamanho limitado
+	var real: int = multiplayer.get_remote_sender_id()
+	if real == 0:
+		real = peer_id
+	var limpo: String = p_name.strip_edges().left(20)
+	if limpo == "":
+		limpo = "Jogador"
+	var player_node = players_container.get_node_or_null(str(real))
 	if player_node and player_node.has_method("set_player_name"):
-		player_node.set_player_name.rpc(p_name)
+		player_node.set_player_name.rpc(limpo)
 
 func _on_connection_failed() -> void:
 	print("[MULTIPLAYER] Falha ao conectar ao servidor.")

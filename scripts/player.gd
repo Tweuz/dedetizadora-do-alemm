@@ -266,6 +266,7 @@ func rpc_falar(frase: String) -> void:
 
 # Carregado pelo padre: o dono do jogador segue o padre (todos veem ele sendo levado)
 var _carregado_por: Node3D = null
+var _lock_por_carga: bool = false
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_carregar(path: NodePath) -> void:
@@ -273,10 +274,14 @@ func rpc_carregar(path: NodePath) -> void:
 		return
 	if path.is_empty():
 		_carregado_por = null
-		cutscene_lock = false
+		if _lock_por_carga:
+			cutscene_lock = false
+		_lock_por_carga = false
 		return
 	_carregado_por = get_node_or_null(path) as Node3D
-	cutscene_lock = _carregado_por != null
+	if _carregado_por != null and not cutscene_lock:
+		_lock_por_carga = true
+	cutscene_lock = _carregado_por != null or cutscene_lock
 
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
@@ -530,12 +535,16 @@ func _try_drop_item() -> void:
 		rpc_id(1, "server_request_drop_item", selected_slot_index, drop_pos)
 
 @rpc("any_peer", "call_local", "reliable")
-func server_request_drop_item(slot_idx: int, drop_pos: Vector3) -> void:
+func server_request_drop_item(slot_idx: int, _drop_pos_cliente: Vector3) -> void:
 	if not multiplayer.is_server():
 		return
 	var _sender: int = multiplayer.get_remote_sender_id()
 	if _sender != 0 and _sender != name.to_int():
 		return
+	if is_dead or _carregado_por != null:
+		return
+	# O ponto onde o item cai é calculado no servidor (o cliente não escolhe)
+	var drop_pos: Vector3 = global_position + (-global_transform.basis.z * 1.2) + Vector3(0, 0.3, 0)
 	if slot_idx < 0 or slot_idx >= inventory.size():
 		return
 
@@ -588,7 +597,9 @@ func server_report_noise(pos: Vector3, raio: float = 0.0) -> void:
 	# Só aceita aviso vindo do próprio dono deste jogador
 	if multiplayer.get_remote_sender_id() != name.to_int():
 		return
-	_server_make_noise(pos, clampf(raio, walk_noise_radius, run_noise_radius))
+	# O ponto do barulho tem que ser perto de onde o jogador realmente está
+	var ponto: Vector3 = pos if pos.distance_to(global_position) <= 3.0 else global_position
+	_server_make_noise(ponto, clampf(raio, walk_noise_radius, run_noise_radius))
 
 func _server_make_noise(pos: Vector3, radius: float) -> void:
 	if not multiplayer.is_server():
@@ -858,8 +869,26 @@ func _server_teleport_to_cell_spot() -> void:
 		target_pos = cell_spot.global_position
 	rpc_teleport.rpc(target_pos)
 
+# Solta o inventário no chão em volta do jogador (morte/desconexão): nada some para sempre
+func server_soltar_inventario() -> void:
+	if not multiplayer.is_server():
+		return
+	var nm = get_tree().current_scene
+	var n: int = 0
+	for it in inventory:
+		if nm and nm.has_method("spawn_item_in_world"):
+			var ang: float = TAU * float(n) / maxf(1.0, float(inventory.size()))
+			var pos: Vector3 = global_position + Vector3(cos(ang), 0.3, sin(ang)) * 0.9
+			var qtd: int = int(it.get("count", 1)) if it.get("id") == "bala" else 1
+			for k in range(qtd):
+				nm.spawn_item_in_world(it["id"], it["name"], pos)
+		n += 1
+	inventory.clear()
+	rpc_sync_inventory.rpc(inventory)
+
 func _server_set_player_dead() -> void:
 	is_dead = true
+	server_soltar_inventario()
 	rpc_become_spectator.rpc()
 
 	var all_dead: bool = true
@@ -1048,6 +1077,9 @@ func rpc_become_spectator() -> void:
 	if multiplayer.get_remote_sender_id() not in [0, 1]:
 		return
 	is_dead = true
+	# Morreu no meio de um bilhete/corda/carregada: não pode ficar travado
+	cutscene_lock = false
+	_carregado_por = null
 	remove_from_group("players")
 	if collision_shape:
 		collision_shape.disabled = true
