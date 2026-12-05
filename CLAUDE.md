@@ -62,7 +62,7 @@ Teste: `tests/subsolo_salas.gd`.
 (O código de corda foi removido.)
 
 ## Pendências conhecidas
-- Host caindo deixa o cliente com estado velho. Entrada tardia não recebe o estado do portão.
+- Host caindo deixa o cliente com estado velho.
 - Chave da cela e pé de cabra voltam cinza ao soltar. Menu não desabilita botões ao conectar.
 - Revisão linha por linha ainda não feita em mapa/cenas.
 

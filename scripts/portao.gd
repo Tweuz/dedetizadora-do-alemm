@@ -109,6 +109,24 @@ func _server_close_sequence() -> void:
 # SINAIS E SINCRONIZAÇÃO RPC DO PORTÃO
 # ==============================================================================
 
+# Quem entra tarde na sala não recebeu os RPCs antigos: o servidor manda o estado atual
+# direto (sem animação). Fechado e trancado é o mesmo visual do início.
+@rpc("authority", "call_remote", "reliable")
+func rpc_sync_estado(aberto: bool, trancado: bool) -> void:
+	is_opened = aberto
+	is_locked = trancado
+	if _tween_portao and _tween_portao.is_valid():
+		_tween_portao.kill()
+	var ang: float = deg_to_rad(open_angle_deg) if aberto else 0.0
+	hinge_left.rotation.y = -ang
+	hinge_right.rotation.y = ang
+	col_left.disabled = aberto
+	col_right.disabled = aberto
+
+func enviar_estado_para(id: int) -> void:
+	if multiplayer.is_server() and (is_opened or is_locked):
+		rpc_sync_estado.rpc_id(id, is_opened, is_locked)
+
 @rpc("call_local", "reliable")
 func rpc_open_gate() -> void:
 	is_opened = true

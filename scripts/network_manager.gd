@@ -149,6 +149,11 @@ func _on_peer_connected(id: int) -> void:
 		var hist = get_node_or_null("Historia")
 		if hist:
 			hist.enviar_estado_para(id)
+		var portao = get_node_or_null("Cemiterio/Portao")
+		if portao == null:
+			portao = find_child("Portao", true, false)
+		if portao and portao.has_method("enviar_estado_para"):
+			portao.enviar_estado_para(id)
 		# Se os itens já foram gerados, envia o estado do portão e dos itens para o novo cliente
 		if gate_slammed_time > 0.0:
 			rpc_id(id, "rpc_sync_gate_time", gate_slammed_time)

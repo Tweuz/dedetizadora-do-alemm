@@ -103,7 +103,7 @@ Testar o preset Baixo/Médio/Alto no PC (FPS) e ver se "Resolução do 3D" realm
   Já falhava antes da troca dos túmulos (conferido em 05/12/2026, mesmo resultado com e sem a mudança).
 - Validar distância por id no `pedir` (alavancas, retratos, diário).
 - (feito) Padre desce a escada a pé; remover código de corda sem uso.
-- Estado do portão para quem entra tarde; host caindo.
+- (feito) Estado do portão para quem entra tarde. Falta: host caindo.
 - Cor do item ao soltar (chave_cela, pe_de_cabra).
 
 ## Regras
