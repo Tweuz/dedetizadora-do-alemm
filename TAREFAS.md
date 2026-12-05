@@ -24,6 +24,12 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       pode importar; manter poucos polígonos (estilo PS1) para PC fraco. Anotar licença.
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
 
+## Subsolo (prioridade): conferir se está tudo visível e legível
+O subsolo deve ter: 4 retratos na parede oeste (x 12 a 19, z -27), 2 alavancas na parede leste, a caixa de ferro com 6 discos
+(z -21.15), o pentagrama no centro (15,-3,-24), o diário e 4 bilhetes. O Mateus só viu o pentagrama: ver em tela se está
+escuro demais (só 2 luzes fracas) ou se algo está escondido/dentro do armário. Tirar prints de cada parede, melhorar luz sem pesar
+(poucas luzes, sem sombra) e dar um jeito de os objetos aparecerem sem estragar o clima.
+
 ## Lista de materiais CC0 escolhida (o Claude do navegador não consegue baixar; o Claude Code baixa no PC)
 Texturas (Poly Haven, CC0, pegar 1K e reduzir para 256-512 px com filtro "nearest" para ficar PS1; usar só difuso, e normal se não pesar):
 - Chão de terra: `dirt_floor`, `forest_ground_04`, `brown_mud_leaves_01`, `leaves_forest_ground` (https://polyhaven.com/a/<id>)
