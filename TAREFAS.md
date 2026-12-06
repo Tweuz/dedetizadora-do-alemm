@@ -474,3 +474,7 @@ zip novo no fim.
   senão some no breu. FPS igual (ruído).
   OUTRAS: silhueta preta pura (some no escuro, só os olhos aparecem); rosto pálido (emissão 0.6: aparece muito, vira fantasma
   de lençol). Para trocar: `_mat_vulto.emission` em `_criar_vulto`. Para remover: tirar `_olhos_espiando()` do exterior_detalhes.
+- [x] Olhos do padre (pedido 2 da rodada 3): já estavam como olho de gente sem brilho/halo/emissão (íris escura, pálpebra
+  pesada) antes de acordar e brasa funda no bicho; agora o bicho ficou SEM emissão (`BRILHO_BICHO` 0.0 em
+  `scripts/olhos_padre.gd`, vermelho fosco, só aparece com luz). Transição dos olhos: avermelham devagar ao acordar.
+  OUTRA: `BRILHO_BICHO` 0.35 (dois pontinhos fracos no escuro).

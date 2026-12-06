@@ -13,9 +13,9 @@ const OLHO_Y := 0.02
 const ROSTO_Z := 0.05      # da posição do nó até a superfície do rosto
 const RAIO_BRASA := 0.016
 # Brilho da brasa do bicho. Para trocar, mude só este valor:
-#   0.0  = sem brilho nenhum (só aparece com lanterna ou luz perto; some no escuro total)
-#   0.35 = brilho bem fraco (APLICADO: dá para ver dois pontinhos no escuro, sem halo)
-const BRILHO_BICHO := 0.35
+#   0.0  = sem brilho nenhum (APLICADO, rodada 3: vermelho fosco, só aparece com luz)
+#   0.35 = brilho bem fraco (dá para ver dois pontinhos no escuro, sem halo)
+const BRILHO_BICHO := 0.0
 static var brilho_bicho: float = BRILHO_BICHO   # (os prints de comparação trocam antes de criar)
 const TEMPO_ACENDER := 1.4   # segundos para a brasa sair do preto depois de virar bicho
 
