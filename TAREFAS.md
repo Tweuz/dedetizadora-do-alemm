@@ -353,7 +353,7 @@ antes da aprovação.
   Tudo sem luz de verdade (peças acesas + halo), FPS no Baixo igual à base. Teste: tests/olhos_estilos.gd (8/8).
   Prints no escuro (sem lanterna), de perto e de longe, nos 5 estilos.
   ESTILOS (para trocar, mude `ESTILO`):
-    - "vazio" (APLICADO): buraco preto com a borda acesa em vermelho. De perto parece um olho oco; de longe vira um
+    - "vazio" (APLICADO, APROVADO pelo Mateus em 06/12/2026): buraco preto com a borda acesa em vermelho. De perto parece um olho oco; de longe vira um
       risco vermelho fraco. O mais "errado" dos cinco.
     - "palido": dois pontinhos brancos e pálidos que piscam devagar (juntos, a cada ~4 s). Muito bom na floresta
       (parece alguém parado olhando), mas no padre perde o vermelho que o jogador já associa a ele.
