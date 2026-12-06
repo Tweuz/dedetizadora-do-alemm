@@ -5,9 +5,21 @@ faz uma tarefa por vez, marca [x], faz commit e `git push origin claude/jogo-com
 Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
 
 ## Para fazer no PC (precisa de tela e GPU)
-- [ ] Abrir o jogo (Godot 4.7.2) e medir FPS no cemitério perto de 3-4 postes (`--print-fps`).
+- [x] Abrir o jogo (Godot 4.7.2) e medir FPS no cemitério perto de 3-4 postes (`--print-fps`).
       Desligar SSAO / névoa volumétrica em `scripts/visual_polish.gd` e comparar. Se ganhar
       muito FPS, criar opção simples (constante no topo do arquivo) e deixar desligado por padrão.
+      FEITO (dez/2026, Ryzen 7 5700U com Radeon integrada, 1280x720, vsync desligado, lanterna acesa,
+      8 pontos: estrada, portão, cemitério com postes, cemitério aberto, capela, salão do subsolo, pentagrama, ruínas):
+        Baixo (0.6, sem sombra, sem efeitos) .......... 92-167 fps (capela 137, postes 118)
+        Médio (0.8, sombra, sem efeitos) .............. 55-107 fps (capela 55, postes 68)
+        Médio com resolução 0.6 ...................... 77-135 fps (+25-40%: a 'Resolução do 3D' ajuda bem)
+        Médio com efeitos (SSAO + névoa volumétrica) .. 50-73 fps (efeitos custam ~25-35%)
+        Alto sem efeitos ............................. 57-102 fps
+        Alto (1.0, sombra, efeitos) .................. 43-62 fps
+      Os efeitos já são uma opção (Configurações > Efeitos pesados, `Config.efeitos`), desligados em Baixo e Médio.
+      Sombras triplicam os draw calls (capela/pentagrama ~3900 no Médio contra ~650 no Baixo: sombras omni dos postes,
+      candelabros e lua). Se precisar ganhar mais no Médio: desligar sombra de algumas luzes pequenas da capela/subsolo.
+      VRAM: 500-610 MB. Script de medição ficou fora do repo (scratchpad).
 - [ ] Conferir se o fade de luz dos postes (`scripts/lamp_post.gd`, sombra some a 14 m, luz a 22-30 m)
       está feio ou aparece "estalo" ao andar. Ajustar valores se precisar.
 - [ ] Ver visualmente a capela: velas no corredor (x = ±1.6, z = -32), vitrais, bancos. Reportar o que estiver estranho.
@@ -144,7 +156,7 @@ Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem c
 O Claude do navegador montou tudo por código em `ui/menu.gd` (sem ver na tela). Abrir o jogo, tirar prints de cada tela
 (intro, principal, dificuldade, configurações) e ajustar: tamanho de fonte, espaçamento, cores, brilho do texto, fundo (pode
 ter um fundo 3D leve ou imagem escura atrás), som da intro. Conferir resoluções 1280x720 e 1920x1080 e tela cheia.
-Testar o preset Baixo/Médio/Alto no PC (FPS) e ver se "Resolução do 3D" realmente melhora o desempenho.
+Testar o preset Baixo/Médio/Alto no PC (FPS) e ver se "Resolução do 3D" realmente melhora o desempenho. FEITO: ver números no item de FPS lá em cima (resolução 0.8 -> 0.6 dá +25-40%).
 `tests/menu_ui.gd` deve continuar passando. Não colocar campo de nome nem a palavra "padre" no menu.
 
 ## Para o Claude (navegador) fazer depois
