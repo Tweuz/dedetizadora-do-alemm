@@ -6,7 +6,6 @@ extends Node3D
 
 const SoundBank = preload("res://scripts/sound_bank.gd")
 const Texturas = preload("res://scripts/texturas.gd")
-const Olhos = preload("res://scripts/olhos.gd")
 
 # 1. Configurações das Placas de Aviso
 @export var sign_phrases: Array[String] = [
@@ -31,27 +30,18 @@ const Olhos = preload("res://scripts/olhos.gd")
 # Densidade da floresta: 1.0 = bem fechada, 0.4 = esparsa (menos árvores, mais fácil de olhar)
 @export_range(0.15, 1.0, 0.05) var forest_density: float = 0.4
 
-# 2. Configurações de Olhos Aleatórios na Floresta
-@export var eyes_min_interval: float = 2.0        # segundos mínimos entre eventos
-@export var eyes_max_interval: float = 6.0        # segundos máximos entre eventos
-@export var eyes_fov_half_deg: float = 60.0       # metade do campo de visão aceito (graus)
-@export var eyes_min_distance: float = 8.0        # distância mínima da câmera
-@export var eyes_max_distance: float = 28.0       # distância máxima da câmera
-@export var eyes_forest_depth_min: float = 1.0    # metros dentro da floresta (mínimo)
-@export var eyes_forest_depth_max: float = 6.0    # metros dentro da floresta (máximo)
-@export var eyes_height_min: float = 1.0          # altura mínima dos olhos
-@export var eyes_height_max: float = 5.0          # altura máxima dos olhos
-@export var double_eyes_chance: float = 0.30      # chance de segundo par de olhos
-@export var whisper_chance: float = 0.40          # chance de tocar sussurro junto
-@export var eyes_scare_distance: float = 12.0     # distância de susto (< N m + direto)
-@export var eyes_scare_angle_deg: float = 15.0    # ângulo de susto (olhar direto)
+# 2. Sussurros na floresta (sem olhos: o único bicho com olhos é o vulto atrás das
+#    últimas árvores, em entrada_detalhes.gd / olhos_espiando.gd)
+@export var whisper_min_interval: float = 10.0
+@export var whisper_max_interval: float = 24.0
+@export var whisper_chance: float = 0.40
 
 # 3. Referências aos nós filhos
 @onready var wind_player: AudioStreamPlayer = $WindAudioPlayer
 @onready var signs_container: Node3D = $Signs
 @onready var spawn_points_container: Node3D = $SpawnPoints
 @onready var void_area: Area3D = $VoidSafetyArea
-@onready var eyes_container: Node3D = $EyesContainer  # nó pai dos pares de olhos gerados
+@onready var eyes_container: Node3D = $EyesContainer  # nó pai dos sussurros 3D
 
 # MultiMeshInstances para a floresta densa (desempenho otimizado)
 @onready var mm_straight: MultiMeshInstance3D = $Forest/MultiMeshStraight
@@ -75,8 +65,6 @@ func _texturizar_chao() -> void:
 			m.albedo_color = m.albedo_color / Texturas.BRILHO_MEDIO * 1.1
 			mi.material_override = m
 
-# Estado interno dos olhos ativos (para evitar pontos muito próximos)
-var _active_eye_positions: Array[Vector3] = []
 
 func _ready() -> void:
 	# 0. Chão da entrada e estrada de terra com textura (antes eram cor lisa)
@@ -104,8 +92,8 @@ func _ready() -> void:
 	if void_area:
 		void_area.body_entered.connect(_on_void_area_body_entered)
 
-	# 5. Inicia o novo sistema de olhos aleatórios na floresta (local)
-	_run_eyes_loop()
+	# 5. Sussurros de vez em quando na floresta (local)
+	_run_whispers_loop()
 
 # ==============================================================================
 # REDE DE SEGURANÇA (TELEPORTE MULTIPLAYER CASO CAIA ABAIXO DE Y = -15)
@@ -529,171 +517,22 @@ func _remover_pe_da_placa(no: Node) -> void:
 			_remover_pe_da_placa(filho)
 
 # ==============================================================================
-# OLHOS ALEATÓRIOS NA BORDA DA FLORESTA (CLIENT-SIDE / LOCAL, SEM SINCRONIZAR)
+# SUSSURROS NA BORDA DA FLORESTA (LOCAL, SEM SINCRONIZAR). Não cria olhos.
 # ==============================================================================
 
-func _run_eyes_loop() -> void:
-	# Aguarda um frame para garantir que a câmera local foi criada
+func _run_whispers_loop() -> void:
 	await get_tree().process_frame
 	while is_inside_tree():
-		var delay: float = randf_range(eyes_min_interval, eyes_max_interval)
-		await get_tree().create_timer(delay).timeout
+		await get_tree().create_timer(randf_range(whisper_min_interval, whisper_max_interval)).timeout
 		if not is_inside_tree():
 			return
-
 		var cam = get_viewport().get_camera_3d()
-		if not cam:
+		if not cam or randf() > whisper_chance:
 			continue
-
-		# Sorteia o ponto principal dentro do campo de visão da câmera
-		var point_a = _pick_eye_point(cam, Vector3.ZERO)
-		if point_a == Vector3.ZERO:
-			continue
-
-		# 40% de chance de tocar um sussurro 3D no ponto antes/junto dos olhos
-		if randf() < whisper_chance:
-			_play_whisper_at(point_a)
-
-		# Cria os olhos nesse ponto (sem await, para o segundo par poder ser paralelo)
-		_spawn_eye_pair(cam, point_a)
-
-		# 30% de chance de um segundo par com 0,5 a 1,5 s de atraso
-		if randf() < double_eyes_chance:
-			_spawn_delayed_second_pair(cam, point_a)
-
-func _spawn_delayed_second_pair(cam: Camera3D, exclude_pos: Vector3) -> void:
-	# Executa em paralelo (sem bloquear o loop principal)
-	var delay = randf_range(0.5, 1.5)
-	await get_tree().create_timer(delay).timeout
-	if not is_inside_tree():
-		return
-	var cam2 = get_viewport().get_camera_3d()
-	if not cam2:
-		return
-	var point_b = _pick_eye_point(cam2, exclude_pos)
-	if point_b != Vector3.ZERO:
-		_spawn_eye_pair(cam2, point_b)
-
-func _pick_eye_point(cam: Camera3D, exclude_near: Vector3) -> Vector3:
-	# Tenta até 8 vezes sortear um ponto válido na borda da floresta
-	for _attempt in range(8):
-		# Escolhe lado Oeste (X negativo) ou Leste (X positivo) aleatoriamente
-		var side_x: float = -1.0 if randf() < 0.5 else 1.0
-		# Profundidade dentro da floresta: 1 a 6 m além da borda da estrada (X=±3 m)
-		var depth = randf_range(eyes_forest_depth_min, eyes_forest_depth_max)
-		var pos_x = side_x * (3.0 + depth)
-		# Posição Z ao longo da estrada (Z 36 a 92)
-		var pos_z = randf_range(36.0, 92.0)
-		var pos_y = randf_range(eyes_height_min, eyes_height_max)
-		var candidate = Vector3(pos_x, pos_y, pos_z)
-
-		# Rejeita pontos em cima ou dentro da estrada (|X| < 3.5 m)
-		if abs(candidate.x) < 3.5:
-			continue
-
-		# Verifica distância à câmera
-		var dist = cam.global_position.distance_to(candidate)
-		if dist < eyes_min_distance or dist > eyes_max_distance:
-			continue
-
-		# Verifica se está dentro do campo de visão da câmera
-		var to_point = (candidate - cam.global_position).normalized()
-		var cam_forward = -cam.global_transform.basis.z
-		var angle_deg = rad_to_deg(cam_forward.angle_to(to_point))
-		if angle_deg > eyes_fov_half_deg:
-			continue
-
-		# Rejeita se muito próximo de outro par de olhos ativo (< 3 m)
-		var too_close = false
-		for active_pos in _active_eye_positions:
-			if candidate.distance_to(active_pos) < 3.0:
-				too_close = true
-				break
-		if too_close:
-			continue
-
-		# Rejeita se igual ao ponto anterior excluído (< 4 m)
-		if exclude_near != Vector3.ZERO and candidate.distance_to(exclude_near) < 4.0:
-			continue
-
-		return candidate
-
-	return Vector3.ZERO  # Falhou em todos os 8 tentativas
-
-func _spawn_eye_pair(cam: Camera3D, world_pos: Vector3) -> void:
-	if not eyes_container:
-		return
-
-	# Registra posição ativa para evitar sobreposição
-	_active_eye_positions.append(world_pos)
-
-	# --- Cria o nó raiz do par ---
-	var pair_root = Node3D.new()
-	eyes_container.add_child(pair_root)
-	pair_root.global_position = world_pos
-
-	# Vira os olhos sempre em direção à câmera
-	pair_root.look_at(cam.global_position, Vector3.UP)
-
-	# --- Dois olhos em amêndoa com fenda e halo (scripts/olhos.gd) ---
-	var cor_olho := Color(1.0, 0.08, 0.02) if randf() < 0.7 else Color(0.95, 0.75, 0.1)
-	for lado in [-1.0, 1.0]:
-		var olho := Olhos.criar(cor_olho, 0.05)
-		olho.position = Vector3(0.12 * lado, 0.0, 0.0)
-		olho.rotation.z = -0.18 * lado  # canto de fora mais alto: cara de raiva
-		pair_root.add_child(olho)
-
-	# --- Aparecimento rápido via Tween (0.2 s) ---
-	pair_root.scale = Vector3.ZERO
-	var tween_in = create_tween()
-	tween_in.tween_property(pair_root, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await tween_in.finished
-
-	# --- Permanência de 1 a 2 s, monitorando susto ---
-	var stay_time = randf_range(1.0, 2.0)
-	var elapsed = 0.0
-	var step = 0.05
-	var scared_away = false
-
-	while elapsed < stay_time and is_instance_valid(pair_root):
-		await get_tree().create_timer(step).timeout
-		elapsed += step
-
-		var current_cam = get_viewport().get_camera_3d()
-		if not current_cam:
-			break
-
-		var to_pair = pair_root.global_position - current_cam.global_position
-		var dist_now = to_pair.length()
-		var angle_now = rad_to_deg((-current_cam.global_transform.basis.z).angle_to(to_pair.normalized()))
-
-		# Susto: jogador chegou perto E olhou direto
-		if dist_now < eyes_scare_distance and angle_now < eyes_scare_angle_deg:
-			scared_away = true
-			break
-
-	if not is_instance_valid(pair_root):
-		_active_eye_positions.erase(world_pos)
-		return
-
-	# --- Piscada (achatamento vertical por ~0.1 s) se não foi assustado ---
-	if not scared_away:
-		var tween_blink = create_tween()
-		tween_blink.tween_property(pair_root, "scale:y", 0.08, 0.08).set_trans(Tween.TRANS_SINE)
-		tween_blink.tween_property(pair_root, "scale:y", 1.0, 0.08).set_trans(Tween.TRANS_SINE)
-		await tween_blink.finished
-		# Pequena pausa após piscada
-		await get_tree().create_timer(0.15).timeout
-
-	# --- Desaparecimento ---
-	if is_instance_valid(pair_root):
-		var tween_out = create_tween()
-		tween_out.tween_property(pair_root, "scale", Vector3.ZERO, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await tween_out.finished
-
-	_active_eye_positions.erase(world_pos)
-	if is_instance_valid(pair_root):
-		pair_root.queue_free()
+		# atrás das árvores, ao lado do jogador (6 a 14 m da estrada)
+		var lado := -1.0 if randf() < 0.5 else 1.0
+		var z: float = clampf(cam.global_position.z + randf_range(-10.0, 10.0), 38.0, 92.0)
+		_play_whisper_at(Vector3(lado * randf_range(9.0, 15.0), randf_range(1.0, 2.5), z))
 
 func _play_whisper_at(world_pos: Vector3) -> void:
 	# Cria um AudioStreamPlayer3D temporário para o sussurro 3D posicionado na floresta

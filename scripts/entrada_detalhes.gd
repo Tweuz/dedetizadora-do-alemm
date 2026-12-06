@@ -48,6 +48,7 @@ func _ready() -> void:
 	_lajes()
 	_neblina()
 	_corvos()
+	_vultos()
 
 # ------------------------------------------------------------------------------
 # ÁRVORES MORTAS: tronco torto + galhos que se dividem, sem folha (~400 tri)
@@ -101,6 +102,23 @@ func _arvores_mortas() -> void:
 		for p in pontas_tipo[tipo]:
 			todas_pontas.append(mi.transform * p)
 	_pontas = todas_pontas
+
+# Vultos (scripts/olhos_espiando.gd) nas últimas árvores de cada lado (as mais longe
+# da van, perto do portão): o único lugar da floresta com olhos, e sempre com corpo.
+func _vultos() -> void:
+	var ultimas := {}
+	for k in range(ARVORES.size()):
+		var a = ARVORES[k]
+		var lado: float = signf(a[0])
+		if not ultimas.has(lado) or a[1] < ARVORES[ultimas[lado]][1]:
+			ultimas[lado] = k
+	var lista: Array = []
+	for lado in ultimas:
+		lista.append(get_node("ArvoreMorta%d" % ultimas[lado]))
+	var esp := Node3D.new()
+	esp.set_script(preload("res://scripts/olhos_espiando.gd"))
+	esp.set("arvores", lista)
+	add_child(esp)
 
 func _malha_arvore(_esc: float, variante: int) -> Mesh:
 	var r := RandomNumberGenerator.new()
