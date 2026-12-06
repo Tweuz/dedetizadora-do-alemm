@@ -539,7 +539,8 @@ const CREDITOS := [
 	["MOTOR", "Feito com Godot Engine (licença MIT)\nGodot Engine © Juan Linietsky, Ariel Manzur e colaboradores. godotengine.org/license"],
 	["TEXTURAS", "Poly Haven (polyhaven.com), CC0: domínio público"],
 	["MODELOS 3D", "Graveyard Kit, de Kenney (kenney.nl), CC0\nÁrvores mortas, corvos, anjos, itens e capela: feitos por código para este jogo"],
-	["SONS", "RPG Audio, de Kenney (kenney.nl), CC0\nOpenGameArt.org (CC0): IgnasD (vento), sketchman3 (vento), pauliuw (gritos),\nqubodup (gemidos), mirceakitsune (sussurros)"],
+	["SONS", "RPG Audio, de Kenney (kenney.nl), CC0\nOpenGameArt.org (CC0): IgnasD (vento), sketchman3 (vento), pauliuw (gritos),\nqubodup (gemidos), mirceakitsune (sussurros), rubberduck e AntumDeluge (monstro e risadas)
+CC-BY 3.0: Little Robot Sound Factory (Horror Sound Effects Library) e lichreaper (Lich's Horror Voicepack), opengameart.org"],
 	["FONTES", "Fontes do sistema (Georgia / Times New Roman)"],
 	["OBRIGADO", "A quem testou o jogo com a gente. Volte enquanto pode."],
 ]
