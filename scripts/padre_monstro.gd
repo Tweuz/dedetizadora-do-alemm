@@ -158,7 +158,7 @@ static func _esticado(g: Node, raiz: Node3D, manto: Material, pele: Material) ->
 	# cabeça
 	var cab := _no(tronco, Vector3(0, 1.2, -0.4))
 	g._creature_head = cab
-	var mascara := _esf(cab, porcelana, 0.15, 0.42, Vector3.ZERO)
+	var mascara := _esf(cab, porcelana, 0.15, 0.34, Vector3(0, 0.035, 0))   # termina na boca: o queixo é outra peça
 	mascara.scale = Vector3(0.82, 1.0, 0.8)
 	mascara.set_meta("porcelana", true)
 	var capuz := _esf(cab, manga, 0.17, 0.42, Vector3(0, 0.04, 0.07))
@@ -171,17 +171,18 @@ static func _esticado(g: Node, raiz: Node3D, manto: Material, pele: Material) ->
 		orb.rotation.z = -s * 0.25
 		_esf(cab, olho, 0.016, 0.03, Vector3(s * 0.05, 0.039, -0.1))
 	# boca: rasgo fino; o queixo de porcelana é a mandíbula (abre e mostra o escuro e os dentes)
-	_caixa(cab, preto, Vector3(0.09, 0.05, 0.06), Vector3(0, -0.085, -0.08))
+	var goela := _esf(cab, preto, 0.065, 0.1, Vector3(0, -0.13, -0.05))
+	goela.scale = Vector3(1.0, 0.9, 0.9)   # escuro da boca (só aparece com o queixo aberto)
 	for i in range(6):
-		var d := _cil(cab, dente, 0.006, 0.0, 0.03 + 0.01 * (i % 2), Vector3(-0.035 + i * 0.014, -0.07, -0.105))
+		var d := _cil(cab, dente, 0.006, 0.0, 0.03 + 0.01 * (i % 2), Vector3(-0.035 + i * 0.014, -0.115, -0.1))
 		d.rotation.z = 0.12 * sin(i * 2.1)
-	var mand := _no(cab, Vector3(0, -0.07, -0.02))
+	var mand := _no(cab, Vector3(0, -0.03, 0.05))   # dobradiça atrás, perto da orelha
 	g._creature_jaw = mand
-	var queixo := _esf(mand, porcelana, 0.1, 0.12, Vector3(0, -0.055, -0.045))
+	var queixo := _esf(mand, porcelana, 0.1, 0.12, Vector3(0, -0.095, -0.115))
 	queixo.scale = Vector3(0.95, 0.75, 0.8)
 	queixo.set_meta("porcelana", true)
 	for i in range(6):
-		_cil(mand, dente, 0.0, 0.007, 0.03 + 0.01 * (i % 2), Vector3(-0.035 + i * 0.014, -0.025, -0.11))
+		_cil(mand, dente, 0.0, 0.007, 0.03 + 0.01 * (i % 2), Vector3(-0.035 + i * 0.014, -0.065, -0.18))
 	# braços compridos até os joelhos, dedos longos
 	for s in [-1.0, 1.0]:
 		var pv := _no(tronco, Vector3(s * 0.2, 0.95, 0))
@@ -394,7 +395,7 @@ static func _boca_aberta(a: float) -> float:
 		"rastejante":
 			return 0.8 * a
 		_:
-			return -0.6 * a
+			return -0.5 * a
 
 # ------------------------------------------------------------------------------
 # PEÇAS E MATERIAIS
@@ -470,6 +471,7 @@ static func _mat_preto() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.012, 0.006, 0.006)
 	m.roughness = 1.0
+	m.metallic_specular = 0.0
 	return m
 
 static func _mat_olho() -> StandardMaterial3D:

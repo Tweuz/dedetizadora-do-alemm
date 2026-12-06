@@ -159,7 +159,7 @@ static func falar(texto: String) -> void:
 	DisplayServer.tts_speak(texto, vozes[0], 100, 0.35, 0.7)
 
 # ------------------------------------------------------------------------------
-# SOM DO SUSTO (gerado por código): pancada grave + guincho dissonante + rosnado.
+# SOM DO SUSTO (gerado por código): só a pancada grave do pulo (o grito vem do ui/susto_hud.gd).
 # Vem com volume alto e normalizado, independente do resto do banco de sons.
 # ------------------------------------------------------------------------------
 static var _som_cache: Dictionary = {}
@@ -198,7 +198,9 @@ static func _gerar_som(duracao: float) -> AudioStreamWAV:
 		# 4) chiado
 		var ruido: float = (r.randf() * 2.0 - 1.0) * 0.18 * env
 		lp = lp + 0.25 * (ruido - lp)
-		var v: float = boom + estouro + guincho + rosnado + ruido + lp * 0.5
+		# (rodada 3: o grito e o rosnado agora vêm de audio/voz_padre, tocados pelo ui/susto_hud.gd;
+		#  aqui fica só a pancada grave do pulo)
+		var v: float = boom + estouro + lp * 0.2 + 0.0 * (guincho + rosnado + ruido)
 		v = tanh(v * 1.6)
 		amostras[i] = v
 		pico = maxf(pico, absf(v))

@@ -33,9 +33,9 @@ var cutscene_lock: bool = false   # Parado olhando uma cena (ex.: o padre te tra
 
 # Configurações de Jumpscare por Nível de Captura (Captura 1, 2 e 3)
 @export_group("Jumpscare Escalável")
-@export var jumpscare_durations: Array[float] = [2.2, 2.6, 3.2]
+@export var jumpscare_durations: Array[float] = [1.1, 1.3, 1.5]   # susto novo: ui/susto_hud.gd (mesmas durações)
 @export var jumpscare_pitches: Array[float] = [1.0, 0.85, 0.70]
-@export var jumpscare_volumes_db: Array[float] = [0.0, 4.0, 7.5] # Volume calibrado para não clipar o bus Master
+@export var jumpscare_volumes_db: Array[float] = [-80.0, -80.0, -80.0] # grito antigo do banco mudo: o grito vem do ui/susto_hud.gd
 @export var jumpscare_shake_multipliers: Array[float] = [1.0, 1.5, 2.0]
 
 # Barulho que o fantasma pode ouvir

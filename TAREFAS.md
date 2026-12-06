@@ -500,5 +500,11 @@ zip novo no fim.
   3 gritos de captura, 2 de perseguição, 4 passos arrastados), `scripts/vozes_padre.gd` (`lista`, `sortear`). Volume igualado
   (RMS ~-21 sussurro, -18/-20 resto, -15 gritos; pico -1 dB). Fontes em assets/LICENCAS.md. FALTA: nomes CC-BY na tela de
   créditos (Little Robot Sound Factory, lichreaper) e ouvir/curar (escolhidos por análise, não por ouvido). Claude do navegador liga no padre.
-- [ ] 12. Susto da captura: NÃO FEITO nesta rodada (limite de uso).
+- [x] 12. Susto da captura (`ui/susto_hud.gd` no nó HUD/JumpscareControl do player.tscn): rosto do monstro novo em close
+  (renders em `assets/susto/rosto_1..3.png`, boca fechada -> aberta -> escancarada), pulo de 0,09 s, tremor de câmera
+  (h/v_offset), vinheta, flash vermelho e o grito de `audio/voz_padre` (VozesPadre). 1ª 1,1 s (grito), 2ª 1,3 s (grito +
+  rosnado, flashes), 3ª 1,5 s (estroboscópio, dois gritos + rosnado). O susto antigo do player.gd fica invisível (o HUD zera o
+  `modulate` do que ele cria) e o grito antigo do banco ficou mudo. player.gd: só os parâmetros (durações 1,1/1,3/1,5 e volume
+  do grito antigo -80). susto.gd: o som gerado virou só a pancada grave. Mandíbula do "esticado" corrigida (dobradiça atrás,
+  máscara termina na boca, goela escura) - também no jogo.
 
