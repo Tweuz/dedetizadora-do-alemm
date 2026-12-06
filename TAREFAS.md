@@ -325,4 +325,15 @@ antes da aprovação.
     - "b": tudo sintetizado, mais grave e sombrio (pancada de 70 Hz, sino, drone na pausa). Um pouco mais alto no clique.
   Volumes (pico na saída): tic -20 dB, tique do slider -19, clique -8, voltar -14, pausa -8. Legendas: não pus som (a
   legenda é do historia.gd); se quiser, um som de papel baixinho ao aparecer o bilhete/legenda.
+- [x] Van da abertura refeita por código (`scripts/van.gd`, nó VanDetalhes na Van do abertura.tscn; colisão igual):
+  perfil de van (capô curto, para-brisa inclinado, teto com rack), lataria com tinta gasta azul-petróleo + manchas de
+  ferrugem (Poly Haven rust_coarse_01, CC0) + barro subindo das rodas (cor dos vértices), vidros escuros, pneus com banda
+  e calota, faróis fracos (só brilho, sem luz de verdade), lanternas, grade cromada, para-choques, retrovisores, frisos e
+  maçanetas, placa Mercosul "DDA6E66", letreiro "DEDETIZADORA DO ALÉM" com logo de barata riscada e telefone 0800 666.
+  ALTERNATIVAS:
+    - APLICADA: a van por código acima (combina com o resto, que também é por código; ~45 peças, sem luz extra).
+    - Kenney Car Kit (CC0, tem "van" e "delivery"): não consegui baixar sozinho (o site pede sessão no navegador). Se
+      quiser comparar, baixe em kenney.nl/assets/car-kit e ponha o zip na pasta do jogo: eu escureço a textura (como o
+      Graveyard Kit) e mostro lado a lado. É mais "brinquedo" (cartunesco) que a atual.
+    - Variação de cor: van branca encardida (mais "empresa de dedetização"), trocando COR_LATARIA em van.gd.
 

@@ -1,10 +1,11 @@
-[gd_scene load_steps=24 format=3 uid="uid://abertura_scene_dedetizadora"]
+[gd_scene load_steps=25 format=3 uid="uid://abertura_scene_dedetizadora"]
 
 [ext_resource type="Script" path="res://scripts/abertura.gd" id="1_abertura"]
 [ext_resource type="PackedScene" uid="uid://placa_aviso_dedetizadora" path="res://scenes/placa_aviso.tscn" id="2_placa"]
 [ext_resource type="PackedScene" uid="uid://lamp_post_dedetizadora" path="res://scenes/lamp_post.tscn" id="4_lamp"]
 [ext_resource type="Script" path="res://scripts/flickering_lamp.gd" id="5_flicker"]
 [ext_resource type="Texture2D" path="res://assets/texturas/rusty_painted_metal.png" id="6_vantex"]
+[ext_resource type="Script" path="res://scripts/van.gd" id="7_van"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_WildTerrain"]
 albedo_color = Color(0.08, 0.11, 0.07, 1)
@@ -163,6 +164,9 @@ mesh = SubResource("Mesh_Wheel")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Van"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("Shape_Van")
+
+[node name="VanDetalhes" type="Node3D" parent="Van"]
+script = ExtResource("7_van")
 
 [node name="SpawnPoints" type="Node3D" parent="."]
 

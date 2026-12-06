@@ -39,6 +39,7 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 | `rusty_painted_metal.png` | https://polyhaven.com/a/rusty_painted_metal | Amal Kumar | lataria da van da abertura (`scenes/abertura.tscn`, Mat_VanBody/Mat_VanStripe), em tons de cinza tingida de azul |
 | `metal_plate_02.png` | https://polyhaven.com/a/metal_plate_02 | Rob Tuytel | carcaça do detector na mão (`scenes/detector.tscn`) |
 | `poly_wool_herringbone.png` | https://polyhaven.com/a/poly_wool_herringbone | colormass, Rico Cilliers | batina do padre (`scripts/padre_textura.gd`, nó PadreTextura em `scenes/ghost.tscn`) |
+| `rust_coarse_01.png` | https://polyhaven.com/a/rust_coarse_01 | Dimitrios Savva, Rico Cilliers | manchas de ferrugem da van (`scripts/van.gd`, detail com máscara de ruído) |
 
 Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 
