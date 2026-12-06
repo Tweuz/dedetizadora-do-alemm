@@ -58,6 +58,7 @@ func _ready() -> void:
 	_musica.stream = som
 	add_child(_musica)
 	visibility_changed.connect(_ao_mudar_visibilidade)
+	_versao_de_cima.call_deferred(not visible)
 	# Voltou de uma partida que acabou (ex.: o anfitrião caiu): sem intro, com o aviso na tela
 	if Engine.has_meta("menu_status"):
 		var aviso: String = str(Engine.get_meta("menu_status"))
@@ -73,6 +74,7 @@ func _ready() -> void:
 		_tocar_intro()
 
 func _ao_mudar_visibilidade() -> void:
+	_versao_de_cima(not visible)
 	if _musica == null:
 		return
 	if visible:
@@ -255,6 +257,17 @@ func _construir_versao() -> void:
 	v.offset_bottom = -6
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(v)
+
+# A partida mostra a versão no canto de cima (rótulo do nó Historia). Com o menu
+# aberto ela fica só aqui embaixo: esconde a de cima e mostra de novo ao sair do menu.
+func _versao_de_cima(mostrar: bool) -> void:
+	var hist := get_tree().root.find_child("Historia", true, false)
+	if hist == null:
+		return
+	var txt := Versao.texto()
+	for l in hist.find_children("*", "Label", true, false):
+		if (l as Label).text == txt:
+			(l as Label).visible = mostrar
 
 # ---------------------------------------------------------------- intro
 
