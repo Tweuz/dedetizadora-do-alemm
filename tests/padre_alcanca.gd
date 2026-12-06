@@ -41,9 +41,14 @@ func _process(_d: float) -> bool:
 		p.cutscene_lock = true  # parado
 		if p.lives < 3:
 			print("PEGOU   ", cenarios[cen][0], " em ", snappedf(now - t_ini, 0.1), "s")
-			cen += 1; estado = 1 if cen < cenarios.size() else 3; return false
+			cen += 1; estado = 4 if cen < cenarios.size() else 3; t_ini = now; return false
 		if now - t_ini > 20.0:
 			print("NAO PEGOU ", cenarios[cen][0], " ghost em ", g.global_position, " estado=", g.current_state, " dist=", snappedf(g.global_position.distance_to(p.global_position),0.1))
 			cen += 1; estado = 1 if cen < cenarios.size() else 3
+	# Depois de uma captura o padre carrega o jogador (cena longa): espera acabar antes do próximo cenário
+	if estado == 4:
+		p.cutscene_lock = false
+		if now - t_ini > 25.0:
+			estado = 1
 	if estado == 3: quit()
 	return false

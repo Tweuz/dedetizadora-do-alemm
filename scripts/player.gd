@@ -564,7 +564,8 @@ func server_request_drop_item(slot_idx: int, _drop_pos_cliente: Vector3) -> void
 	# Spawna o item de volta no chão
 	var nm = get_tree().current_scene
 	if nm and nm.has_method("spawn_item_in_world"):
-		nm.spawn_item_in_world(item_id, item_name, drop_pos)
+		var cor_item: Color = item_data.get("color", Color.WHITE)
+		nm.spawn_item_in_world(item_id, item_name, drop_pos, cor_item)
 
 # ==============================================================================
 # BARULHO (O FANTASMA OUVE) E ITEM NA MÃO
@@ -881,7 +882,7 @@ func server_soltar_inventario() -> void:
 			var pos: Vector3 = global_position + Vector3(cos(ang), 0.3, sin(ang)) * 0.9
 			var qtd: int = int(it.get("count", 1)) if it.get("id") == "bala" else 1
 			for k in range(qtd):
-				nm.spawn_item_in_world(it["id"], it["name"], pos)
+				nm.spawn_item_in_world(it["id"], it["name"], pos, it.get("color", Color.WHITE))
 		n += 1
 	inventory.clear()
 	rpc_sync_inventory.rpc(inventory)

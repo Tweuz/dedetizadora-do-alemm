@@ -38,6 +38,8 @@ var _items_already_spawned: bool = false
 var _spawned_items_data: Array[Dictionary] = [] # Salva para sincronizar clientes que conectam depois
 
 func _ready() -> void:
+	# Menu de pausa (Esc na partida)
+	add_child(preload("res://ui/pausa.gd").new())
 	# Conecta os sinais da interface de usuário (menu)
 	menu.host_requested.connect(_on_host_requested)
 	menu.join_requested.connect(_on_join_requested)
@@ -213,13 +215,11 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
 	print("[MULTIPLAYER] O servidor foi desconectado.")
 	multiplayer.multiplayer_peer = null
-	
-	for child in players_container.get_children():
-		child.queue_free()
-		
-	menu.visible = true
-	menu.set_status("A conexão com o servidor foi encerrada.")
+	# O mundo todo tinha o estado do anfitrião (portão, itens, padre, puzzles): recomeça limpo
+	# e volta ao menu com o aviso.
+	Engine.set_meta("menu_status", "O anfitrião saiu da partida. Você voltou ao menu.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().call_deferred("reload_current_scene")
 
 # ==============================================================================
 # SPAWN DE PERSONAGENS E FANTASMA
@@ -403,6 +403,8 @@ func spawn_item_in_world(item_id: String, display_name: String, pos: Vector3, cu
 		# Cores padrão por tipo de item
 		match item_id:
 			"livro": final_color = Color(0.85, 0.45, 0.1)
+			"chave_cela": final_color = Color(0.85, 0.5, 0.1)
+			"pe_de_cabra": final_color = Color(0.45, 0.45, 0.5)
 			"chave_subsolo": final_color = Color(0.2, 0.8, 0.9)
 			"chave_cripta": final_color = Color(0.9, 0.85, 0.1)
 			"arma": final_color = Color(0.15, 0.15, 0.2)

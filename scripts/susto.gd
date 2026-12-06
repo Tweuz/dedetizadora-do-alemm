@@ -157,7 +157,16 @@ static func falar(texto: String) -> void:
 # SOM DO SUSTO (gerado por código): pancada grave + guincho dissonante + rosnado.
 # Vem com volume alto e normalizado, independente do resto do banco de sons.
 # ------------------------------------------------------------------------------
+static var _som_cache: Dictionary = {}
+
+# O som custa ~100 mil amostras em GDScript (dava um engasgo na hora do susto): gera uma vez por duração
 static func fazer_som(duracao: float = 2.6) -> AudioStreamWAV:
+	var chave: int = int(round(duracao * 10.0))
+	if not _som_cache.has(chave):
+		_som_cache[chave] = _gerar_som(duracao)
+	return _som_cache[chave]
+
+static func _gerar_som(duracao: float) -> AudioStreamWAV:
 	var taxa: int = 44100
 	var n: int = int(taxa * duracao)
 	var dados := PackedByteArray()

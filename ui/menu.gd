@@ -58,7 +58,19 @@ func _ready() -> void:
 	_musica.stream = som
 	add_child(_musica)
 	visibility_changed.connect(_ao_mudar_visibilidade)
-	_tocar_intro()
+	# Voltou de uma partida que acabou (ex.: o anfitrião caiu): sem intro, com o aviso na tela
+	if Engine.has_meta("menu_status"):
+		var aviso: String = str(Engine.get_meta("menu_status"))
+		Engine.remove_meta("menu_status")
+		_intro_ativa = false
+		var intro0 := get_node_or_null("Intro")
+		if intro0:
+			intro0.queue_free()
+		_mostrar("principal")
+		set_status(aviso)
+		_musica.play()
+	else:
+		_tocar_intro()
 
 func _ao_mudar_visibilidade() -> void:
 	if _musica == null:

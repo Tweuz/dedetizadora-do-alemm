@@ -1193,7 +1193,11 @@ func _state_chase_process(delta: float) -> void:
 			return
 
 	# Move-se na direção do jogador em velocidade de perseguição
-	nav_agent.target_position = _current_target_player.global_position
+	# Recalcula o caminho só a cada 0,2 s (a cada frame era caro e não muda o resultado)
+	_repath_t -= delta
+	if _repath_t <= 0.0 or nav_agent.is_navigation_finished():
+		_repath_t = 0.2
+		nav_agent.target_position = _current_target_player.global_position
 	_move_along_path(chase_speed * _rage_mult(), delta)
 
 	# Rede de segurança: se o caminho acabou e ele continua longe (jogador num lugar que a
@@ -1284,6 +1288,7 @@ const FalasPadre = preload("res://scripts/falas_padre.gd")
 const VOZ_ALCANCE_PERTO: float = 9.0
 const VOZ_ALCANCE_BUSCA: float = 16.0
 var _voz_cd: float = 12.0
+var _repath_t: float = 0.0
 var _grito_cd: float = 0.0
 
 func _vigiar_voz(delta: float) -> void:
@@ -1394,6 +1399,9 @@ func prender_na_cela(player: CharacterBody3D) -> void:
 	# 1) Preso dentro da cela, olhando pra grade; o padre entra junto
 	player.rpc_teleport.rpc(preso_pos)
 	await get_tree().create_timer(0.15).timeout
+	if not is_instance_valid(player):  # o jogador saiu da partida durante a cena
+		_script_lock = false
+		return
 	player.rpc_cutscene.rpc(11.0, Vector3(preso_pos.x - 8.0, 1.5, preso_pos.z), "%s... agora você é meu." % str(player.get("player_name")))
 	global_position = Vector3(preso_pos.x - 1.4, 0.0, preso_pos.z)
 	rotation.y = _yaw_para(global_position, preso_pos)
@@ -1417,6 +1425,10 @@ func prender_na_cela(player: CharacterBody3D) -> void:
 		hist._definir("cela_aberta", false)
 	await get_tree().create_timer(0.7).timeout
 	_sorrir.rpc()
+	if not is_instance_valid(player):
+		_script_lock = false
+		current_state = State.PATROL
+		return
 
 	# 4) Se alguém estiver olhando pra ele nesse momento, ele vira o rosto de uma vez e vai atrás
 	var testemunha: CharacterBody3D = null

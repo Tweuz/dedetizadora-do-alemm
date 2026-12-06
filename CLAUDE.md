@@ -50,6 +50,10 @@ As descrições de dificuldade não citam o monstro (não entregar que é um pad
 `ghost.gd` (`_vigiar_voz`, `_falar_para`) só fala quando está perto (9 m; 16 m na busca), com cooldown. Legenda via `Historia._avisar_peer`,
 voz do sistema via `rpc_falar` (TTS, se existir) e sussurro 3D. Grito ao começar perseguição (cooldown 14 s). Teste: `tests/padre_voz.gd`.
 
+## Pausa
+`ui/pausa.gd` (CanvasLayer criado pelo network_manager): Esc abre; o jogo continua; o jogador local fica travado (`cutscene_lock`).
+Host caindo: `_on_server_disconnected` recarrega a cena e o menu mostra o aviso (`Engine.meta menu_status`).
+
 ## Menu e configurações
 `ui/menu.gd` monta tudo por código: intro -> principal (Jogar, Convidar amigos, Configurações, Sair) -> dificuldade -> `host_requested`.
 Configurações em `scripts/configuracoes.gd` (salva em user://configuracoes.cfg): volume, qualidade Baixo/Médio/Alto, resolução 3D,
@@ -67,9 +71,7 @@ Teste: `tests/subsolo_salas.gd`.
 (O código de corda foi removido.)
 
 ## Pendências conhecidas
-- Host caindo deixa o cliente com estado velho.
-- Chave da cela e pé de cabra voltam cinza ao soltar: no chão o modelo já vem do id (`item_modelos.gd`), falta a cor
-  no inventário/mão. Menu não desabilita botões ao conectar.
+- Cor do item na mão/inventário (o chão já está certo). Botões do menu já desabilitam ao conectar.
 - Revisão linha por linha ainda não feita em mapa/cenas.
 
 ## Testes

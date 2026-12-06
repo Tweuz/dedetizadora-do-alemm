@@ -223,6 +223,14 @@ Os botões já ficam desabilitados enquanto conecta. O texto "Jogando como" NÃO
 PENDENTE: tela cheia não deu para testar aqui sem tela (o checkbox chama Config.aplicar); o rótulo "build B-0221" no canto vem
 do historia.gd (não mexi).
 
+## Feito pelo Claude do navegador (06/12/2026)
+- Menu de pausa (Esc): `ui/pausa.gd` (volume, resolução 3D, tela cheia, vsync, voltar ao menu, sair). O jogo não pausa (online).
+- Host caindo: o cliente recarrega a cena e volta ao menu com aviso.
+- Itens soltos mantêm a cor (inventário -> chão); cores padrão de chave_cela e pe_de_cabra.
+- Padre: som do susto em cache (sem engasgo), recálculo de caminho a cada 0,2 s, cena da cela segura se o jogador sair.
+- `tests/padre_alcanca.gd`: os 2 casos que "falhavam" eram do teste (cena de carregar da captura anterior ainda rodando). Agora 5/5.
+- Steam: `docs/STEAM_INTEGRACAO.md` (passo a passo, não testado).
+
 ## Para o Claude (navegador) fazer depois
 - `tests/padre_alcanca.gd`: `capela_vao_leste_fundo` e `canto_oeste_altar` dão NAO PEGOU (padre fica em Busca longe, 35-57 m).
   Já falhava antes da troca dos túmulos (conferido em 05/12/2026, mesmo resultado com e sem a mudança).
