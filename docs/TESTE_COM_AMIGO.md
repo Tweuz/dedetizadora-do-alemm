@@ -26,3 +26,11 @@ Como o jogo usa ENet direto (UDP, porta 7777), vocês precisam estar na "mesma r
 
 ## Mais pra frente (Steam)
 Com o plugin GodotSteam, o jogo pode usar a rede da Steam (convite de amigo, sem IP). Isso fica para quando for publicar.
+
+## Gerar o .exe de novo (com o ícone)
+1. Baixar o `rcedit-x64.exe` (https://github.com/electron/rcedit/releases, v2.0.0) e deixar em `Documentos/jogo/ferramentas/`.
+2. No Godot: Editor > Configurações do Editor > Exportar > Windows > Rcedit: apontar para esse arquivo
+   (no PC do Mateus já está configurado).
+3. Projeto > Exportar > Windows Desktop > Exportar Projeto (Release) para `build_teste/dedetizadora-teste/DedetizadoraDoAlem.exe`.
+   O preset já usa `res://icone.ico` (olho vermelho) e preenche nome, empresa e versão do .exe.
+4. Zipar a pasta `dedetizadora-teste` (com LEIA-ME.txt e LICENCA_GODOT.txt).

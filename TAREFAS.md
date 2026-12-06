@@ -283,3 +283,19 @@ Ficou pendente (precisa de gente):
   -5 dB (sussurro ambiente da abertura e da árvore viva subiu 5 dB para ficar igual). Agora: portão -16, sussurro da
   fala -15, grito da perseguição -7 (pico -2,7), corvo a 10 m -18,5, vento -22 dB (média). tests/padre_voz.gd 4/4
   (fala perto com legenda + sussurro, calado longe, nome do jogador na frase).
+- [x] Ícone do .exe: olho vermelho com pupila em fenda (o mesmo do padre) desenhado por script, `icone.ico`
+  (16 a 256 px) e `icone.png` (ícone do projeto e da janela: `config/icon` e `config/windows_native_icon`).
+  rcedit v2.0.0 (GitHub da Electron) em `Documentos/jogo/ferramentas/`, configurado nas Configurações do Editor;
+  preset com `modify_resources=true`, ícone e copyright. Conferido: o .exe mostra o olho, nome/empresa/versão
+  certos e abre normal. Zip de teste gerado de novo: `build_teste/dedetizadora-teste.zip` (44 MB, fora do repo).
+  Passo a passo em docs/TESTE_COM_AMIGO.md.
+
+### Pendente desta rodada (para conferir com tela/ouvido)
+- Ouvir o corvo no jogo: o grasnado foi sintetizado e conferido só por espectrograma; se soar artificial, trocar
+  por uma gravação CC0 (ex.: Freesound com filtro CC0, que pede login para baixar).
+- Volumes foram medidos no Master com distâncias típicas, não numa partida inteira; vale uma rodada de ouvido
+  (principalmente o sussurro junto com a voz TTS do padre).
+- A textura da batina do padre é sutil (batina quase preta, de propósito); no jogo escuro quase não aparece.
+- O pé de cabra mudou para aço cinza com fita vermelha no cabo também no chão (antes era pintado de vermelho).
+- O rcedit não é assinado (é o oficial da Electron). O .exe continua sem assinatura digital: o aviso do SmartScreen
+  continua até ter certificado (ver docs/STEAM_REQUISITOS.md).
