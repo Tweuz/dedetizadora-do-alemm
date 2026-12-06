@@ -513,7 +513,7 @@ func _construir_configuracoes() -> void:
 	_ui_efeitos = _caixa_marcar(Config.efeitos, func(on: bool) -> void:
 		if not _carregando_ui:
 			Config.efeitos = on; Config.aplicar(get_tree()))
-	_linha(c, "Efeitos pesados (neblina e oclusão)", _ui_efeitos)
+	_linha(c, "Efeitos pesados (oclusão de ambiente)", _ui_efeitos)
 	_linha(c, "Brilho", _slider(0.7, 1.5, Config.brilho, 0.05, func(v: float) -> void:
 		Config.brilho = v; Config.aplicar(get_tree())))
 	_linha(c, "Tela cheia", _caixa_marcar(Config.tela_cheia, func(on: bool) -> void:

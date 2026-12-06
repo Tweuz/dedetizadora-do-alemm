@@ -367,7 +367,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
 uniform sampler2D ruido : repeat_enable, filter_linear;
 uniform sampler2D tex_prof : hint_depth_texture, filter_linear;
-uniform vec4 cor : source_color = vec4(0.44, 0.47, 0.43, 0.26);
+uniform vec4 cor : source_color = vec4(0.3, 0.32, 0.31, 0.17);
 uniform float desloc = 0.0;
 void fragment() {
 	vec2 uv = UV;

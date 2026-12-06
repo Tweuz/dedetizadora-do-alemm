@@ -15,7 +15,7 @@ static var tela_cheia: bool = true
 static var vsync: bool = true
 static var escala_3d: float = 0.8      # 0.5 a 1.0 (resolução de renderização)
 static var sombras: bool = true
-static var efeitos: bool = false       # ambiente pesado: SSAO e névoa volumétrica
+static var efeitos: bool = false       # ambiente pesado: oclusão de ambiente (SSAO)
 static var brilho: float = 1.0         # 0.7 a 1.5
 static var vol_geral: float = 0.8      # 0 a 1
 static var vol_musica: float = 0.7     # 0 a 1
@@ -103,4 +103,4 @@ static func aplicar_ao_vivo(arvore: SceneTree) -> void:
 		if env:
 			env.adjustment_brightness = brilho
 			env.ssao_enabled = efeitos
-			env.volumetric_fog_enabled = efeitos
+			env.volumetric_fog_enabled = false   # tirada (véu cinza); "efeitos" = só a oclusão

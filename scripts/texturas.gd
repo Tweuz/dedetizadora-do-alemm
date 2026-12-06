@@ -97,7 +97,8 @@ static func aplicar(m: StandardMaterial3D, tipo: String, ladrilho_m: float) -> b
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / ladrilho_m
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	# anisotrópico: chão e paredes de longe/de lado ficam nítidos (antes borrava)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
 	var n := normal(tipo)
 	if n:
 		m.normal_texture = n

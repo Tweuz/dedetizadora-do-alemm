@@ -17,21 +17,24 @@ const Texturas := preload("res://scripts/texturas.gd")
 @export var moon_energy: float = 1.05   # era 0,8: cemitério legível sem lanterna (só o exterior; subsolo não recebe lua)
 @export var ambient_color: Color = Color(0.16, 0.20, 0.30)
 @export var ambient_energy: float = 0.45
-@export var fog_color: Color = Color(0.085, 0.095, 0.085)   # cinza-esverdeado (era azul 0.07, 0.09, 0.13; mesmo brilho)
-@export var fog_density: float = 0.028
-@export var glow_intensity: float = 0.8
-@export var contrast: float = 1.15
-@export var saturation: float = 0.85
+@export var fog_color: Color = Color(0.016, 0.018, 0.022)   # quase preto: o longe some no escuro (antes cinza 0.085 = véu cinza em tudo)
+@export var fog_density: float = 0.03
+@export var glow_intensity: float = 0.6
+@export var contrast: float = 1.0      # o do Godot gira em 0,5 e apaga o escuro: o contraste vem da curva (ps1_preto/ps1_gama)
+@export var saturation: float = 1.15
 
 @export_group("Estilo retrô (PS1)")
 @export var ps1_enabled: bool = true               # Pixelado + poucas cores + dither, como jogo de PS1
 @export var ps1_resolution: Vector2 = Vector2(427, 240) # Quanto menor, mais pixelado (ex.: 320x180)
 @export var ps1_color_levels: float = 24.0         # Níveis por canal (menos = mais "paleta limitada")
 @export var ps1_dither: float = 0.05
+@export var ps1_preto: float = 0.012      # tudo abaixo disto vira preto de verdade (tira o véu)
+@export var ps1_gama: float = 1.0         # > 1 = mais contraste nos tons escuros/médios
+@export var ps1_ganho: float = 1.25       # clareia o que tem luz (o preto continua preto): mais contraste
 
 @export_group("Tela")
 @export var vignette_strength: float = 0.7
-@export var grain_strength: float = 0.06
+@export var grain_strength: float = 0.035
 
 @export_group("Texturas")
 @export var textures_enabled: bool = true
@@ -83,7 +86,7 @@ func _setup_environment() -> void:
 
 	env.glow_enabled = true
 	env.glow_intensity = glow_intensity
-	env.glow_bloom = 0.1
+	env.glow_bloom = 0.0   # bloom > 0 espalha brilho na tela toda (névoa cinza); só as luzes brilham
 
 	env.adjustment_enabled = true
 	env.adjustment_contrast = contrast
@@ -94,9 +97,8 @@ func _setup_environment() -> void:
 	cfg.carregar()
 	env.adjustment_brightness = cfg.brilho
 	env.ssao_enabled = cfg.efeitos
-	env.volumetric_fog_enabled = cfg.efeitos
-	env.volumetric_fog_density = 0.012
-	env.volumetric_fog_albedo = Color(0.42, 0.46, 0.42)
+	# Névoa volumétrica tirada: era o véu cinza-azulado por cima de tudo no Alto
+	env.volumetric_fog_enabled = false
 
 func _setup_moonlight() -> void:
 	var moon := get_parent().find_child("DirectionalLight3D", true, false) as DirectionalLight3D
@@ -174,6 +176,9 @@ uniform bool ps1 = false;
 uniform vec2 pixel_res = vec2(427.0, 240.0);
 uniform float color_levels = 24.0;
 uniform float dither_strength = 0.05;
+uniform float preto = 0.018;
+uniform float gama = 1.0;
+uniform float ganho = 1.25;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -196,10 +201,15 @@ void fragment() {
 		vec2 cell = floor(SCREEN_UV * pixel_res);
 		vec2 uv = (cell + 0.5) / pixel_res;
 		vec3 c = texture(screen_tex, uv).rgb;
-		c += (bayer4(ivec2(cell)) - 0.5) * dither_strength;
+		// curva: ponto de preto + gama (preto de verdade, contraste sem apagar o escuro)
+		c = pow(max(c - preto, vec3(0.0)) / (1.0 - preto), vec3(gama)) * ganho;
+		// dither proporcional ao degrau de cor e sumindo no preto (preto fica preto)
+		float lum = max(c.r, max(c.g, c.b));
+		c += (bayer4(ivec2(cell)) - 0.5) * dither_strength * smoothstep(0.0, 0.1, lum);
 		c = floor(c * color_levels + 0.5) / color_levels;
 		c = mix(c, vec3(0.0), v * vignette_strength);
-		c += g;
+		c += g * (0.25 + lum);   // granulado mais forte no claro, quase nada no preto
+		c = max(c, vec3(0.0));
 		COLOR = vec4(c, 1.0);
 	} else {
 		COLOR = vec4(vec3(0.0) + g, v * vignette_strength + abs(g));
@@ -214,6 +224,9 @@ void fragment() {
 	_vignette_material.set_shader_parameter("pixel_res", ps1_resolution)
 	_vignette_material.set_shader_parameter("color_levels", ps1_color_levels)
 	_vignette_material.set_shader_parameter("dither_strength", ps1_dither)
+	_vignette_material.set_shader_parameter("preto", ps1_preto)
+	_vignette_material.set_shader_parameter("gama", ps1_gama)
+	_vignette_material.set_shader_parameter("ganho", ps1_ganho)
 	rect.material = _vignette_material
 	layer.add_child(rect)
 
