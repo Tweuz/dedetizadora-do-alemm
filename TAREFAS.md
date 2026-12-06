@@ -173,11 +173,19 @@ Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem c
   normalizado por tipo (grito 0,95, vento 0,7, passos 0,6, folhagem 0,5). PENDENTE: nao deu para OUVIR aqui; o Mateus
   precisa escutar no jogo e dizer se algum esta alto/baixo/feio. Corvo nao tem som (nenhum CC0 bom achado).
 
-## Preparar a Steam sem pagar nada (so deixar pronto)
+## [x] Preparar a Steam sem pagar nada (so deixar pronto)
 - Pasta `loja_steam/` com: rascunho da descricao (EN e PT), lista de tags, 5+ screenshots em 1920x1080 (tirar do jogo), capsulas
   (artes sem texto alem do nome) e roteiro do trailer. Ver `docs/STEAM_REQUISITOS.md`.
 - Preset de exportacao Windows em modo Release (nao debug) e testar instalacao limpa.
 - Tela de creditos (CC0, Meshy se usar, Godot) acessivel pelo menu.
+FEITO: `loja_steam/` com README (tabela de tamanhos), descricao_pt.md e descricao_en.md (curta + longa, sem entregar o
+monstro), tags.md (20 tags, generos, classificacao, declaracao de IA), roteiro_trailer.md (72 s, cena por cena), 7
+screenshots 1920x1080 (renderizados do jogo no Alto) e 9 capsulas nos tamanhos da Steam (header, pequena, principal,
+vertical, biblioteca 600x900, hero 3840x1240 sem texto, logo transparente, fundo da pagina). Preset de exportacao
+`export_presets.cfg` (Windows Desktop, Release, pck embutido, sem console; tests/docs/loja_steam ficam fora). Modelos de
+exportacao 4.7.2 instalados no PC. Tela CREDITOS no menu (Godot/MIT, Poly Haven, Kenney, autores dos sons).
+PENDENTE: gravar o trailer; "instalacao limpa pela Steam" so da para testar com conta Steamworks; o .exe nao tem icone
+proprio (precisa do rcedit configurado no Godot: Editor > Configuracoes > Exportar > Windows > rcedit).
 
 ## [x] Menu novo (intro + menu principal + dificuldade + configurações): ver em tela
 O Claude do navegador montou tudo por código em `ui/menu.gd` (sem ver na tela). Abrir o jogo, tirar prints de cada tela
