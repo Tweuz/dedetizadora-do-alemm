@@ -102,9 +102,16 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 - `risada_01`, `risada_02`: "Evil Laugh" e "Evil Laugh 2", **AntumDeluge**, CC0, https://opengameart.org/content/evil-laugh e https://opengameart.org/content/evil-laugh-2
 - `risada_03`, `risada_04`, `grito_captura_02`, `grito_perseguicao_02`: "Horror Sound Effects Library", **Little Robot Sound Factory**, CC-BY 3.0 (crédito pelo nome), https://opengameart.org/content/horror-sound-effects-library
 - `sussurro_05`, `sussurro_06`, `sussurro_08`, `respiracao_01`, `respiracao_02`, `respiracao_04`: "Lich's Horror Voicepack", **lichreaper**, CC-BY 3.0, https://opengameart.org/content/lichs-horror-voicepack
+- Rodada 5: `sussurro_01..08` refeitos SEM vocoder (antes a fase sorteada deixava a voz sintética): voz humana gravada do
+  "Lich's Horror Voicepack" (**lichreaper**, CC-BY 3.0: cultist chant/idle, hollowman idle/active, creaker idle), mais grave e perto do ouvido.
 - `passos_01..04`: síntese própria do projeto (sem material de terceiros).
 - Não usado: "ghost voice pack" (licença em branco), "Big Monster Moan" (CC-BY-SA/GPL). freesound exige conta (não usado).
 - CRÉDITOS (CC-BY): "Little Robot Sound Factory" e "lichreaper" estão na tela de créditos (`ui/menu.gd`, CREDITOS).
+
+## Susto (`audio/susto/`, `assets/susto/`)
+- `grito_susto_1..3.ogg`: montagem própria com "Scream_Male_00/01/03" da "Horror Sound Effects Library" (**Little Robot Sound Factory**,
+  CC-BY 3.0, https://opengameart.org/content/horror-sound-effects-library) mais grave, + `grito_captura_01..03` (acima) + soco grave por síntese própria; saturado.
+- `rosto_1..3.png`: renders do próprio modelo do padre (padre_monstro.gd), editados (órbitas, sangue, mandíbula, cor). Sem material de terceiros.
 
 ## Jaulas (`audio/jaula/`)
 - `grade_abre.ogg`: trinco por síntese própria + "Gate_Open_00" da "Horror Sound Effects Library", **Little Robot Sound Factory**, CC-BY 3.0, https://opengameart.org/content/horror-sound-effects-library (mais grave e com reverb).

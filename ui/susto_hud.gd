@@ -20,8 +20,38 @@ const ROSTOS := [
 	preload("res://assets/susto/rosto_3.png"),
 ]
 const DURACAO := [1.1, 1.3, 1.5]
-const TREMOR := [0.035, 0.06, 0.09]          # câmera (h/v_offset, em metros)
-const VOLUME := [4.0, 6.0, 8.0]
+const TREMOR := [0.045, 0.075, 0.11]         # câmera (h/v_offset, em metros)
+# Grito do susto (rodada 5): grito humano grave + grito do monstro + soco grave, saturado
+# e bem mais alto (audio/susto, montado de audio/voz_padre e da Horror Sound Library)
+const GRITOS := [
+	preload("res://audio/susto/grito_susto_1.ogg"),
+	preload("res://audio/susto/grito_susto_2.ogg"),
+	preload("res://audio/susto/grito_susto_3.ogg"),
+]
+const VOLUME := [3.0, 4.5, 6.0]
+# Rosto com aberração de cor, faixas de glitch e chiado (mais forte a cada captura)
+const SHADER_ROSTO := """
+shader_type canvas_item;
+uniform float forca = 0.5;
+uniform float semente = 0.0;
+float h(float n) { return fract(sin(n * 91.345 + semente) * 47453.53); }
+void fragment() {
+	vec2 uv = UV;
+	float faixa = floor(uv.y * 24.0 + floor(TIME * 18.0) * 7.0);
+	float sorte = h(faixa);
+	if (sorte > 1.0 - 0.18 * forca) {
+		uv.x += (h(faixa + 3.0) - 0.5) * 0.12 * forca;
+	}
+	float ab = 0.012 * forca * (0.6 + 0.4 * sin(TIME * 40.0));
+	float r = texture(TEXTURE, uv + vec2(ab, 0.0)).r;
+	vec4 c = texture(TEXTURE, uv);
+	float b = texture(TEXTURE, uv - vec2(ab, 0.0)).b;
+	vec3 cor = vec3(r, c.g, b);
+	float chiado = h(floor(uv.x * 160.0) + floor(uv.y * 160.0) * 13.0 + floor(TIME * 30.0)) - 0.5;
+	cor += chiado * 0.12 * forca;
+	COLOR = vec4(cor, c.a) * COLOR;
+}
+"""
 
 var _rodando := false
 var _idx := 0
@@ -81,6 +111,13 @@ func _comecar() -> void:
 	rosto.pivot_offset = rosto.size / 2.0
 	rosto.scale = Vector2.ONE * 0.3
 	rosto.modulate = Color(1, 0.92, 0.88)
+	var sh := Shader.new()
+	sh.code = SHADER_ROSTO
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("forca", 0.45 + 0.3 * idx)
+	mat.set_shader_parameter("semente", randf() * 100.0)
+	rosto.material = mat
 
 	var vinheta := _novo(TextureRect.new()) as TextureRect
 	vinheta.texture = Susto.fazer_vinheta()
@@ -103,12 +140,12 @@ func _comecar() -> void:
 	texto.visible = false
 
 	# som: grito (e rosnado/segundo grito nas capturas seguintes)
-	_som(VozesPadre.sortear("grito_captura"), VOLUME[idx], 1.0 - 0.05 * idx)
+	_som(GRITOS[idx], VOLUME[idx], 1.0)
 	if idx >= 1:
-		_som(VozesPadre.sortear("rosnado"), VOLUME[idx] - 3.0, 0.85)
+		_som(VozesPadre.sortear("rosnado"), VOLUME[idx] - 4.0, 0.8)
 	if idx >= 2:
 		get_tree().create_timer(0.35).timeout.connect(func() -> void:
-			_som(VozesPadre.sortear("grito_captura"), VOLUME[idx] - 2.0, 0.78))
+			_som(VozesPadre.sortear("grito_captura"), VOLUME[idx] - 3.0, 0.72))
 
 	# pulo do rosto (0,09 s) e o escuro atrás
 	var t_in := create_tween().set_parallel()

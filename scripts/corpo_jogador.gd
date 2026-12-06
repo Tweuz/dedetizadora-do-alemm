@@ -135,6 +135,7 @@ func _montar() -> void:
 	pivo.scale = Vector3.ONE * esc
 	pivo.position.y = -pe * esc
 	_mascara()
+	_equipamento()
 	_lanterna_mao()
 	_sem_sombra(self)
 	# o próprio jogador não vê o próprio corpo (a sombra continua sendo a da cápsula)
@@ -190,6 +191,51 @@ func _mascara() -> void:
 		f.rotation = Vector3(PI / 2.0 - 0.5, 0, sx * 0.5)
 	var bico := _cilindro(raiz, borracha, 0.06, 0.08, Vector3(0, 0.07, 0.32))
 	bico.rotation.x = PI / 2.0
+
+# Dedetizador: tanque de veneno nas costas (com alças) e faixas refletivas no macacão
+func _equipamento() -> void:
+	var tronco: Node3D = _partes.get("torso")
+	if tronco == null:
+		return
+	var tanque_m := StandardMaterial3D.new()
+	tanque_m.albedo_color = Color(0.46, 0.41, 0.1)
+	tanque_m.roughness = 0.45
+	tanque_m.metallic = 0.3
+	var preto := StandardMaterial3D.new()
+	preto.albedo_color = Color(0.06, 0.06, 0.06)
+	preto.roughness = 0.7
+	var faixa := StandardMaterial3D.new()
+	faixa.albedo_color = Color(0.78, 0.78, 0.68)
+	faixa.roughness = 0.25
+	faixa.metallic_specular = 1.0
+	# filhos do tronco desfazem o esticão em Y do tronco (ESC_TRONCO_Y)
+	var raiz := Node3D.new()
+	raiz.name = "Equipamento"
+	raiz.scale = Vector3(1.0, 1.0 / ESC_TRONCO_Y, 1.0)
+	tronco.add_child(raiz)
+	var h := 0.244 * ESC_TRONCO_Y            # altura do tronco já esticado
+	# tanque (costas = -Z do modelo)
+	_cilindro(raiz, tanque_m, 0.078, h * 0.72, Vector3(0, h * 0.5, -0.2))
+	_cilindro(raiz, preto, 0.04, 0.05, Vector3(0, h * 0.89, -0.2))         # tampa
+	_cilindro(raiz, preto, 0.082, 0.025, Vector3(0, h * 0.13, -0.2))       # base
+	# mangueira: desce do tanque e vem para o lado direito do quadril
+	var mang := _cilindro(raiz, preto, 0.017, 0.3, Vector3(-0.12, h * 0.12, -0.12))
+	mang.rotation = Vector3(0.9, 0.0, 0.5)
+	# alças por cima dos ombros
+	for sx in [-1.0, 1.0]:
+		_caixa(raiz, preto, Vector3(0.045, 0.02, 0.26), Vector3(sx * 0.08, h + 0.005, 0.0))
+		_caixa(raiz, preto, Vector3(0.045, h * 0.85, 0.02), Vector3(sx * 0.08, h * 0.55, 0.125))
+	# faixa refletiva na cintura e no peito
+	_caixa(raiz, faixa, Vector3(0.305, 0.025, 0.246), Vector3(0, h * 0.12, 0.0))
+	_caixa(raiz, faixa, Vector3(0.305, 0.02, 0.246), Vector3(0, h * 0.62, 0.0))
+	# faixa refletiva abaixo do joelho
+	for nome in ["leg-right", "leg-left"]:
+		var perna: Node3D = _partes.get(nome)
+		if perna:
+			var pr := Node3D.new()
+			pr.scale = Vector3(1.0, 1.0 / ESC_PERNA_Y, 1.0)
+			perna.add_child(pr)
+			_caixa(pr, faixa, Vector3(0.145, 0.022, 0.192), Vector3(0, -0.2 * ESC_PERNA_Y * 0.55, 0.018))
 
 func _lanterna_mao() -> void:
 	var braco: Node3D = _partes.get("arm-right")
@@ -283,9 +329,12 @@ func _process(dt: float) -> void:
 	_tocar(anim)
 	if _anim and anim == "walk":
 		_anim.speed_scale = clampf(_vel / 2.6, 0.6, 1.6)
+	elif _anim and anim == "sprint":
+		_anim.speed_scale = clampf(_vel / 4.5, 1.0, 1.6)   # passada acompanha a velocidade (pé não escorrega)
 	elif _anim:
 		_anim.speed_scale = 1.0
 	_proporcao()
+	_vida(anim, dt, cabeca)
 	# lanterna ligada ou item na mão: braço direito para a frente (segue o olhar)
 	var lanterna_on := false
 	var fl = _p.get("flashlight")
@@ -299,6 +348,52 @@ func _process(dt: float) -> void:
 			var pitch := cabeca.rotation.x if cabeca else 0.0
 			# braço do modelo aponta para -X; gira para a frente (+Z do modelo) e acompanha o olhar
 			braco.rotation = Vector3(-pitch, PI / 2.0, 0.0)
+
+# Camada por cima da animação do Kenney (que é dura): inclina para a frente e balança
+# no passo (mais na corrida); parado respira e olha em volta devagar; a cabeça segue
+# o olhar do jogador para cima/baixo.
+var _incl := 0.0
+var _t := 0.0
+var _olhar := 0.0
+var _olhar_alvo := 0.0
+var _prox_olhar := 2.0
+
+func _vida(anim: String, dt: float, cabeca: Node3D) -> void:
+	_t += dt
+	var k := clampf(dt * 6.0, 0.0, 1.0)
+	var alvo := 0.0
+	var bob := 0.0
+	var pos := 0.0
+	if _anim and _anim.current_animation != "":
+		pos = _anim.current_animation_position / maxf(_anim.current_animation_length, 0.01)
+	match anim:
+		"sprint":
+			alvo = 0.13
+			bob = absf(sin(pos * TAU)) * 0.07
+		"walk":
+			alvo = 0.07
+			bob = absf(sin(pos * TAU)) * 0.035
+	_incl = lerpf(_incl, alvo, k)
+	rotation.x = -_incl                  # topo para -Z (para a frente)
+	position.y = bob
+	position.z = -_incl * 0.35           # o pé fica embaixo do corpo inclinado
+	var tronco: Node3D = _partes.get("torso")
+	var cab: Node3D = _partes.get("head")
+	# parado: respira (peito sobe e desce) e olha para os lados de vez em quando
+	if anim == "idle" or anim == "crouch":
+		if tronco:
+			tronco.scale.y *= 1.0 + 0.018 * sin(_t * 2.1)
+		_prox_olhar -= dt
+		if _prox_olhar <= 0.0:
+			_prox_olhar = randf_range(2.5, 5.5)
+			_olhar_alvo = randf_range(-0.6, 0.6) if randf() < 0.75 else 0.0
+	else:
+		_olhar_alvo = 0.0
+	_olhar = lerpf(_olhar, _olhar_alvo, clampf(dt * 2.5, 0.0, 1.0))
+	if cab:
+		var pitch := cabeca.rotation.x if cabeca else 0.0
+		cab.rotation.y += _olhar
+		cab.rotation.x += -pitch * 0.6 + _incl * 0.5   # na corrida a cabeça olha para a frente
 
 func _tocar(a: String) -> void:
 	if _anim == null or a == _atual or not _anim.has_animation(a):
