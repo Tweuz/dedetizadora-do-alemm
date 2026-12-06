@@ -437,7 +437,7 @@ Regras: nao mexer em historia.gd, ghost.gd, player.gd. Texturas ate 1K. FPS no B
 aqui e gerar o zip novo com a versao no nome no fim.
 
 ## RODADA 3 (feedback do Mateus apos ver tudo): olhos, monstro, voz e susto  [Claude Code]
-9. OLHOS NAS ARVORES, REFAZER: estao feios (parecem 2 olhos flutuando no nada). Mudar o LOCAL: so nas arvores bem no FUNDO do mapa,
+9. [x] OLHOS NAS ARVORES, REFAZER: estao feios (parecem 2 olhos flutuando no nada). Mudar o LOCAL: so nas arvores bem no FUNDO do mapa,
    as mais LONGE do jogador em largura e em comprimento (bordas e fim do cemiterio/floresta, nunca perto da estrada). E dar CORPO:
    uma silhueta escura de cabeca e ombro saindo de tras do tronco (so um pedaco), com os olhos dentro dela, olhando de lado para
    o caminho. Se nao ficar bom, remover. Mostrar prints de longe, no escuro.
@@ -465,3 +465,12 @@ zip novo no fim.
 - 4 jaulas + 4 pés de cabra + fluxo das 2 capturas (ver CLAUDE.md, seção Jaulas). Visual é só ferro simples: CC pode texturizar/melhorar
   (`scripts/jaulas_mundo.gd`, funções `_construir`/`_parede`), sem mudar nomes, grupos ("jaulas") nem ids ("jaula_N").
 - Falta: padre ficar olhando os puzzles e sussurrando; ligar `scripts/vozes_padre.gd` do CC no grito/sussurro da captura.
+
+### RODADA 3 feita (Claude Code no PC)
+- [x] 9. Vultos nas árvores (`scripts/olhos_espiando.gd`): só árvores das bordas/fundo (|x| >= 36 ou z <= -80, e a mais de
+  25 m da pista), 6 vultos. Cada um: cabeça comprida inclinada, pescoço e ombro caído saindo de trás do tronco (2/3 da cabeça
+  para fora), 4 dedos compridos agarrados na casca e os olhos "vazio" dentro do rosto. Ao sumir: pisca 2x e desliza para trás
+  do tronco; ao trocar de árvore, sai de trás do tronco devagar. Sem luz: o corpo tem um fio de "luar" (emissão 0.11 azulada),
+  senão some no breu. FPS igual (ruído).
+  OUTRAS: silhueta preta pura (some no escuro, só os olhos aparecem); rosto pálido (emissão 0.6: aparece muito, vira fantasma
+  de lençol). Para trocar: `_mat_vulto.emission` em `_criar_vulto`. Para remover: tirar `_olhos_espiando()` do exterior_detalhes.

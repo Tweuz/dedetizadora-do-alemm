@@ -32,13 +32,15 @@ func _initialize() -> void:
 		arv.add_child(a)
 	cam = Camera3D.new()
 	mundo.add_child(cam)
-	cam.position = Vector3(0, 1.7, 40)
-	cam.look_at(Vector3(0, 1.7, 0))   # olhando pela pista: ninguém de frente
+	cam.look_at_from_position(Vector3(0, 1.7, 40), Vector3(0, 1.7, 0))   # olhando pela pista: ninguém de frente
 	cam.current = true
 	esp = Node3D.new()
 	esp.set_script(Esp)
 	esp.set("arvores", arv)
 	mundo.add_child(esp)
+
+func p0_vulto(par: Node3D) -> Node3D:
+	return par.get_node("Vulto")
 
 func _process(_d: float) -> bool:
 	passo += 1
@@ -50,14 +52,15 @@ func _process(_d: float) -> bool:
 		var virado := true
 		for d in pares:
 			var p: Node3D = d["no"]
-			if Esp._dist_pista(p.global_position) <= 24.5: longe = false
+			if Esp._dist_pista(p.global_position) <= 24.5 or not Esp._e_fundo(p.global_position): longe = false
 			if absf(p.global_position.y - 1.6) > 0.2: altura = false
 			var para_pista := Vector3(-p.global_position.x, 0, 0).normalized()
 			if (-p.global_transform.basis.z).dot(para_pista) < 0.5: virado = false
-		_checar(longe, "todos em árvores a mais de 25 m da pista")
+		_checar(longe, "todos em árvores do fundo/bordas, a mais de 25 m da pista")
 		_checar(altura, "altura de pessoa (~1,6 m)")
 		_checar(virado, "virados para a pista")
 		_checar(esp.find_children("*", "Light3D", true, false).is_empty(), "sem luz de verdade")
+		_checar(p0_vulto(pares[0]["no"]).get_node_or_null("Ombro") != null, "tem corpo (cabeça e ombro)")
 		# chega a 10 m do par 0
 		var p0: Node3D = pares[0]["no"]
 		var pos := p0.global_position + Vector3(-signf(p0.global_position.x) * 10.0, 0.1, 0)
