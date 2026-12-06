@@ -257,3 +257,14 @@ Ficou pendente (precisa de gente):
 - Escolher as 3 propostas de visual geral acima (não apliquei).
 - Para o Claude do navegador: item na mão (player.gd) ainda é bloco colorido; padre sentado fica de cabeça baixa
   (os olhos novos só aparecem bem com ele em pé).
+
+## Rodada de 06/12/2026 (Claude Code no PC): pausa, host caindo, itens, texturas, corvo, ícone
+- [x] Menu de pausa em tela: prints em 1280x720 e 1920x1080. Refeito no estilo do menu inicial: coluna à esquerda,
+  título vermelho, CONTINUAR/VOLTAR AO MENU/SAIR em cima (CONTINUAR já com foco), seções SOM e IMAGEM com fio vermelho,
+  caixas de marcar visíveis, fundo escuro com borda cor de sangue, rola se a janela for baixa. Volume muda na hora
+  (-1,9 -> -10,5 dB no teste), mouse volta a ser capturado ao continuar. tests/pausa.gd 6/6.
+- [x] Voltar ao menu e anfitrião caindo: testado com 2 instâncias (tests/mp_host_cai.gd + tests/mp_cliente_host_cai.gd):
+  o cliente volta ao menu sem intro, com "O anfitrião saiu da partida", sem jogadores velhos. "Voltar ao menu" na pausa
+  e uma segunda partida funcionam (tests/pausa_voltar_menu.gd). CORRIGIDO: ao voltar, o peer virava null e o log enchia
+  de "No multiplayer peer is assigned" (78 erros, de abertura.gd e portao.gd); agora vira OfflineMultiplayerPeer
+  (pausa.gd e network_manager.gd). Log limpo.

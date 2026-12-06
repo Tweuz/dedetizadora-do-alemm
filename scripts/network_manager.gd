@@ -207,14 +207,16 @@ func server_register_player_name(peer_id: int, p_name: String) -> void:
 
 func _on_connection_failed() -> void:
 	print("[MULTIPLAYER] Falha ao conectar ao servidor.")
-	multiplayer.multiplayer_peer = null
+	# Offline em vez de null: com null, quem pergunta get_unique_id() no _physics_process enche o log de erro
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	menu.visible = true
 	menu.set_status("Falha na conexão! Verifique se o Host está rodando e se o IP está correto.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _on_server_disconnected() -> void:
 	print("[MULTIPLAYER] O servidor foi desconectado.")
-	multiplayer.multiplayer_peer = null
+	# Offline em vez de null: com null, quem pergunta get_unique_id() no _physics_process enche o log de erro
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	# O mundo todo tinha o estado do anfitrião (portão, itens, padre, puzzles): recomeça limpo
 	# e volta ao menu com o aviso.
 	Engine.set_meta("menu_status", "O anfitrião saiu da partida. Você voltou ao menu.")
