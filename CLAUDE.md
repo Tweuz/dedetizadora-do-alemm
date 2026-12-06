@@ -57,6 +57,11 @@ pé de cabra some; são 4: 2 sorteados em cima, 2 fixos no subsolo em `PES_DE_CA
 porta (sem cadeado); um amigo abre. Quem está preso nunca abre. Sem amigo livre por 30 s, o preso é solto. Sem jaula livre: jeito antigo
 (`captured_spots`). Mensagem sem item: "Está trancada com um cadeado. Procure algo para quebrá-lo." Teste: `tests/jaulas.gd`.
 
+## Padre vigiando puzzles
+`ghost.gd` (`_on_puzzle_mexido`, `_observar`): ao mexerem num puzzle (vela/retrato/alavanca/cofre/caixa/pentagrama) com o padre longe (12-70 m)
+e em patrulha, ele vai até ~10 m, fica parado olhando e sussurrando (`FalasPadre.OBSERVANDO`) por 6-9 s; se o jogador chega a < 5 m vira perseguição.
+Cooldown 50-80 s. Teste: `tests/padre_observa.gd`.
+
 ## Pausa
 `ui/pausa.gd` (CanvasLayer criado pelo network_manager): Esc abre; o jogo continua; o jogador local fica travado (`cutscene_lock`).
 Host caindo: `_on_server_disconnected` recarrega a cena e o menu mostra o aviso (`Engine.meta menu_status`).

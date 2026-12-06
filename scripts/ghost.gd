@@ -1293,6 +1293,9 @@ var _repath_t: float = 0.0
 var _grito_cd: float = 0.0
 
 func _vigiar_voz(delta: float) -> void:
+	_conectar_vigia()
+	if _obs_cd > 0.0:
+		_obs_cd -= delta
 	if _grito_cd > 0.0:
 		_grito_cd -= delta
 	if _voz_cd > 0.0:
@@ -1378,6 +1381,112 @@ func terminar_levada() -> void:
 	_script_lock = false
 	current_state = State.PATROL
 	_pick_distant_patrol_point()
+
+# ------------------------------------------------------------------------------
+# VIGIA OS PUZZLES: quando alguém mexe num puzzle, ele aparece de longe, fica parado
+# olhando e sussurrando. Se o jogador chega perto (< 5 m), vira perseguição.
+# ------------------------------------------------------------------------------
+const OBS_DIST: float = 10.0
+var _hist_obs: Node = null
+var _obs_cd: float = 25.0
+
+func _conectar_vigia() -> void:
+	if _hist_obs != null:
+		return
+	_hist_obs = get_tree().root.find_child("Historia", true, false)
+	if _hist_obs and _hist_obs.has_signal("mudou"):
+		_hist_obs.mudou.connect(_on_puzzle_mexido)
+
+func _on_puzzle_mexido(id: String, _valor) -> void:
+	if not multiplayer.is_server() or _obs_cd > 0.0:
+		return
+	if not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("alavanca_") \
+			or id.begins_with("cofre_d") or id.begins_with("caixa_d") or id.begins_with("pentagrama_p")):
+		return
+	if current_phase != Phase.ACTIVE or _script_lock or _wake_timer > 0.0 or current_state != State.PATROL:
+		return
+	# Quem mexeu: o jogador mais perto do objeto
+	var obj: Node3D = null
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if n is Node3D and str(n.get("id")) == id:
+			obj = n
+			break
+	var alvo: CharacterBody3D = null
+	var menor: float = 1e9
+	for p in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(p) or not (p is CharacterBody3D) or p.get("is_dead") == true:
+			continue
+		var d: float = (p.global_position - obj.global_position).length() if obj else global_position.distance_to(p.global_position)
+		if d < menor:
+			menor = d
+			alvo = p
+	if alvo == null or (obj != null and menor > 6.0):
+		return
+	var dist: float = global_position.distance_to(alvo.global_position)
+	if dist < 12.0 or dist > 70.0 or _is_player_in_safe_spot(alvo):
+		return
+	_obs_cd = randf_range(50.0, 80.0)
+	_observar(alvo)
+
+func _observar(alvo: CharacterBody3D) -> void:
+	_script_lock = true
+	current_state = State.PATROL
+	_current_target_player = null
+	# Ponto a ~10 m do jogador, no lado de onde ele vem
+	var dir: Vector3 = global_position - alvo.global_position
+	dir.y = 0.0
+	if dir.length() < 0.1:
+		dir = Vector3.FORWARD
+	var ponto: Vector3 = alvo.global_position + dir.normalized() * OBS_DIST
+	ponto = NavigationServer3D.map_get_closest_point(_nav_map(), ponto)
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(_nav_map(), global_position, ponto, true)
+	var total: float = 0.0
+	for i in range(1, path.size()):
+		var passo: Vector3 = path[i]
+		passo.y = global_position.y
+		while Vector2(global_position.x - passo.x, global_position.z - passo.z).length() > 0.15 and total < 30.0:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(alvo):
+				_script_lock = false
+				return
+			var delta: float = get_physics_process_delta_time()
+			total += delta
+			var d2: Vector3 = passo - global_position
+			d2.y = 0.0
+			global_position += d2.normalized() * minf(3.8 * delta, d2.length())
+			_acompanhar_chao()
+			rotation.y = lerp_angle(rotation.y, atan2(-d2.x, -d2.z), 0.2)
+			if global_position.distance_to(alvo.global_position) < 5.0:
+				_obs_terminar(alvo, true)
+				return
+	# Fica parado olhando e sussurrando
+	var restante: float = randf_range(6.0, 9.0)
+	var prox_fala: float = 1.2
+	while restante > 0.0:
+		await get_tree().physics_frame
+		if not is_inside_tree() or not is_instance_valid(alvo) or alvo.get("is_dead") == true:
+			_obs_terminar(null, false)
+			return
+		var dt: float = get_physics_process_delta_time()
+		restante -= dt
+		prox_fala -= dt
+		rotation.y = lerp_angle(rotation.y, _yaw_para(global_position, alvo.global_position), 0.1)
+		if prox_fala <= 0.0:
+			prox_fala = randf_range(2.8, 4.0)
+			_falar_para(alvo, FalasPadre.OBSERVANDO, 0.0)
+		if global_position.distance_to(alvo.global_position) < 5.0:
+			_obs_terminar(alvo, true)
+			return
+	_obs_terminar(null, false)
+
+func _obs_terminar(perseguir: Node, atacar: bool) -> void:
+	_script_lock = false
+	if atacar and perseguir is CharacterBody3D:
+		_chase_cooldown_timer = 0.0
+		_enter_chase(perseguir)
+	else:
+		current_state = State.PATROL
+		_pick_distant_patrol_point()
 
 # O padre leva o jogador até uma jaula, joga lá dentro e fecha a porta.
 # trancar = true (1ª captura): tranca com cadeado e fala a frase de "peguei".

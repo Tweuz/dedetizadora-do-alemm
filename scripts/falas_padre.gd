@@ -38,6 +38,18 @@ const PERSEGUINDO: Array[String] = [
 	"Não adianta correr, %s!",
 ]
 
+# Ele fica de longe olhando enquanto o jogador mexe num puzzle (sussurro)
+const OBSERVANDO: Array[String] = [
+	"Continue, %s. Eu gosto de assistir.",
+	"Quase lá, %s... quase.",
+	"Isso, %s. Abre. Eu espero.",
+	"Cada coisa que você mexe me chama, %s.",
+	"Ele deixou isso pra você, %s. Ou pra mim.",
+	"Não pare, %s. Estou aprendendo com você.",
+	"Que mãos nervosas, %s.",
+	"Olhe pra trás, %s. Só uma vez.",
+]
+
 # Primeira captura: ele agarra, joga na jaula e tranca
 const CAPTURA_PEGOU: Array[String] = [
 	"Minha, %s.",

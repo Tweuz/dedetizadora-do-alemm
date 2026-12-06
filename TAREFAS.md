@@ -464,7 +464,7 @@ zip novo no fim.
 ## Jaulas feitas pelo Claude do navegador (06/12/2026)
 - 4 jaulas + 4 pés de cabra + fluxo das 2 capturas (ver CLAUDE.md, seção Jaulas). Visual é só ferro simples: CC pode texturizar/melhorar
   (`scripts/jaulas_mundo.gd`, funções `_construir`/`_parede`), sem mudar nomes, grupos ("jaulas") nem ids ("jaula_N").
-- Falta: padre ficar olhando os puzzles e sussurrando; ligar `scripts/vozes_padre.gd` do CC no grito/sussurro da captura.
+- Padre vigiando puzzles: feito (CLAUDE.md). Falta: ligar `scripts/vozes_padre.gd` do CC no grito/sussurro da captura.
 
 ### RODADA 3 feita (Claude Code no PC)
 - [x] 9. Vultos nas árvores (`scripts/olhos_espiando.gd`): só árvores das bordas/fundo (|x| >= 36 ou z <= -80, e a mais de
