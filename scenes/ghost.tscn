@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c6uugufufqe8j"]
 
 [ext_resource type="Script" uid="uid://b0n1w5gpcsy6w" path="res://scripts/ghost.gd" id="1_ghost"]
+[ext_resource type="Script" path="res://scripts/olhos_padre.gd" id="2_olhos"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ghost"]
 radius = 0.35
@@ -64,6 +65,7 @@ mesh = SubResource("CapsuleMesh_ghost")
 
 [node name="Eyes" type="Node3D" parent="." unique_id=1632016464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
+script = ExtResource("2_olhos")
 
 [node name="EyeLeft" type="MeshInstance3D" parent="Eyes" unique_id=737519378]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0, -0.34)

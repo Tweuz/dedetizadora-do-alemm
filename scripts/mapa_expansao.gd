@@ -686,6 +686,71 @@ func _banco(pai: Node3D, pos: Vector3, comprimento: float, giro: float, mat: Mat
 	_caixa(corpo, Vector3(0, 0.82, -0.25), Vector3(comprimento, 0.6, 0.06), mat, false)
 	for sx in [-1.0, 1.0]:
 		_caixa(corpo, Vector3(sx * (comprimento / 2.0 - 0.05), 0.45, 0.0), Vector3(0.08, 0.9, 0.6), mat, false)
+	# Entalhe (só visual, 1 malha por comprimento): orelhas redondas nas laterais,
+	# almofada rebaixada com cruz, corrimão no encosto, frisos e genuflexório atrás
+	var ent := MeshInstance3D.new()
+	ent.mesh = _malha_entalhe_banco(comprimento, mat)
+	ent.layers = camada
+	corpo.add_child(ent)
+
+var _entalhes := {}
+func _malha_entalhe_banco(comp: float, mat: Material) -> Mesh:
+	var chave := "%.2f" % comp
+	if _entalhes.has(chave):
+		return _entalhes[chave]
+	var claro := SurfaceTool.new()
+	claro.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var escuro := SurfaceTool.new()
+	escuro.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cil := CylinderMesh.new()
+	cil.top_radius = 0.3
+	cil.bottom_radius = 0.3
+	cil.height = 0.08
+	cil.radial_segments = 10
+	cil.rings = 0
+	var bx := BoxMesh.new()
+	bx.size = Vector3.ONE
+	var deitado := Basis(Vector3.FORWARD, PI / 2.0)
+	for sx in [-1.0, 1.0]:
+		var x: float = sx * (comp / 2.0 - 0.05)
+		# orelha: meio disco no alto da lateral (o de baixo fica dentro da lateral)
+		claro.append_from(cil, 0, Transform3D(Basis(Vector3.FORWARD, PI / 2.0), Vector3(x, 0.9, -0.0)))
+		# almofada rebaixada nos dois lados da lateral + cruz em relevo
+		for fx in [-1.0, 1.0]:
+			var fora: float = x + fx * 0.045
+			escuro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(0.012, 0.5, 0.36)), Vector3(fora, 0.45, 0.0)))
+			claro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(0.02, 0.3, 0.05)), Vector3(fora + fx * 0.006, 0.47, 0.0)))
+			claro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(0.02, 0.05, 0.2)), Vector3(fora + fx * 0.006, 0.54, 0.0)))
+	# corrimão arredondado no alto do encosto
+	var rolo := CylinderMesh.new()
+	rolo.top_radius = 0.05
+	rolo.bottom_radius = 0.05
+	rolo.height = comp - 0.12
+	rolo.radial_segments = 6
+	rolo.rings = 0
+	claro.append_from(rolo, 0, Transform3D(deitado, Vector3(0, 1.13, -0.25)))
+	# frisos verticais no encosto (dos dois lados) e friso na frente do assento
+	var n := int(comp / 0.45)
+	for i in range(1, n):
+		var fx2: float = -comp / 2.0 + i * comp / n
+		for lado in [-1.0, 1.0]:
+			escuro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(0.025, 0.5, 0.01)), Vector3(fx2, 0.82, -0.25 + lado * 0.031)))
+	escuro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(comp - 0.2, 0.02, 0.01)), Vector3(0, 0.43, 0.301)))
+	# genuflexório (barra baixa atrás do encosto, para quem senta no banco de trás)
+	claro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(comp - 0.2, 0.08, 0.14)), Vector3(0, 0.16, -0.5)))
+	for sx2 in [-1.0, 1.0]:
+		claro.append_from(bx, 0, Transform3D(Basis().scaled(Vector3(0.05, 0.16, 0.26)), Vector3(sx2 * (comp / 2.0 - 0.15), 0.08, -0.4)))
+	var m := claro.commit()
+	escuro.commit(m)
+	m.surface_set_material(0, mat)
+	var mat_escuro: Material = mat
+	if mat is StandardMaterial3D:
+		var d := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+		d.albedo_color = d.albedo_color.darkened(0.55)
+		mat_escuro = d
+	m.surface_set_material(1, mat_escuro)
+	_entalhes[chave] = m
+	return m
 
 func _vela(pai: Node3D, pos: Vector3, altura: float = 0.0) -> void:
 	var cera := MeshInstance3D.new()

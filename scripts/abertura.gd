@@ -6,6 +6,7 @@ extends Node3D
 
 const SoundBank = preload("res://scripts/sound_bank.gd")
 const Texturas = preload("res://scripts/texturas.gd")
+const Olhos = preload("res://scripts/olhos.gd")
 
 # 1. Configurações das Placas de Aviso
 @export var sign_phrases: Array[String] = [
@@ -63,6 +64,12 @@ var _active_eye_positions: Array[Vector3] = []
 func _ready() -> void:
 	# 1. Gera a floresta densa otimizada nos MultiMeshInstances
 	_build_dense_forest()
+
+	# 1b. Entrada do cemitério: árvores mortas, neblina, corvos, nome no arco, anjos
+	var entrada := Node3D.new()
+	entrada.name = "EntradaDetalhes"
+	entrada.set_script(preload("res://scripts/entrada_detalhes.gd"))
+	add_child(entrada)
 
 	# 2. Troca as placas por bilhetes de papel "NÃO ENTRE" com sangue
 	_setup_notes()
@@ -593,13 +600,6 @@ func _spawn_eye_pair(cam: Camera3D, world_pos: Vector3) -> void:
 	# Registra posição ativa para evitar sobreposição
 	_active_eye_positions.append(world_pos)
 
-	# --- Cria os materiais dos olhos ---
-	var eye_mat = StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(1.0, 0.0, 0.0, 1.0)
-	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(1.0, 0.0, 0.0, 1.0)
-	eye_mat.emission_energy_multiplier = 5.0
-
 	# --- Cria o nó raiz do par ---
 	var pair_root = Node3D.new()
 	eyes_container.add_child(pair_root)
@@ -608,22 +608,13 @@ func _spawn_eye_pair(cam: Camera3D, world_pos: Vector3) -> void:
 	# Vira os olhos sempre em direção à câmera
 	pair_root.look_at(cam.global_position, Vector3.UP)
 
-	# --- Cria os dois olhos (esferas emissivas) ---
-	var eye_mesh = SphereMesh.new()
-	eye_mesh.radius = 0.055
-	eye_mesh.height = 0.11
-
-	var left_eye = MeshInstance3D.new()
-	left_eye.mesh = eye_mesh
-	left_eye.material_override = eye_mat
-	left_eye.position = Vector3(-0.11, 0.0, 0.0)
-	pair_root.add_child(left_eye)
-
-	var right_eye = MeshInstance3D.new()
-	right_eye.mesh = eye_mesh
-	right_eye.material_override = eye_mat
-	right_eye.position = Vector3(0.11, 0.0, 0.0)
-	pair_root.add_child(right_eye)
+	# --- Dois olhos em amêndoa com fenda e halo (scripts/olhos.gd) ---
+	var cor_olho := Color(1.0, 0.08, 0.02) if randf() < 0.7 else Color(0.95, 0.75, 0.1)
+	for lado in [-1.0, 1.0]:
+		var olho := Olhos.criar(cor_olho, 0.05)
+		olho.position = Vector3(0.12 * lado, 0.0, 0.0)
+		olho.rotation.z = -0.18 * lado  # canto de fora mais alto: cara de raiva
+		pair_root.add_child(olho)
 
 	# --- Aparecimento rápido via Tween (0.2 s) ---
 	pair_root.scale = Vector3.ZERO
