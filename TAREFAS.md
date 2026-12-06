@@ -387,6 +387,17 @@ antes da aprovação.
   `DIST_PISTA` 25 -> 15 para pôr olhos também nas árvores da floresta da entrada; estilo "palido" (piscando sozinho) fica
   ótimo aqui se quiser olhos diferentes dos da estrada.
 
+- [x] C. Padre em duas formas com textura (`scripts/padre_textura.gd`; ghost.gd intocado). Além da batina (lã), agora:
+  pele do rosto/mãos (pálida, poros + veias arroxeadas), crânio do bicho (amarelado, veias vermelho-escuras), membros do
+  bicho (antes eram de batina; agora pele acinzentada com veias escuras), boca do bicho (céu da boca, mandíbula e língua
+  em carne escura) e dentes (amarelados, base suja). Busquei pele/carne no Poly Haven e no ambientCG: não existe (só couro).
+  Usei os poros do couro `leather_red_02` (Poly Haven, CC0, Rob Tuytel; cinza, 512 px) e o resto pintado por código
+  (NoiseTexture2D: veias celulares, manchas; nada de arquivo). Pele do rosto escurecida (com a lanterna a 1 m estourava).
+  OPÇÕES (constantes no topo do padre_textura.gd), prints das duas no escuro e com lanterna, perto e longe:
+    - APLICADA: `OPCAO_PELE` "couro" (poros + veias), `OPCAO_CARNE` "codigo" (manchas vermelho-escuras), `OPCAO_DENTE` "sujo".
+    - Outra: pele "codigo" (manchas, sem poros), carne "couro" (couro tingido, mais lisa), dente "osso" (branco e seco).
+  Transição sem "pop" no corpo: não dá sem mexer no ghost.gd (ele troca a forma de uma vez); os olhos já fazem a transição.
+
 ## PROXIMA RODADA (depois da rodada de som de UI, van, arvores e olhos): olhos espiando, padre 2 formas, skins
 5. OLHOS ESPIANDO ATRAS DAS ARVORES: olhos nas arvores do fundo (estrada e borda do cemiterio), olhando bem de lado, como se o corpo
    estivesse escondido atras do tronco. Altura de pessoa (~1,6 m), virados para o caminho, so em arvores a mais de 25 m da pista,

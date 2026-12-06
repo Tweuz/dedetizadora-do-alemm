@@ -40,6 +40,7 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 | `metal_plate_02.png` | https://polyhaven.com/a/metal_plate_02 | Rob Tuytel | carcaça do detector na mão (`scenes/detector.tscn`) |
 | `poly_wool_herringbone.png` | https://polyhaven.com/a/poly_wool_herringbone | colormass, Rico Cilliers | batina do padre (`scripts/padre_textura.gd`, nó PadreTextura em `scenes/ghost.tscn`) |
 | `rust_coarse_01.png` | https://polyhaven.com/a/rust_coarse_01 | Dimitrios Savva, Rico Cilliers | manchas de ferrugem da van (`scripts/van.gd`, detail com máscara de ruído) |
+| `leather_red_02.png` | https://polyhaven.com/a/leather_red_02 | Rob Tuytel | poros da pele do padre e do bicho (`scripts/padre_textura.gd`); convertida para cinza, 512 px |
 
 Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 
