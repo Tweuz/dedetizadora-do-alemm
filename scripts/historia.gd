@@ -481,6 +481,13 @@ func _vigiar_jaulas(delta: float) -> void:
 		return
 	for i in range(jm.quantidade()):
 		var preso: Node = preso_na_jaula(i)
+		# O preso saiu da partida (ou morreu) com a jaula fechada: abre e tira o cadeado
+		if preso == null and _preso_de.has(i) and not jaula_aberta(i) and not _arrombando.has(i):
+			var reg: Node = _preso_de[i]
+			if not is_instance_valid(reg) or reg.get("is_dead") == true:
+				_preso_de.erase(i)
+				_definir("jaula_%d_cadeado" % i, false)
+				_definir("jaula_%d_porta" % i, true)
 		if preso == null or jaula_aberta(i):
 			_sem_ajuda.erase(i)
 			continue
@@ -508,17 +515,23 @@ func jaula_aberta(i: int) -> bool:
 func jaula_com_cadeado(i: int) -> bool:
 	return estado.get("jaula_%d_cadeado" % i, true) == true
 
-# Quem está dentro da jaula (vivo, a menos de 1 m do centro)
+# Quem está preso na jaula: o jogador que o padre registrou ali (ghost.prender_na_jaula), enquanto
+# estiver a menos de 1 m do centro. Um amigo que passe por perto nunca conta como preso.
+var _preso_de: Dictionary = {}   # índice da jaula -> jogador
+
+func registrar_preso(i: int, jogador: Node) -> void:
+	_preso_de[i] = jogador
+
 func preso_na_jaula(i: int) -> Node:
 	var jm: Node = _jaulas_mundo()
-	if jm == null or i < 0 or i >= jm.quantidade():
+	if jm == null or i < 0 or i >= jm.quantidade() or not _preso_de.has(i):
 		return null
-	var c: Vector3 = jm.centro(i)
-	for p in get_tree().get_nodes_in_group("players"):
-		if is_instance_valid(p) and p is Node3D and p.get("is_dead") != true:
-			var d: Vector3 = (p as Node3D).global_position - c
-			if Vector2(d.x, d.z).length() < 1.0 and absf(d.y) < 2.0:
-				return p
+	var p: Node = _preso_de[i]
+	if not is_instance_valid(p) or not (p is Node3D) or p.get("is_dead") == true:
+		return null
+	var d: Vector3 = (p as Node3D).global_position - jm.centro(i)
+	if Vector2(d.x, d.z).length() < 1.0 and absf(d.y) < 2.0:
+		return p
 	return null
 
 # Primeira jaula sem ninguém dentro (o padre escolhe para prender)

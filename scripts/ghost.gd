@@ -1234,7 +1234,7 @@ func _vigiar_voz(delta: float) -> void:
 		_falar_para(alvo, FalasPadre.PERTO, 0.0)
 		_voz_cd = randf_range(18.0, 30.0)
 
-func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float) -> void:
+func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float, todos: bool = false) -> void:
 	var nome: String = str(p.get("player_name"))
 	var frase: String = FalasPadre.escolher(lista, nome)
 	_voz_sussurro.rpc()
@@ -1243,7 +1243,7 @@ func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float) -> vo
 	for q in get_tree().get_nodes_in_group("players"):
 		if not is_instance_valid(q) or not (q is CharacterBody3D):
 			continue
-		if q != p and global_position.distance_to(q.global_position) > 16.0:
+		if q != p and not todos and global_position.distance_to(q.global_position) > 16.0:
 			continue
 		var peer: int = str(q.name).to_int()
 		if q.has_method("rpc_falar"):
@@ -1386,7 +1386,7 @@ func _observar(alvo: CharacterBody3D) -> void:
 		rotation.y = lerp_angle(rotation.y, _yaw_para(global_position, alvo.global_position), 0.1)
 		if prox_fala <= 0.0:
 			prox_fala = randf_range(2.8, 4.0)
-			_falar_para(alvo, FalasPadre.OBSERVANDO, 0.0)
+			_falar_para(alvo, FalasPadre.OBSERVANDO, 0.0, true)
 		if global_position.distance_to(alvo.global_position) < 5.0:
 			_obs_terminar(alvo, true)
 			return
@@ -1425,13 +1425,22 @@ func prender_na_jaula(player: CharacterBody3D, indice: int, trancar: bool) -> vo
 	current_state = State.PATROL
 	_current_target_player = null
 
-	# 1) Abre a porta e joga o jogador lá dentro, olhando pra porta
+	# 1) Tira quem estiver parado dentro/na frente da jaula (amigo), abre a porta e joga o jogador lá dentro
+	var lado: Vector3 = (jm.ponto_frente(indice) - jm.centro(indice)).cross(Vector3.UP).normalized()
+	for q in get_tree().get_nodes_in_group("players"):
+		if q == player or not is_instance_valid(q) or not (q is CharacterBody3D) or q.get("is_dead") == true:
+			continue
+		var dq: Vector3 = q.global_position - jm.centro(indice)
+		if Vector2(dq.x, dq.z).length() < 2.6 and absf(dq.y) < 2.5 and q.has_method("rpc_teleport"):
+			q.rpc_teleport.rpc(frente + lado * 2.2 + Vector3(0, 0.3, 0))
 	hist._definir(chave + "porta", true)
 	await get_tree().create_timer(0.6).timeout
 	if not is_instance_valid(player):
 		_script_lock = false
 		return
 	player.rpc_teleport.rpc(dentro)
+	if hist.has_method("registrar_preso"):
+		hist.registrar_preso(indice, player)
 	await get_tree().create_timer(0.15).timeout
 	if not is_instance_valid(player):
 		_script_lock = false
