@@ -821,16 +821,15 @@ func server_handle_caught() -> void:
 
 	# Libera uma nova captura só depois da cena toda (com folga para o jogador fugir)
 	var liberar := func(): get_tree().create_timer(4.0).timeout.connect(func(): _em_captura = false)
-	if lives >= 2:
-		await _server_levar_ao_local_capturado()
-		liberar.call()
-	elif lives == 1:
-		# Segunda captura: o padre leva até a cela e tranca (cena no ghost.gd)
+	if lives >= 1:
+		# 1ª captura (lives 2): jaula trancada com cadeado. 2ª (lives 1): porta só encostada.
 		var padre: Node = get_tree().get_first_node_in_group("ghost")
-		if padre and padre.has_method("prender_na_cela"):
-			await padre.prender_na_cela(self)
+		var hist: Node = get_tree().root.find_child("Historia", true, false)
+		var j: int = hist.jaula_livre(global_position) if hist and hist.has_method("jaula_livre") else -1
+		if padre and j >= 0 and padre.has_method("prender_na_jaula"):
+			await padre.prender_na_jaula(self, j, lives >= 2)
 		else:
-			_server_teleport_to_cell_spot()
+			await _server_levar_ao_local_capturado()   # sem jaula livre: o jeito antigo
 		liberar.call()
 	else:
 		_server_set_player_dead()

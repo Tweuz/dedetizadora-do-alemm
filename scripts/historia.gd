@@ -213,7 +213,7 @@ func _id_valido(id: String) -> bool:
 	var sufixo: String = id.get_slice("_", 1) if id.contains("_") else ""
 	if id.begins_with("vela_"):
 		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
-	if id.begins_with("retrato_"):
+	if id.begins_with("retrato_") or id.begins_with("jaula_"):
 		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 4
 	if id.begins_with("alavanca_"):
 		return _alavanca_ms.has(id)
@@ -246,8 +246,8 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		_pedido_retrato(id)
 	elif id.begins_with("alavanca_"):
 		_pedido_alavanca(id)
-	elif id == "cela_porta":
-		_pedido_cela(remetente, jogador)
+	elif id.begins_with("jaula_"):
+		_pedido_jaula(id.get_slice("_", 1).to_int(), remetente, jogador)
 	elif id == "pentagrama":
 		_pedido_pentagrama(remetente, jogador)
 	elif id == "diario_lido":
@@ -464,52 +464,117 @@ func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 	if colocados >= 5:
 		_definir("pentagrama_completo", true)
 
-# ---------------- CELA ----------------
-var _arrombando: bool = false
+# ---------------- JAULAS (4 lugares de prender; ver jaulas_mundo.gd) ----------------
+var _arrombando: Dictionary = {}   # índice da jaula -> true enquanto forçam o cadeado
 
-func _preso_na_cela() -> Node:
-	var cs: Node = get_tree().get_first_node_in_group("cell_spot")
-	if cs == null:
+func _jaulas_mundo() -> Node:
+	return get_tree().root.find_child("JaulasMundo", true, false)
+
+# Sem ninguém livre para ajudar, o preso é solto depois de 30 s (evita partida travada)
+var _sem_ajuda: Dictionary = {}
+
+func _vigiar_jaulas(delta: float) -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	var jm: Node = _jaulas_mundo()
+	if jm == null:
+		return
+	for i in range(jm.quantidade()):
+		var preso: Node = preso_na_jaula(i)
+		if preso == null or jaula_aberta(i):
+			_sem_ajuda.erase(i)
+			continue
+		var ha_ajuda := false
+		for p in get_tree().get_nodes_in_group("players"):
+			if p != preso and is_instance_valid(p) and p.get("is_dead") != true and p is Node3D:
+				var livre := true
+				for k in range(jm.quantidade()):
+					if preso_na_jaula(k) == p:
+						livre = false
+				if livre:
+					ha_ajuda = true
+		if ha_ajuda:
+			_sem_ajuda.erase(i)
+			continue
+		_sem_ajuda[i] = float(_sem_ajuda.get(i, 0.0)) + delta
+		if _sem_ajuda[i] > 30.0:
+			_sem_ajuda.erase(i)
+			_definir("jaula_%d_cadeado" % i, false)
+			_definir("jaula_%d_porta" % i, true)
+
+func jaula_aberta(i: int) -> bool:
+	return estado.get("jaula_%d_porta" % i, false) == true
+
+func jaula_com_cadeado(i: int) -> bool:
+	return estado.get("jaula_%d_cadeado" % i, true) == true
+
+# Quem está dentro da jaula (vivo, a menos de 1 m do centro)
+func preso_na_jaula(i: int) -> Node:
+	var jm: Node = _jaulas_mundo()
+	if jm == null or i < 0 or i >= jm.quantidade():
 		return null
+	var c: Vector3 = jm.centro(i)
 	for p in get_tree().get_nodes_in_group("players"):
 		if is_instance_valid(p) and p is Node3D and p.get("is_dead") != true:
-			if (p as Node3D).global_position.distance_to((cs as Node3D).global_position) < 2.6 and p.get("lives") == 1:
+			var d: Vector3 = (p as Node3D).global_position - c
+			if Vector2(d.x, d.z).length() < 1.0 and absf(d.y) < 2.0:
 				return p
 	return null
 
-func _pedido_cela(peer: int, jogador: Node) -> void:
-	if tem("cela_aberta") or _arrombando or jogador == null:
+# Primeira jaula sem ninguém dentro (o padre escolhe para prender)
+func jaula_livre(perto_de: Vector3 = Vector3.ZERO) -> int:
+	var jm: Node = _jaulas_mundo()
+	if jm == null:
+		return -1
+	var melhor: int = -1
+	var melhor_d: float = INF
+	for i in range(jm.quantidade()):
+		if _arrombando.has(i) or preso_na_jaula(i) != null:
+			continue
+		var d: float = jm.centro(i).distance_to(perto_de)
+		if d < melhor_d:
+			melhor_d = d
+			melhor = i
+	return melhor
+
+func _pedido_jaula(i: int, peer: int, jogador: Node) -> void:
+	if jogador == null or i < 0 or i > 3 or jaula_aberta(i) or _arrombando.has(i):
 		return
-	var preso: Node = _preso_na_cela()
-	if preso == null:
-		_avisar_peer(peer, "Não tem ninguém preso aqui.")
-		return
+	var preso: Node = preso_na_jaula(i)
 	if jogador == preso:
-		_avisar_peer(peer, "O cadeado está do lado de fora. Grite por ajuda...")
+		_avisar_peer(peer, "A porta está fechada por fora. Grite por ajuda...")
+		return
+	if not jaula_com_cadeado(i):
+		_definir("jaula_%d_porta" % i, true)
 		return
 	if jogador.has_method("tem_item") and jogador.tem_item("chave_cela"):
 		jogador.server_remove_item("chave_cela")
-		_definir("cela_aberta", true)
+		_definir("jaula_%d_cadeado" % i, false)
+		_definir("jaula_%d_porta" % i, true)
 	elif jogador.has_method("tem_item") and jogador.tem_item("pe_de_cabra"):
-		_arrombar_cela(peer)
+		_arrombar_jaula(i, peer, jogador)
 	else:
-		_avisar_peer(peer, "Trancada a cadeado. Precisa da chave da cela ou de um pé de cabra.")
+		_avisar_peer(peer, "Está trancada com um cadeado. Procure algo para quebrá-lo.")
 
-# Forçar a grade com o pé de cabra leva uns 5 segundos e faz um barulho enorme
-func _arrombar_cela(peer: int) -> void:
-	_arrombando = true
-	_avisar_peer(peer, "Forçando a grade... isso faz MUITO barulho!")
-	var pos := Vector3(33.0, 1.0, -26.0)
-	for i in range(10):
-		_definir("cela_batida", Time.get_ticks_msec())
+# Quebrar o cadeado com o pé de cabra leva uns 5 segundos e faz um barulho enorme
+func _arrombar_jaula(i: int, peer: int, jogador: Node) -> void:
+	_arrombando[i] = true
+	_avisar_peer(peer, "Quebrando o cadeado... isso faz MUITO barulho!")
+	var jm: Node = _jaulas_mundo()
+	var pos: Vector3 = jm.ponto_frente(i)
+	for k in range(10):
+		_definir("jaula_%d_batida" % i, Time.get_ticks_msec())
 		var f: Node = get_tree().get_first_node_in_group("ghost")
 		if f and f.has_method("alertar"):
 			f.alertar(pos, null)
 		await get_tree().create_timer(0.5).timeout
 		if not is_inside_tree():
 			return
-	_definir("cela_aberta", true)
-	_arrombando = false
+	_arrombando.erase(i)
+	if is_instance_valid(jogador) and jogador.has_method("server_remove_item"):
+		jogador.server_remove_item("pe_de_cabra")   # o pé de cabra entorta e some
+	_definir("jaula_%d_cadeado" % i, false)
+	_definir("jaula_%d_porta" % i, true)
 
 func _barulho_em(pos: Vector3, raio: float) -> void:
 	var f: Node = get_tree().get_first_node_in_group("ghost")
@@ -697,6 +762,7 @@ func _atualiza_dicas(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	_atualiza_dicas(_delta)
+	_vigiar_jaulas(_delta)
 	if _aviso and _aviso.visible and Time.get_ticks_msec() / 1000.0 > _aviso_ate:
 		_aviso.visible = false
 	# Fecha o bilhete se a pessoa se afastar
@@ -800,7 +866,7 @@ func texto_nota(id: String) -> String:
 		"n_tumulo_2":
 			return "Da equipe de 2019 (acharam o caderno deles na terra):\n\n\"Ele sabe o nosso nome. Chama a gente pelo nome, com a voz de quem a gente ama.\n\nSe ouvir seu nome vindo do escuro, não responda. CORRA.\""
 		"n_tumulo_3":
-			return "Anotei o que aprendi:\n\n- Ele ouve passos. Andar já faz barulho; correr, muito mais.\n- Ele vê longe e rápido. Não fique no aberto.\n- Ele APRENDE. Se você se esconde no mesmo lugar duas vezes, ele já vai direto lá.\n- Quando ele te pega, te leva pra cela. A grade só abre com a CHAVE ou com um PÉ DE CABRA (que faz um barulho do inferno).\n\n— Ivo"
+			return "Anotei o que aprendi:\n\n- Ele ouve passos. Andar já faz barulho; correr, muito mais.\n- Ele vê longe e rápido. Não fique no aberto.\n- Ele APRENDE. Se você se esconde no mesmo lugar duas vezes, ele já vai direto lá.\n- Quando ele te pega, te joga numa jaula. O cadeado só quebra com um PÉ DE CABRA (que faz um barulho do inferno). Tem quatro, um por jaula. Na segunda vez ele nem tranca, mas você não abre a porta sozinho.\n\n— Ivo"
 		"n_coveiro_2":
 			return "CONTRATO (rasgado ao meio)\n\nContratante: \"um amigo da paróquia\".\nPrazo: \"enquanto houver pragas\".\nPagamento: 40 mil.\n\nA letra é a mesma dos bilhetes de NÃO ENTRE.\n\nQuem escreve um bilhete com sangue e depois contrata dedetizador?"
 		"n_ruinas":

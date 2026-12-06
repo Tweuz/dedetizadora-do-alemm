@@ -460,3 +460,8 @@ aqui e gerar o zip novo com a versao no nome no fim.
    flash vermelho curto e o GRITO alto (som novo CC0, ver item 11). Duracao curta (1 a 1,5 s), forte. Mostrar prints/gif.
 Regras de sempre: nao mexer em historia.gd, ghost.gd, player.gd; texturas ate 1K; FPS no Baixo; rodar os testes; um commit por item;
 zip novo no fim.
+
+## Jaulas feitas pelo Claude do navegador (06/12/2026)
+- 4 jaulas + 4 pés de cabra + fluxo das 2 capturas (ver CLAUDE.md, seção Jaulas). Visual é só ferro simples: CC pode texturizar/melhorar
+  (`scripts/jaulas_mundo.gd`, funções `_construir`/`_parede`), sem mudar nomes, grupos ("jaulas") nem ids ("jaula_N").
+- Falta: padre ficar olhando os puzzles e sussurrando; ligar `scripts/vozes_padre.gd` do CC no grito/sussurro da captura.

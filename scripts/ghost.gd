@@ -1119,11 +1119,12 @@ func _check_stuck(delta: float) -> void:
 			_last_stuck_check_pos = global_position
 
 func _is_player_in_safe_spot(player: CharacterBody3D) -> bool:
-	# A cela é sempre protegida (o jogador preso lá fica seguro)
-	var cell_spot = get_tree().get_first_node_in_group("cell_spot")
-	if cell_spot and cell_spot is Node3D:
-		if player.global_position.distance_to(cell_spot.global_position) < 3.5:
-			return true
+	# A jaula é sempre protegida (o jogador preso lá fica seguro)
+	for jaula in get_tree().get_nodes_in_group("jaulas"):
+		if jaula is Node3D:
+			var d: Vector3 = player.global_position - (jaula as Node3D).global_position
+			if Vector2(d.x, d.z).length() < 1.2 and absf(d.y) < 2.5:
+				return true
 
 	# O local de jogador caído só protege enquanto o fantasma está em pausa
 	# pós-captura. Depois disso ele pode pegar o jogador de novo.
@@ -1378,17 +1379,22 @@ func terminar_levada() -> void:
 	current_state = State.PATROL
 	_pick_distant_patrol_point()
 
-# O padre leva o jogador até a cela, sai, e tranca a grade olhando e sorrindo.
-# Quem estiver olhando enquanto ele tranca é visto: ele vira o rosto e vai atrás.
-func prender_na_cela(player: CharacterBody3D) -> void:
+# O padre leva o jogador até uma jaula, joga lá dentro e fecha a porta.
+# trancar = true (1ª captura): tranca com cadeado e fala a frase de "peguei".
+# trancar = false (2ª captura): só encosta a porta (o cadeado já foi quebrado) e diz algo
+# pra ele nem tentar fugir. Quem estiver olhando enquanto ele sai é visto: ele vira o rosto e vai atrás.
+func prender_na_jaula(player: CharacterBody3D, indice: int, trancar: bool) -> void:
 	if not multiplayer.is_server() or not is_instance_valid(player):
 		return
 	var hist: Node = get_tree().root.find_child("Historia", true, false)
-	var cs := get_tree().get_first_node_in_group("cell_spot") as Node3D
-	var preso_pos: Vector3 = cs.global_position if cs else Vector3(36.9, 0.5, -26.0)
-	var peer: int = str(player.name).to_int()
-	# 0) Primeiro carrega o jogador até a porta da cela (todos veem a cena)
-	await levar_ate(player, Vector3(31.8, 0.0, -26.0))
+	var jm: Node = get_tree().root.find_child("JaulasMundo", true, false)
+	if hist == null or jm == null or indice < 0 or indice >= jm.quantidade():
+		return
+	var dentro: Vector3 = jm.ponto_dentro(indice)
+	var frente: Vector3 = jm.ponto_frente(indice)
+	var chave := "jaula_%d_" % indice
+	# 0) Carrega o jogador até a porta da jaula (todos veem a cena)
+	await levar_ate(player, frente)
 	if not is_instance_valid(player):
 		_script_lock = false
 		return
@@ -1396,33 +1402,41 @@ func prender_na_cela(player: CharacterBody3D) -> void:
 	current_state = State.PATROL
 	_current_target_player = null
 
-	# 1) Preso dentro da cela, olhando pra grade; o padre entra junto
-	player.rpc_teleport.rpc(preso_pos)
-	await get_tree().create_timer(0.15).timeout
-	if not is_instance_valid(player):  # o jogador saiu da partida durante a cena
+	# 1) Abre a porta e joga o jogador lá dentro, olhando pra porta
+	hist._definir(chave + "porta", true)
+	await get_tree().create_timer(0.6).timeout
+	if not is_instance_valid(player):
 		_script_lock = false
 		return
-	player.rpc_cutscene.rpc(11.0, Vector3(preso_pos.x - 8.0, 1.5, preso_pos.z), "%s... agora você é meu." % str(player.get("player_name")))
-	global_position = Vector3(preso_pos.x - 1.4, 0.0, preso_pos.z)
-	rotation.y = _yaw_para(global_position, preso_pos)
-	if hist:
-		hist._definir("cela_aberta", true)
-	await get_tree().create_timer(1.8).timeout
+	player.rpc_teleport.rpc(dentro)
+	await get_tree().create_timer(0.15).timeout
+	if not is_instance_valid(player):
+		_script_lock = false
+		return
+	var nome: String = str(player.get("player_name"))
+	var fala: String = FalasPadre.escolher(FalasPadre.CAPTURA_PEGOU if trancar else FalasPadre.CAPTURA_DEIXAR, nome)
+	player.rpc_cutscene.rpc(7.0, frente + Vector3(0, 1.5, 0), fala)
+	var peer: int = str(player.name).to_int()
+	if hist.has_method("_avisar_peer"):
+		hist._avisar_peer(peer, "Padre: \"%s\"" % fala)
+	_voz_sussurro.rpc()
+	rotation.y = _yaw_para(global_position, dentro)
+	await get_tree().create_timer(2.2).timeout
 
-	# 2) Sai andando devagar pela grade (a cena toda é visível pra quem estiver perto)
-	var saida := Vector3(31.8, 0.0, -26.0)
+	# 2) Sai andando devagar de costas pra porta
+	var saida: Vector3 = frente + (frente - jm.centro(indice)).normalized() * 1.6
+	saida.y = global_position.y
 	rotation.y = _yaw_para(global_position, saida)
 	var tw := create_tween()
-	tw.tween_property(self, "global_position", saida, 2.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "global_position", saida, 2.0).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 
-	# 3) Vira pra cela, fecha a grade com uma pancada e sorri
-	var olhar_cela := _yaw_para(global_position, preso_pos)
+	# 3) Vira pra jaula e fecha a porta (com cadeado na primeira captura)
 	var giro := create_tween()
-	giro.tween_property(self, "rotation:y", olhar_cela, 0.5)
+	giro.tween_property(self, "rotation:y", _yaw_para(global_position, dentro), 0.5)
 	await giro.finished
-	if hist:
-		hist._definir("cela_aberta", false)
+	hist._definir(chave + "cadeado", trancar)
+	hist._definir(chave + "porta", false)
 	await get_tree().create_timer(0.7).timeout
 	_sorrir.rpc()
 	if not is_instance_valid(player):

@@ -25,7 +25,7 @@ Ciência da Computação, fala português do Brasil.
   `scripts/puzzles_mundo.gd` (`_on_mudou`). Bilhetes: SPOTS, POOL_CIMA, POOL_BAIXO.
 - `scripts/ghost.gd`: o padre (IA, só roda no servidor; o visual é criado em todos).
   Capturas: `server_handle_caught` em `player.gd`, trava `_em_captura`, o padre carrega o
-  jogador (`levar_ate`), cela na segunda captura.
+  jogador (`levar_ate`) e prende numa JAULA (`prender_na_jaula`).
 - `scripts/player.gd`: jogador, inventário, `cutscene_lock`, `rpc_carregar`, `rpc_falar`.
 - `scripts/network_manager.gd`: host/join, spawn, itens do sorteio, desconexões.
 - `scripts/portao.gd`: portão (um Tween só, sempre matar o anterior antes de criar outro).
@@ -49,6 +49,13 @@ As descrições de dificuldade não citam o monstro (não entregar que é um pad
 `scripts/falas_padre.gd` guarda as frases (`PERTO`, `PROCURANDO`, `PERSEGUINDO`; `%s` = nome do jogador, vem de `player_name`).
 `ghost.gd` (`_vigiar_voz`, `_falar_para`) só fala quando está perto (9 m; 16 m na busca), com cooldown. Legenda via `Historia._avisar_peer`,
 voz do sistema via `rpc_falar` (TTS, se existir) e sussurro 3D. Grito ao começar perseguição (cooldown 14 s). Teste: `tests/padre_voz.gd`.
+
+## Jaulas (capturas)
+`scripts/jaulas_mundo.gd`: 4 jaulas (2 no cemitério, 2 no subsolo; `LUGARES`). Estado no Historia: `jaula_N_porta` (true = aberta) e
+`jaula_N_cadeado` (ausente = com cadeado). 1ª captura: o padre joga o jogador e TRANCA com cadeado; só abre com pé de cabra (5 s, barulho, o
+pé de cabra some; são 4: 2 sorteados em cima, 2 fixos no subsolo em `PES_DE_CABRA_SUBSOLO`) ou chave da cela. 2ª captura: só encosta a
+porta (sem cadeado); um amigo abre. Quem está preso nunca abre. Sem amigo livre por 30 s, o preso é solto. Sem jaula livre: jeito antigo
+(`captured_spots`). Mensagem sem item: "Está trancada com um cadeado. Procure algo para quebrá-lo." Teste: `tests/jaulas.gd`.
 
 ## Pausa
 `ui/pausa.gd` (CanvasLayer criado pelo network_manager): Esc abre; o jogo continua; o jogador local fica travado (`cutscene_lock`).

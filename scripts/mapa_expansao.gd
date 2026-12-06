@@ -77,9 +77,9 @@ func _ready() -> void:
 	_postes_novos()
 	_pontos_de_item_novos()
 
-	var cela := Node3D.new()
-	cela.set_script(preload("res://scripts/cela_mundo.gd"))
-	add_child(cela)
+	var jaulas := Node3D.new()
+	jaulas.set_script(preload("res://scripts/jaulas_mundo.gd"))
+	add_child(jaulas)
 
 	# A cripta agora é trancada: ninguém pode ser jogado lá dentro
 	var spot_cripta := get_parent().get_node_or_null("CapturedSpots/Spot_Crypt")

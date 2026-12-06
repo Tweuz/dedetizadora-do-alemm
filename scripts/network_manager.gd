@@ -360,8 +360,12 @@ func _server_spawn_items() -> void:
 	# Chave da cela e pé de cabra: espalhados pelo mapa, só quem explora acha
 	var marker_chave = pick_marker_func.call(valid_spawns)
 	_spawn_item_at_marker("chave_cela", "Chave da Cela", Color(0.9, 0.55, 0.1), marker_chave)
-	var marker_pe = pick_marker_func.call(valid_spawns)
-	_spawn_item_at_marker("pe_de_cabra", "Pé de Cabra", Color(0.56, 0.58, 0.63), marker_pe)
+	# 4 pés de cabra (um por jaula): 2 em cima, sorteados, e 2 no subsolo, em pontos fixos
+	for k in range(2):
+		var marker_pe = pick_marker_func.call(valid_spawns)
+		_spawn_item_at_marker("pe_de_cabra", "Pé de Cabra", Color(0.56, 0.58, 0.63), marker_pe)
+	for pos_pe in preload("res://scripts/jaulas_mundo.gd").PES_DE_CABRA_SUBSOLO:
+		spawn_item_in_world("pe_de_cabra", "Pé de Cabra", pos_pe, Color(0.56, 0.58, 0.63))
 
 	# Chaves, pertences e o diário agora vêm dos puzzles (scripts/historia.gd)
 	var hist = get_node_or_null("Historia")

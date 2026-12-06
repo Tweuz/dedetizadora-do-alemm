@@ -38,16 +38,16 @@ const PERSEGUINDO: Array[String] = [
 	"Não adianta correr, %s!",
 ]
 
-# Primeira captura: ele agarra e leva para a cela
+# Primeira captura: ele agarra, joga na jaula e tranca
 const CAPTURA_PEGOU: Array[String] = [
 	"Minha, %s.",
 	"Agora você fica, %s.",
 	"Chega de correr, %s.",
 	"Disseram que alguém viria. Era você, %s.",
-	"Quietinho, %s. A cela é fria, mas você se acostuma.",
+	"Quietinho, %s. A jaula é fria, mas você se acostuma.",
 ]
 
-# Segunda captura: deixa o jogador na cela sem trancar (o cadeado já foi quebrado)
+# Segunda captura: deixa o jogador na jaula sem trancar (o cadeado já foi quebrado)
 const CAPTURA_DEIXAR: Array[String] = [
 	"Eu nem vou trancar, %s. Você não vai sair.",
 	"A porta está aberta, %s. Tente. Eu quero ver.",
