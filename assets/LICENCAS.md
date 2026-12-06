@@ -94,6 +94,18 @@ código, arte original do projeto. Usam só as texturas CC0 já listadas (casca,
   https://kenney.nl/assets/graveyard-kit). `colormap_dedetizador_*.png`: o mesmo colormap recolorido para o projeto.
   A máscara de gás e a lanterna do corpo são feitas por código (`scripts/corpo_jogador.gd`).
 
+## Voz do padre (`audio/voz_padre/`, lista em `scripts/vozes_padre.gd`)
+Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a fase sorteada, vira só ar). Licença conferida na página.
+- `sussurro_01..04`, `gemido_01..04`: "Ghost/Monster voice: moaning, growling", **qubodup**, CC0, https://opengameart.org/content/ghost-monster-voice-moaning-growling
+- `sussurro_07`, `rosnado_01..04`, `grito_captura_01`, `grito_perseguicao_01`, base grave dos gritos de captura: "Monster or beast sounds", **pauliuw**, CC0, https://opengameart.org/content/monster-or-beast-sounds
+- `rosnado_05`, `respiracao_03`, `grito_captura_03`: "80 CC0 creature SFX", **rubberduck**, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+- `risada_01`, `risada_02`: "Evil Laugh" e "Evil Laugh 2", **AntumDeluge**, CC0, https://opengameart.org/content/evil-laugh e https://opengameart.org/content/evil-laugh-2
+- `risada_03`, `risada_04`, `grito_captura_02`, `grito_perseguicao_02`: "Horror Sound Effects Library", **Little Robot Sound Factory**, CC-BY 3.0 (crédito pelo nome), https://opengameart.org/content/horror-sound-effects-library
+- `sussurro_05`, `sussurro_06`, `sussurro_08`, `respiracao_01`, `respiracao_02`, `respiracao_04`: "Lich's Horror Voicepack", **lichreaper**, CC-BY 3.0, https://opengameart.org/content/lichs-horror-voicepack
+- `passos_01..04`: síntese própria do projeto (sem material de terceiros).
+- Não usado: "ghost voice pack" (licença em branco), "Big Monster Moan" (CC-BY-SA/GPL). freesound exige conta (não usado).
+- CRÉDITOS (CC-BY): "Little Robot Sound Factory" e "lichreaper" precisam aparecer na tela de créditos (FALTA ligar no menu).
+
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
 - Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).

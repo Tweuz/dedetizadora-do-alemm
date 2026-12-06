@@ -496,3 +496,9 @@ zip novo no fim.
   FPS: o monstro não custa nada (medido com e sem ele). ATENÇÃO, Claude do navegador: entre o commit 45c789d e o anterior o
   FPS no Baixo caiu ~18% no exterior (estrada 104 -> 85, portão 128 -> 107, +165 draw calls) e veio com as jaulas/vigia
   (5c35a2a / b50d0f3), não com os itens do Claude Code. Vale juntar as barras das jaulas numa malha só (MultiMesh/SurfaceTool).
+- [x] 11. Sons do padre: 34 arquivos em `audio/voz_padre/` (8 sussurros, 4 risadas, 4 respirações, 5 rosnados, 4 gemidos,
+  3 gritos de captura, 2 de perseguição, 4 passos arrastados), `scripts/vozes_padre.gd` (`lista`, `sortear`). Volume igualado
+  (RMS ~-21 sussurro, -18/-20 resto, -15 gritos; pico -1 dB). Fontes em assets/LICENCAS.md. FALTA: nomes CC-BY na tela de
+  créditos (Little Robot Sound Factory, lichreaper) e ouvir/curar (escolhidos por análise, não por ouvido). Claude do navegador liga no padre.
+- [ ] 12. Susto da captura: NÃO FEITO nesta rodada (limite de uso).
+
