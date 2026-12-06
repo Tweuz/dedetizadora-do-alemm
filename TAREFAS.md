@@ -31,10 +31,17 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       estava quente depois de muitas rodadas; vale medir de novo com o PC frio.
 - [ ] Conferir se o fade de luz dos postes (`scripts/lamp_post.gd`, sombra some a 14 m, luz a 22-30 m)
       está feio ou aparece "estalo" ao andar. Ajustar valores se precisar.
-- [ ] Ver visualmente a capela: velas no corredor (x = ±1.6, z = -32), vitrais, bancos. Reportar o que estiver estranho.
+      TENTADO (dez/2026): prints parados a 12, 15, 20, 24, 28 e 32 m não mostram estalo, mas "estalo" só se vê andando.
+      PENDENTE: o Mateus andar pelo cemitério e olhar os postes de longe.
+- [x] Ver visualmente a capela: velas no corredor (x = ±1.6, z = -32), vitrais, bancos. Reportar o que estiver estranho.
+      FEITO: prints da nave e do altar. Nada estranho: candelabros no corredor, 8 vitrais com desenho, bancos com entalhe.
+      Padre sentado na cadeira atrás do altar (tests/padre_olha OK); sentado ele fica de cabeça baixa e os olhos quase não aparecem.
 - [ ] Testar andar pelas ruínas (z -84 a -68): as vigas não bloqueiam mais. Ver se ficou natural.
+      PENDENTE: tests/navegacao (ponto "ruinas") passa, mas "natural" só jogando.
 - [ ] Ouvir os sons (grito, sussurro, rangido, vento): estão bons ou muito altos/baixos?
-- [ ] Testar host + cliente na mesma máquina (2 janelas) e relatar bugs.
+      PENDENTE: os sons agora são arquivos reais (audio/); o Claude não consegue ouvir. O Mateus precisa escutar.
+- [x] Testar host + cliente na mesma máquina (2 janelas) e relatar bugs.
+      FEITO com os testes de rede (tests/mp_host + mp_client): sem bugs. Falta jogar de verdade com o .exe e um amigo.
 
 ## Visual e modelagem (Claude Code, no PC)
 - [x] Ver a escadaria nova do subsolo (ao leste da capela, grade de ferro no topo): paredes da vala, degraus, luz,
@@ -54,6 +61,12 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       folhas (só pinheiro e toco): essa fica para o Meshy. As 36 lápides antigas da cena (parte central) também viraram
       modelos (`_trocar_tumulos_antigos`, mesma posição/giro/colisão).
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
+      PROPOSTAS (não aplicadas, o Mateus escolhe):
+      1. Cemitério aberto fica quase preto sem lanterna no Baixo: subir um pouco a energia da lua (0,8 -> 1,0) ou o
+         ambiente, só no exterior.
+      2. Ruínas (z -84 a -68) quase sem luz nenhuma: um poste a mais na entrada delas, ou uma luz fraca sem sombra.
+      3. A névoa da estrada é azulada e o cemitério é roxo/azul: deixar a névoa um pouco mais cinza-esverdeada para
+         combinar com o musgo e separar do céu.
 
 ## Subsolo (prioridade): conferir se está tudo visível e legível
 O subsolo deve ter: 4 retratos na parede oeste (x 12 a 19, z -27), 2 alavancas na parede leste, a caixa de ferro com 6 discos
@@ -221,3 +234,18 @@ do historia.gd (não mexi).
 ## Regras
 - Mudou muito um arquivo? Avisar no commit. Não mexer em `historia.gd`/`ghost.gd`/`player.gd` sem necessidade (o Claude do navegador cuida de lógica).
 - Apagar `.godot` depois de puxar mudanças grandes.
+
+## RESUMO PARA O MATEUS CONFERIR (rodada de dez/2026, Claude Code no PC)
+Feito e enviado: entrada do cemitério (árvores mortas, neblina, corvos, nome no arco, anjos, lajes), olhos do padre e
+das criaturas, bancos com entalhe, auditoria de textura, sons reais CC0, menu (configurações com rolagem, caixas
+visíveis, fundo, CRÉDITOS), FPS nos 3 presets, sombra da lua mais leve, loja_steam/ completa, preset de exportação,
+zip de teste (Documentos/jogo/build_teste/dedetizadora-teste.zip).
+Ficou pendente (precisa de gente):
+- OUVIR os sons novos e dizer se algum está alto/baixo/feio (não dá para ouvir daqui). Corvo sem som.
+- Andar pelo cemitério para ver "estalo" no fade dos postes e se as ruínas ficaram naturais.
+- Testar tela cheia no menu e jogar com o amigo usando o zip.
+- Gravar o trailer (roteiro em loja_steam/roteiro_trailer.md).
+- Ícone do .exe (configurar rcedit no Godot) e assinatura digital (opcional; sem ela o Windows mostra aviso).
+- Escolher as 3 propostas de visual geral acima (não apliquei).
+- Para o Claude do navegador: item na mão (player.gd) ainda é bloco colorido; padre sentado fica de cabeça baixa
+  (os olhos novos só aparecem bem com ele em pé).
