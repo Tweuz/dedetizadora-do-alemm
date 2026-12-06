@@ -766,6 +766,27 @@ func _wake_effects() -> void:
 	_play_wake_sound("rangido", 2.0, 0.9)
 	_play_wake_sound("grito", -4.0, 2.2)
 
+const VozesPadre = preload("res://scripts/vozes_padre.gd")
+
+# Voz do padre (CC0/CC-BY em audio/voz_padre); se o tipo não existir, cai no som antigo
+func _tocar_voz(tipo: String, volume_db: float, fallback: String) -> void:
+	var st: AudioStream = VozesPadre.sortear(tipo)
+	if st == null:
+		_play_wake_sound(fallback, volume_db, 0.0)
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = st
+	p.volume_db = volume_db
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+@rpc("call_local", "reliable")
+func _grito_captura() -> void:
+	_tocar_voz("grito_captura", 2.0, "grito")
+
 func _play_wake_sound(nome: String, volume_db: float, atraso: float) -> void:
 	if atraso > 0.0:
 		await get_tree().create_timer(atraso).timeout
@@ -1118,7 +1139,7 @@ func _yaw_para(de: Vector3, para: Vector3) -> float:
 @rpc("call_local", "reliable")
 func _sorrir() -> void:
 	_grin_t = 2.8
-	_play_wake_sound("sussurro", 2.0, 0.0)
+	_tocar_voz("risada", 0.0, "sussurro")
 
 # Quem fica encarando o padre por muito tempo é percebido: ele vira o rosto de uma vez,
 # sorri e fala o nome do jogador. Acordado, em seguida ele parte pra cima.
@@ -1233,11 +1254,11 @@ func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float) -> vo
 
 @rpc("call_local", "reliable")
 func _voz_sussurro() -> void:
-	_play_wake_sound("sussurro", 4.0, 0.0)
+	_tocar_voz("sussurro", 4.0, "sussurro")
 
 @rpc("call_local", "reliable")
 func _grito_chase() -> void:
-	_play_wake_sound("grito", -2.0, 0.0)
+	_tocar_voz("grito_perseguicao", -2.0, "grito")
 
 # Carrega o jogador pelo caminho de navegação até o destino (todos veem). Termina com o jogador solto.
 func levar_ate(player: CharacterBody3D, destino: Vector3, velocidade: float = 4.5) -> void:
@@ -1394,7 +1415,8 @@ func prender_na_jaula(player: CharacterBody3D, indice: int, trancar: bool) -> vo
 	var dentro: Vector3 = jm.ponto_dentro(indice)
 	var frente: Vector3 = jm.ponto_frente(indice)
 	var chave := "jaula_%d_" % indice
-	# 0) Carrega o jogador até a porta da jaula (todos veem a cena)
+	# 0) Grita e carrega o jogador até a porta da jaula (todos veem a cena)
+	_grito_captura.rpc()
 	await levar_ate(player, frente)
 	if not is_instance_valid(player):
 		_script_lock = false
