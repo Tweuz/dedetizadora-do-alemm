@@ -81,6 +81,8 @@ static func aplicar(arvore: SceneTree) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	if arvore:
 		arvore.root.scaling_3d_scale = escala_3d
+	# normal map das texturas: só no Médio/Alto
+	load("res://scripts/texturas.gd").atualizar_qualidade()
 	garantir_barramentos()
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol_geral, 0.0001)))
 	var m: int = AudioServer.get_bus_index(BUS_MUSICA)

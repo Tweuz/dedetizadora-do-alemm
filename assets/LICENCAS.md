@@ -39,6 +39,8 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 
 Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 
+Normal maps (`assets/texturas/normal/*_n.png`): derivados por script das mesmas texturas acima (mesma licença CC0).
+
 ## Texturas próprias (`assets/texturas/capela/`)
 Pixel art feita para o jogo (gerada por script, arte original do projeto, sem licença de terceiros): vitrais (santo, cruz,
 cálice, pomba), rosácea, toalha do altar, quadros da Via-Sacra, teia, rachadura e mancha.

@@ -39,8 +39,16 @@ const ARQUIVO := {
 	"folhagem": "forest_leaves_04",
 }
 const BRILHO_MEDIO := 0.59
+# Normal map (gerado do próprio difuso, 256 px, em assets/texturas/normal/<nome>_n.png).
+# Só liga na qualidade Média/Alta: no Baixo o material fica sem (PC fraco).
+const PASTA_NORMAL := "res://assets/texturas/normal/"
+const FORCA_NORMAL := 0.8
+const Config := preload("res://scripts/configuracoes.gd")
 
 static var _cache: Dictionary = {}
+static var _cache_n: Dictionary = {}
+# Materiais que têm normal map (para ligar/desligar quando a qualidade muda)
+static var _com_normal: Array[WeakRef] = []
 
 static func textura(tipo: String) -> Texture2D:
 	if _cache.has(tipo):
@@ -53,6 +61,31 @@ static func textura(tipo: String) -> Texture2D:
 	_cache[tipo] = t
 	return t
 
+static func normal(tipo: String) -> Texture2D:
+	if _cache_n.has(tipo):
+		return _cache_n[tipo]
+	var t: Texture2D = null
+	if ARQUIVO.has(tipo):
+		var caminho: String = PASTA_NORMAL + ARQUIVO[tipo] + "_n.png"
+		if ResourceLoader.exists(caminho):
+			t = load(caminho) as Texture2D
+	_cache_n[tipo] = t
+	return t
+
+static func normal_ligado() -> bool:
+	return Config.qualidade >= 1
+
+# Liga/desliga o normal map em todos os materiais (chamado quando a qualidade muda)
+static func atualizar_qualidade() -> void:
+	var ligado := normal_ligado()
+	var vivos: Array[WeakRef] = []
+	for w in _com_normal:
+		var m := w.get_ref() as StandardMaterial3D
+		if m:
+			m.normal_enabled = ligado
+			vivos.append(w)
+	_com_normal = vivos
+
 # Põe a textura no material (triplanar no mundo, filtro "nearest" estilo PS1).
 # Retorna false se não tem arquivo para esse tipo.
 static func aplicar(m: StandardMaterial3D, tipo: String, ladrilho_m: float) -> bool:
@@ -64,4 +97,10 @@ static func aplicar(m: StandardMaterial3D, tipo: String, ladrilho_m: float) -> b
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / ladrilho_m
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	var n := normal(tipo)
+	if n:
+		m.normal_texture = n
+		m.normal_scale = FORCA_NORMAL
+		m.normal_enabled = normal_ligado()
+		_com_normal.append(weakref(m))
 	return true

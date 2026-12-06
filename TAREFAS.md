@@ -109,7 +109,11 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
    armarios de madeira com almofadas, diario com paginas, fecho e cruz invertida.
    PARA O CLAUDE DO NAVEGADOR: o item na mao (`player.gd`, `_setup_held_item`) ainda e o bloco colorido. Da para usar
    `preload("res://scripts/item_modelos.gd").construir(id)` no held_pivot (escala ~1.5, girar para ficar de pe).
-6. Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
+6. [x] Normal map/roughness onde der, mas sem pesar: o jogo tem que rodar em PC fraco (texturas ate 1K, ver preset Baixo).
+   FEITO: 23 normal maps de 256 px gerados do proprio difuso (Sobel, borda que repete) em `assets/texturas/normal/`.
+   `Texturas.aplicar` liga sozinho quando o arquivo existe, so no Medio/Alto (no Baixo fica desligado);
+   `Configuracoes.aplicar` chama `Texturas.atualizar_qualidade()` para ligar/desligar na hora. Roughness: mantido valor
+   fixo por material (mapa de roughness nao compensou no visual PS1).
 7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
 
 AVISO CAPELA: o padre começa SENTADO na cadeira atras do altar (cadeira em x 0, z -45, `padre_assento.gd`; ele fica na posicao (0, 0, -44)).
