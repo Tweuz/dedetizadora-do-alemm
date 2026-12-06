@@ -30,6 +30,7 @@ func _ready() -> void:
 	_portao()
 	_muro()
 	_arvores()
+	_olhos_espiando()
 	_monumentos()
 	_entulho()
 	_chao()
@@ -336,6 +337,16 @@ func _arvores() -> void:
 		for n in ruinas.find_children("*", "MeshInstance3D", true, false):
 			if (n as MeshInstance3D).material_override == carvao:
 				(n as MeshInstance3D).material_override = queimado
+
+# Olhos espiando atrás das árvores secas do fundo (scripts/olhos_espiando.gd)
+func _olhos_espiando() -> void:
+	var arv: Node = mapa._region.get_node_or_null("ArvoresSecas")
+	if arv == null:
+		return
+	var esp := Node3D.new()
+	esp.set_script(preload("res://scripts/olhos_espiando.gd"))
+	esp.set("arvores", arv)
+	add_child(esp)
 
 # ------------------------------------------------------------------------------
 # MONUMENTOS (com colisão): obelisco, coluna quebrada, urna no pedestal, cruz em coluna

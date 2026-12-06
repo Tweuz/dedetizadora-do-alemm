@@ -376,6 +376,17 @@ antes da aprovação.
   - Olhos da floresta: continuam no estilo "vazio" (aprovado); prints dos 3 pedidos (frio, vazio, pálido) para escolher.
     Trocar com `ESTILO` em scripts/olhos.gd ("frio", "vazio", "palido").
 
+- [x] B. Olhos espiando atrás das árvores (`scripts/olhos_espiando.gd`, criado pelo exterior_detalhes.gd): 8 pares na beira do
+  tronco das árvores secas do fundo do cemitério (só as que ficam a mais de 25 m da pista, eixo x = 0), a ~1,6 m, virados
+  para a pista, cabeça deitada como quem espia pela beira da árvore. Jogador a menos de 12 m ou olhando de frente (< 12 graus):
+  piscam duas vezes e apagam devagar, sem som; depois de 6-10 s reaparecem em outra árvore. A cada 9-20 s um par troca de
+  árvore, sempre fora da vista da câmera. Só visual e local (cada PC sorteia os seus). Sem luz: olhos de scripts/olhos.gd no
+  estilo escolhido (hoje "vazio"). De longe o par cresce até 4x (senão vira menos de 1 pixel a 40 m); mais longe que 75 m some.
+  A floresta da entrada não entra: as árvores de lá ficam no máximo a 17 m da estrada. Teste: tests/olhos_espiando.gd (8/8).
+  ALTERNATIVAS: `PARES` (hoje 8), `ESCALA_MAX` 4 -> 2 (mais discreto, quase invisível de longe) ou 6 (bem visível);
+  `DIST_PISTA` 25 -> 15 para pôr olhos também nas árvores da floresta da entrada; estilo "palido" (piscando sozinho) fica
+  ótimo aqui se quiser olhos diferentes dos da estrada.
+
 ## PROXIMA RODADA (depois da rodada de som de UI, van, arvores e olhos): olhos espiando, padre 2 formas, skins
 5. OLHOS ESPIANDO ATRAS DAS ARVORES: olhos nas arvores do fundo (estrada e borda do cemiterio), olhando bem de lado, como se o corpo
    estivesse escondido atras do tronco. Altura de pessoa (~1,6 m), virados para o caminho, so em arvores a mais de 25 m da pista,
