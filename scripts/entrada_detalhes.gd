@@ -19,6 +19,11 @@ var _pontas: Array[Vector3] = []   # pontas de galho onde corvo pode pousar
 var _corvos_voando: Array = []      # [no, centro, raio, altura, vel, fase, asa_e, asa_d]
 var _corvos_pousados: Array = []    # [cabeca, proximo_giro]
 var _t := 0.0
+# grasnado (audio/corvo_N.ogg): de tempos em tempos um corvo pousado grasna
+const SONS_CORVO := ["res://audio/corvo_1.ogg", "res://audio/corvo_2.ogg", "res://audio/corvo_3.ogg"]
+const VOLUME_CORVO_DB := -5.0
+var _vozes_corvo: Array[AudioStreamPlayer3D] = []
+var _prox_grasnado := 4.0
 
 func _ready() -> void:
 	_rng.seed = 353535
@@ -416,6 +421,17 @@ func _corvos() -> void:
 		c.rotation.y = p[1]
 		add_child(c)
 		_corvos_pousados.append([c.get_node("Cabeca"), _rng.randf_range(1.0, 4.0)])
+		if _vozes_corvo.size() < 4:
+			var voz := AudioStreamPlayer3D.new()
+			voz.name = "Grasnado"
+			voz.position = Vector3(0, 0.25, 0)
+			voz.unit_size = 7.0
+			voz.max_distance = 55.0
+			voz.volume_db = VOLUME_CORVO_DB
+			voz.bus = &"Master"
+			voz.attenuation_filter_cutoff_hz = 6000.0
+			c.add_child(voz)
+			_vozes_corvo.append(voz)
 	for i in range(4):
 		var c := _corvo(true)
 		add_child(c)
@@ -527,6 +543,10 @@ func _process(delta: float) -> void:
 		var bate := sin(_t * 9.0 + v[5]) * (0.6 if fmod(_t + v[5], 4.0) < 1.6 else 0.08)
 		(v[6] as Node3D).rotation.z = bate
 		(v[7] as Node3D).rotation.z = -bate
+	_prox_grasnado -= delta
+	if _prox_grasnado <= 0.0:
+		_prox_grasnado = _rng.randf_range(9.0, 22.0)
+		_grasnar()
 	for c in _corvos_pousados:
 		var cab: Node3D = c[0]
 		if not is_instance_valid(cab):
@@ -537,3 +557,20 @@ func _process(delta: float) -> void:
 			# vira a cabeça de repente (como corvo de verdade)
 			cab.rotation.y = _rng.randf_range(-1.1, 1.1)
 			cab.rotation.x = _rng.randf_range(-0.2, 0.3)
+
+func _grasnar() -> void:
+	if _vozes_corvo.is_empty():
+		return
+	var voz: AudioStreamPlayer3D = _vozes_corvo[_rng.randi() % _vozes_corvo.size()]
+	if not is_instance_valid(voz) or voz.playing:
+		return
+	var caminho: String = SONS_CORVO[_rng.randi() % SONS_CORVO.size()]
+	if not ResourceLoader.exists(caminho):
+		return
+	voz.stream = load(caminho)
+	voz.pitch_scale = _rng.randf_range(0.92, 1.08)
+	voz.play()
+	# o corvo que grasna estica a cabeça para cima
+	var cab := voz.get_parent().get_node_or_null("Cabeca") as Node3D
+	if cab:
+		cab.rotation.x = -0.35

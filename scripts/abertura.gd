@@ -675,7 +675,7 @@ func _play_whisper_at(world_pos: Vector3) -> void:
 	asp.unit_size = 4.0
 	asp.max_distance = 32.0
 	asp.pitch_scale = randf_range(0.88, 1.18)
-	asp.volume_db = randf_range(-8.0, -4.0)
+	asp.volume_db = randf_range(-3.0, 1.0)   # sussurro_N.ogg ficou 5 dB mais baixo
 	eyes_container.add_child(asp)
 	asp.global_position = world_pos
 	asp.play()

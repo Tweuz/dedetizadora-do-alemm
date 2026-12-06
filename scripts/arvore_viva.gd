@@ -45,7 +45,7 @@ func play_whisper() -> void:
 		return
 	audio_player.stream = SoundBank.get_sound("sussurro")
 	audio_player.pitch_scale = randf_range(0.85, 1.22)
-	audio_player.volume_db = randf_range(-9.0, -4.5)
+	audio_player.volume_db = randf_range(-4.0, 0.5)   # sussurro_N.ogg ficou 5 dB mais baixo
 	audio_player.play()
 
 # 3. Deixa a árvore armada por 6 segundos aguardando o jogador olhar na sua direção

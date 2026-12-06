@@ -276,3 +276,10 @@ Ficou pendente (precisa de gente):
   com tinta metálica gasta (rusty_painted_metal, tingida de azul; faixa amarela também), carcaça do detector com placa
   de metal (metal_plate_02), batina do padre com lã grossa (poly_wool_herringbone) via scripts/padre_textura.gd
   (nó PadreTextura no ghost.tscn; ghost.gd intocado, cadeira e posição do padre iguais).
+- [x] Sons: grasnado de corvo montado do zero (audio/corvo_1..3.ogg, síntese própria, sem licença de terceiros);
+  os corvos pousados da entrada grasnam a cada 9-22 s (entrada_detalhes.gd, -5 dB, some depois de ~55 m).
+  Volumes medidos no Master do Godot com os parâmetros do jogo: o grito da perseguição batia -0,5 dB de pico (quase
+  estourando) e o sussurro das falas do padre saía mais alto que o portão. Ajuste: grito_*.ogg -3 dB, sussurro_*.ogg
+  -5 dB (sussurro ambiente da abertura e da árvore viva subiu 5 dB para ficar igual). Agora: portão -16, sussurro da
+  fala -15, grito da perseguição -7 (pico -2,7), corvo a 10 m -18,5, vento -22 dB (média). tests/padre_voz.gd 4/4
+  (fala perto com legenda + sussurro, calado longe, nome do jogador na frase).

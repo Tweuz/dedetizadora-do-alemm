@@ -74,6 +74,8 @@ eco curto, corte e volume), com um script Python (numpy + soundfile):
   (https://opengameart.org/content/ghost-monster-voice-moaning-growling).
 - `sussurro_1..5.ogg`: sílabas sussurradas do **Dialog vocal samples** (https://opengameart.org/content/dialog-vocal-samples),
   emendadas em sequência (sem palavras).
+- `corvo_1..3.ogg` (grasnado dos corvos da entrada): **feitos do zero para o jogo** (síntese em Python: pulsos ásperos,
+  formantes e eco), sem material de terceiros. Livres para uso no projeto.
 
 ## Entrada do cemitério e olhos
 Árvores mortas, corvos, anjos de pedra, neblina e olhos (`scripts/entrada_detalhes.gd`, `scripts/olhos.gd`): feitos por
