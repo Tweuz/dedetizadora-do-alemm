@@ -26,9 +26,9 @@ const FATOR_TEXTURA := {
 }
 
 # Limites do cemitério novo
-@export var oeste_x: float = -46.0
-@export var leste_x: float = 46.0
-@export var norte_z: float = -96.0
+@export var oeste_x: float = -76.0
+@export var leste_x: float = 76.0
+@export var norte_z: float = -150.0
 @export var sul_z: float = 35.0
 
 # Capela: x de -7 a 7, z de -46 (altar, norte) a -20 (porta, sul)
@@ -76,6 +76,7 @@ func _ready() -> void:
 	_arvores_secas()
 	_postes_novos()
 	_pontos_de_item_novos()
+	_pontos_de_patrulha_novos()
 
 	var jaulas := Node3D.new()
 	jaulas.set_script(preload("res://scripts/jaulas_mundo.gd"))
@@ -824,7 +825,7 @@ func _espalhar_tumulos() -> void:
 	lapide_mesh.size = Vector3(0.75, 1.15, 0.18)
 	var tentativas: int = 0
 	var criados: int = 0
-	while criados < 110 and tentativas < 2000:
+	while criados < 260 and tentativas < 5000:
 		tentativas += 1
 		var x: float = _rng.randf_range(oeste_x + 2.5, leste_x - 2.5)
 		var z: float = _rng.randf_range(norte_z + 2.5, sul_z - 6.0)
@@ -888,7 +889,7 @@ func _arvores_secas() -> void:
 	var tronco_mat := _mat("carvao", 1.5, Color(1.3, 1.2, 1.1))
 	var criadas: int = 0
 	var tentativas: int = 0
-	while criadas < 45 and tentativas < 1500:
+	while criadas < 100 and tentativas < 3500:
 		tentativas += 1
 		var x: float = _rng.randf_range(oeste_x + 1.5, leste_x - 1.5)
 		var z: float = _rng.randf_range(norte_z + 1.5, sul_z - 6.0)
@@ -963,13 +964,34 @@ func _postes_novos() -> void:
 		poste.position = p
 		raiz.add_child(poste)
 
+# Pontos de patrulha do padre na parte nova do mapa (a grade tem ~28 m; ele passa a andar por tudo)
+func _pontos_de_patrulha_novos() -> void:
+	var n: int = 0
+	var x: float = oeste_x + 8.0
+	while x <= leste_x - 8.0:
+		var z: float = norte_z + 8.0
+		while z <= sul_z - 10.0:
+			if not (absf(x) < 32.0 and z > -37.0):
+				var px: float = x + _rng.randf_range(-5.0, 5.0)
+				var pz: float = z + _rng.randf_range(-5.0, 5.0)
+				if _livre(px, pz, 2.0):
+					var m := Marker3D.new()
+					m.name = "PatrulhaNova%d" % n
+					n += 1
+					m.position = Vector3(px, 0.0, pz)
+					m.add_to_group("patrol_points")
+					add_child(m)
+			z += 28.0
+		x += 28.0
+	print("[MAPA] %d pontos de patrulha novos." % n)
+
 func _pontos_de_item_novos() -> void:
 	var raiz := get_parent().get_node_or_null("ItemSpawnPoints")
 	if raiz == null:
 		return
 	var criados: int = 0
 	var tentativas: int = 0
-	while criados < 28 and tentativas < 2000:
+	while criados < 48 and tentativas < 3000:
 		tentativas += 1
 		var x: float = _rng.randf_range(oeste_x + 3.0, leste_x - 3.0)
 		var z: float = _rng.randf_range(norte_z + 3.0, sul_z - 8.0)

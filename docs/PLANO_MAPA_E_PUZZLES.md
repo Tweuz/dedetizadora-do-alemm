@@ -11,9 +11,9 @@ para achar os 5 pertences; o portão de entrada deixa de ter chave.
 - Bilhetes de cima em postes longe uns dos outros (±38 de largura, 12,-62).
 
 ## Fazer (Claude do navegador, em etapas, cada uma com teste)
-1. Cemitério maior: subir `oeste_x/leste_x/norte_z/sul_z` em mapa_expansao.gd, deslocar capela/casas/cripta/galpão, refazer
+1. [FEITO] Cemitério maior (x ±76, z -150..35; 260 túmulos, 100 árvores, 48 pontos de item, 25 pontos de patrulha novos; teste tests/mapa_grande.gd). Antes: subir `oeste_x/leste_x/norte_z/sul_z` em mapa_expansao.gd, deslocar capela/casas/cripta/galpão, refazer
    perímetro e navmesh; `_pontos_de_item_novos` e postes acompanham. Teste de navegação do padre nas pontas.
-2. Portão sem chave (só abrir). Chave sai do sorteio.
+2. [NÃO PRECISA] O portão de entrada já abre sem chave. O que prende é a grade do subsolo (chave no altar): fica.
 3. 2º subsolo (nível y -7): escadaria nova a partir do subsolo 1, 3 salas grandes com os puzzles novos.
 4. 4 puzzles novos (ideias): fusíveis/quadro de luz (religa a luz do subsolo 2), sino da capela (3 badaladas
    na ordem dos túmulos), espelhos/relógio (hora do bilhete), lápides com símbolos. Cada um dá uma pista ou um pertence.
