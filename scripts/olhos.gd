@@ -225,3 +225,46 @@ static func _mat_halo_alfa(cor: Color, alfa: float) -> StandardMaterial3D:
 	m.albedo_color = Color(cor.r, cor.g, cor.b, alfa)
 	_mats[k] = m
 	return m
+
+# ------------------------------------------------------------------------------
+# PADRE: olho de gente (antes de virar bicho) e brasa apagada (forma de bicho).
+# Tudo com luz normal (sem unshaded, sem halo): no escuro total quase não aparecem.
+# ------------------------------------------------------------------------------
+
+# Olho humano, um pouco fundo e cansado: olheira escura em volta, branco do olho meio
+# amarelado, íris escura, pupila pequena e a pálpebra de cima pesada (mesma pele do rosto).
+# Devolve os materiais/nós que o olhos_padre.gd anima na hora de acordar.
+static func humano(pai: Node3D, raio: float, frente: float, pele: Material) -> Dictionary:
+	# -frente = superfície do rosto: o olho fica metade afundado nela
+	var olheira := _mat_fosco(Color(0.16, 0.13, 0.12), 1.0)
+	_parte(pai, _esfera(raio * 1.45, 12), olheira, Vector3(0, -raio * 0.1, -frente + raio * 0.1), Vector3(1.3, 0.95, 0.25))
+	var esclera := _mat_fosco(Color(0.66, 0.62, 0.54), 0.35)
+	esclera.resource_local_to_scene = true
+	_parte(pai, _esfera(raio, 12), esclera, Vector3(0, 0, -frente), Vector3(1.2, 0.62, 0.55))
+	var iris := _mat_fosco(Color(0.13, 0.085, 0.05), 0.3)
+	var iris_no := _parte(pai, _esfera(raio * 0.47, 12), iris, Vector3(0, -raio * 0.04, -frente - raio * 0.47), Vector3(1.0, 1.0, 0.3))
+	var pupila_no := _parte(pai, _esfera(raio * 0.19, 8), _mat_fosco(Color(0.01, 0.008, 0.008), 0.2), Vector3(0, -raio * 0.04, -frente - raio * 0.6), Vector3(1.0, 1.0, 0.3))
+	if pele:
+		# pálpebra de cima caída (cobre o terço de cima: olhar cansado)
+		_parte(pai, _esfera(raio * 1.08, 10), pele, Vector3(0, raio * 0.42, -frente - raio * 0.05), Vector3(1.28, 0.45, 0.62))
+	return {"esclera": esclera, "iris": iris, "iris_no": iris_no, "pupila_no": pupila_no}
+
+# Brasa apagada no fundo da órbita: órbita preta afundada, sombra em volta e um
+# pontinho vermelho fosco quase todo escondido. `brilho` = emissão (0 = nenhuma).
+static func brasa(pai: Node3D, raio: float, brilho: float) -> StandardMaterial3D:
+	_parte(pai, _esfera(raio * 2.6, 12), _mat_fosco(Color(0.15, 0.11, 0.09), 1.0), Vector3(0, 0, -raio * 0.1), Vector3(1.05, 1.15, 0.25))
+	_parte(pai, _esfera(raio * 2.0, 12), _mat_fosco(Color(0.022, 0.012, 0.01), 1.0), Vector3(0, -raio * 0.1, -raio * 0.35), Vector3(1.0, 1.15, 0.3))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.3, 0.035, 0.02)
+	m.roughness = 0.85
+	m.emission_enabled = brilho > 0.0
+	m.emission = Color(0.55, 0.04, 0.01)
+	m.emission_energy_multiplier = brilho
+	_parte(pai, _esfera(raio, 10), m, Vector3(0, -raio * 0.25, -raio * 0.75))
+	return m
+
+static func _mat_fosco(cor: Color, aspereza: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = aspereza
+	return m

@@ -362,6 +362,20 @@ antes da aprovação.
       mas fica mais "bicho" que "demônio".
     - "fenda": o antigo (amêndoa acesa com pupila em fenda).
 
+## Rodada de 06/12/2026 (Claude Code no PC, 2a): olhos do padre, olhos espiando, padre em 2 formas, skins
+- [x] A. Olhos do padre refeitos (`scripts/olhos_padre.gd` + `Olhos.humano/brasa` em `scripts/olhos.gd`; ghost.gd intocado):
+  - Padre sentado/em pé/andando: olho de gente, sem brilho, sem halo, sem emissivo: branco meio amarelado, íris escura,
+    pupila pequena, olheira escura em volta e pálpebra de cima pesada (mesma pele do rosto). Olhos metade afundados no
+    rosto e mais juntos (o ghost.tscn deixava em x = ±0,11, nas laterais da cabeça; agora ±0,062).
+  - FormaBicho: órbita preta afundada com sombra em volta e uma brasa vermelha fosca no fundo (sem halo).
+    `BRILHO_BICHO` em olhos_padre.gd: 0.35 (APLICADO, brilho bem fraco: ponto vermelho de perto no escuro) ou 0.0 (sem
+    brilho nenhum: no escuro total o olho do bicho some; só aparece com lanterna/poste). Print comparando os dois.
+  - Transição sem "pop" nos olhos: durante a cena de acordar o branco do olho vai ficando vermelho e a pupila dilata; quando
+    vira bicho a brasa sai do preto e acende em 1,4 s (`TEMPO_ACENDER`). Prints da sequência t = 0,3 s a 6,5 s.
+    O corpo em si ainda troca de forma de uma vez (isso é do ghost.gd).
+  - Olhos da floresta: continuam no estilo "vazio" (aprovado); prints dos 3 pedidos (frio, vazio, pálido) para escolher.
+    Trocar com `ESTILO` em scripts/olhos.gd ("frio", "vazio", "palido").
+
 ## PROXIMA RODADA (depois da rodada de som de UI, van, arvores e olhos): olhos espiando, padre 2 formas, skins
 5. OLHOS ESPIANDO ATRAS DAS ARVORES: olhos nas arvores do fundo (estrada e borda do cemiterio), olhando bem de lado, como se o corpo
    estivesse escondido atras do tronco. Altura de pessoa (~1,6 m), virados para o caminho, so em arvores a mais de 25 m da pista,
