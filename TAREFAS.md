@@ -347,6 +347,20 @@ antes da aprovação.
     - Espaçamento mais irregular (fileiras "comidas", buracos de 4-6 m): parece mais natural, menos plantação.
     - Só árvores mortas na beira e floresta mais longe (x > 12): mais aberto e mais sombrio.
     - Floresta mais densa (`forest_density` 0,4 -> 0,55): fecha mais, custa um pouco de FPS.
+- [x] Olhos do padre e das criaturas da floresta com estilos trocáveis (`ESTILO` em `scripts/olhos.gd`, um valor só).
+  Vale para o padre em pé e sentado (nó Eyes, `olhos_padre.gd`), para os pontinhos dentro das órbitas da forma de bicho
+  (o `olhos_padre.gd` troca depois que o ghost.gd monta o bicho; ghost.gd intocado) e para os pares da floresta (abertura.gd).
+  Tudo sem luz de verdade (peças acesas + halo), FPS no Baixo igual à base. Teste: tests/olhos_estilos.gd (8/8).
+  Prints no escuro (sem lanterna), de perto e de longe, nos 5 estilos.
+  ESTILOS (para trocar, mude `ESTILO`):
+    - "vazio" (APLICADO): buraco preto com a borda acesa em vermelho. De perto parece um olho oco; de longe vira um
+      risco vermelho fraco. O mais "errado" dos cinco.
+    - "palido": dois pontinhos brancos e pálidos que piscam devagar (juntos, a cada ~4 s). Muito bom na floresta
+      (parece alguém parado olhando), mas no padre perde o vermelho que o jogador já associa a ele.
+    - "frio": pontos de luz azulados, fracos e sem forma. Discreto; de longe quase some.
+    - "coruja": olhos grandes e redondos (laranja-avermelhado, pupila redonda e reflexo). O mais visível de longe,
+      mas fica mais "bicho" que "demônio".
+    - "fenda": o antigo (amêndoa acesa com pupila em fenda).
 
 ## PROXIMA RODADA (depois da rodada de som de UI, van, arvores e olhos): olhos espiando, padre 2 formas, skins
 5. OLHOS ESPIANDO ATRAS DAS ARVORES: olhos nas arvores do fundo (estrada e borda do cemiterio), olhando bem de lado, como se o corpo
