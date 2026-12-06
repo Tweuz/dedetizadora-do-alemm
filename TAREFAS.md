@@ -22,6 +22,13 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       FEITO: lua com 2 cascatas até 40 m (`visual_polish._setup_moonlight`). Draw calls caíram pela metade e o
       Médio foi de 55-107 para 73-126 fps (capela 55 -> 77, pentagrama 63 -> 87, postes 68 -> 85).
       VRAM: 500-610 MB. Script de medição ficou fora do repo (scratchpad).
+      Nova medida depois da entrada/neblina/corvos/sons/menu (mesmo PC, 1280x720):
+        Baixo 72-167 fps (estrada 75, portão 85, postes 92, capela 124, subsolo 136, ruínas 166)
+        Médio 62-120 fps (estrada 62, postes 68, capela 70, subsolo 85)
+        Alto  43-63 fps
+      A neblina da entrada custa ~2%; os corvos custavam ~5% (cada um era 8-12 peças) e agora são 1 malha por parte.
+      Parte da queda nas vistas de fora (Baixo 92 -> 75 na estrada) não some tirando neblina e corvos: o notebook já
+      estava quente depois de muitas rodadas; vale medir de novo com o PC frio.
 - [ ] Conferir se o fade de luz dos postes (`scripts/lamp_post.gd`, sombra some a 14 m, luz a 22-30 m)
       está feio ou aparece "estalo" ao andar. Ajustar valores se precisar.
 - [ ] Ver visualmente a capela: velas no corredor (x = ±1.6, z = -32), vitrais, bancos. Reportar o que estiver estranho.

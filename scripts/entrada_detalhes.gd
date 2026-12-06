@@ -446,13 +446,6 @@ func _corvo(voando: bool) -> Node3D:
 	bico.rings = 0
 	var b := _parte(cab, bico, Vector3(0, -0.01, -0.08), Vector3(0.022, 0.07, 0.018))
 	b.rotation.x = -PI / 2.0 - 0.15
-	# olhinho que brilha de leve
-	for s in [-1.0, 1.0]:
-		var o := _parte(cab, SphereMesh.new(), Vector3(0.04 * s, 0.015, -0.035), Vector3(0.008, 0.008, 0.008))
-		var mo := StandardMaterial3D.new()
-		mo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mo.albedo_color = Color(0.5, 0.45, 0.3)
-		o.material_override = mo
 	if voando:
 		for s in [-1.0, 1.0]:
 			var piv := Node3D.new()
@@ -470,7 +463,36 @@ func _corvo(voando: bool) -> Node3D:
 			var pe := BoxMesh.new()
 			pe.size = Vector3(1, 1, 1)
 			_parte(raiz, pe, Vector3(0.03 * s, 0.02, 0.0), Vector3(0.012, 0.05, 0.012))
+	# junta as peças de cada grupo numa malha só (corvo pousado: 2 draws; voando: 4)
+	var tipo := "v" if voando else "p"
+	_fundir(raiz, tipo + "_corpo")
+	_fundir(cab, tipo + "_cabeca")
+	if voando:
+		_fundir(raiz.get_node("AsaE"), "asa_e")
+		_fundir(raiz.get_node("AsaD"), "asa_d")
 	return raiz
+
+var _malhas_corvo := {}
+func _fundir(no: Node3D, chave: String) -> void:
+	var pecas: Array[MeshInstance3D] = []
+	for c in no.get_children():
+		if c is MeshInstance3D:
+			pecas.append(c)
+	if not _malhas_corvo.has(chave):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi in pecas:
+			st.append_from(mi.mesh, 0, mi.transform)
+		var m := st.commit()
+		m.surface_set_material(0, _mat_corvo)
+		_malhas_corvo[chave] = m
+	for mi in pecas:
+		no.remove_child(mi)
+		mi.free()
+	var unica := MeshInstance3D.new()
+	unica.mesh = _malhas_corvo[chave]
+	unica.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(unica)
 
 func _parte(pai: Node3D, malha: PrimitiveMesh, pos: Vector3, esc: Vector3) -> MeshInstance3D:
 	if malha is SphereMesh:
