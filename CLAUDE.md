@@ -92,6 +92,15 @@ Teste: `tests/subsolo_salas.gd`.
 inicial), bilhete (interagivel.gd), van (motor), subsolo (goteiras). Susto da captura: `ui/susto_hud.gd` no HUD/JumpscareControl.
 Cor do jogador: `corpo_jogador.cor_do_jogador` (sem repetir entre os jogadores, igual em todas as máquinas).
 
+## Visual, olhos, susto (rodada 5, Claude Code)
+- Olhos na floresta: SÓ os 2 vultos de `scripts/olhos_espiando.gd` (criados por `entrada_detalhes._vultos`), nas últimas árvores
+  mortas de cada lado da estrada (perto do portão), corpo atrás do tronco, cabeça seguindo a câmera, nunca somem. Não criar olho solto.
+- Visual PS1 (`visual_polish.gd`): névoa quase preta, sem névoa volumétrica (era o véu cinza), glow sem bloom; contraste vem da curva
+  do shader da tela (`ps1_preto`, `ps1_ganho`), não do `adjustment_contrast` do Godot (ele gira em 0,5 e apaga o escuro).
+- Não pôr `print` em coisa que roda na hora da batida do portão/susto: cada print no console custava 3-15 ms (era a travada do portão).
+  Release tem `run/disable_stdout.release=true`.
+- Susto: `ui/susto_hud.gd` (rostos `assets/susto/rosto_N.png`, gritos `audio/susto/grito_susto_N.ogg`, shader de glitch).
+
 ## Testes
 Scripts em `tests/` (rodam com Godot, SceneTree, sem tela: `--headless --path . --script tests/arquivo.gd`).
 Os de rede: abrir DOIS terminais, um com `tests/mp_host.gd` e outro com `tests/mp_client.gd`.

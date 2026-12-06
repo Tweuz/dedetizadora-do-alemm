@@ -562,3 +562,34 @@ zip novo no fim.
   c) Legenda da vigia só aparece para o jogador vigiado (o outro só ouve o sussurro). Se a ideia é "legenda pros dois", mudar
      em `_falar_para`.
   d) tests/mp_client.gd está velho (ver item 5).
+
+
+### RODADA 5 (pedido de 06/12: olhos, travada do portão, visual PS1, susto/voz/corpo, configurações, entrega) [Claude Code]
+- [x] 1. Olhos: os olhos soltos vinham do `_run_eyes_loop` do abertura.gd (par de olhos sorteado na floresta a cada 2-6 s):
+  removido (ficou só sussurro de vez em quando). `arvore_viva.gd/.tscn` (árvore com olhos, sem uso) apagados. Vultos do
+  cemitério tirados. Agora só 2 vultos (`olhos_espiando.gd`, criados por `entrada_detalhes._vultos`) nas últimas árvores mortas
+  de cada lado da estrada (esq. z 39,5, dir. z 45), corpo atrás do tronco (cabeça, pescoço, ombro, corpo, dedos na casca), cabeça
+  vira devagar seguindo o jogador, pisca a cada 3-7 s, nunca some. tests/olhos_espiando.gd refeito: 13 OK, inclui "nenhum olho
+  fora de um vulto" na cena de abertura (0 soltos, de novo depois de 8 s). `olhos.gd` continua (é a biblioteca usada pelo vulto e pelo padre).
+- [x] 2. Travada ao fechar o portão: medido quadro a quadro. Não era shader nem o padre: era `print`. O sorteio dos itens
+  imprimia ~25 linhas na batida e cada print no console custava 3-15 ms. Arrumado: sorteio em 1 linha, stdout desligado no
+  Release (`run/disable_stdout.release`), malhas dos itens compartilhadas (`item_modelos._malhas`), materiais aquecidos no início.
+  Quadro da batida (média 3 rodadas, PC com GPU integrada): com console 420 ms -> 66 ms; sem console (como o .exe) 61 ms -> 40 ms.
+  Padre aparecendo e luzes piscando: < 1 ms sem console. (O resto dos 40 ms é criar os ~25 itens no mesmo quadro.)
+- [x] 3. Visual PS1: névoa quase preta (antes cinza 0,085 = véu), névoa volumétrica tirada (era o véu cinza-azulado do Alto;
+  "Efeitos pesados" agora = só oclusão), glow sem bloom, saturação 0,85 -> 1,15, curva no shader da tela (ponto de preto 0,012 +
+  ganho 1,25), dither e granulado não clareiam o preto, texturas com filtro anisotrópico, neblina baixa da entrada mais fraca.
+  O `adjustment_contrast` do Godot gira em 0,5 e apagava tudo no escuro (testado, voltou a 1,0). Prints antes/depois de estrada,
+  cemitério e capela no Baixo/Médio/Alto mandados.
+- [x] 4. Susto: rostos refeitos (órbitas pretas, pupila vermelha, sangue, mandíbula mais comprida a cada captura, recorte
+  mais perto) + shader de glitch/aberração; grito novo `audio/susto/grito_susto_N.ogg` (grito humano grave + grito do monstro +
+  soco grave, saturado; RMS -10,5 contra -13,9 antes) tocado mais alto. Voz: os 8 sussurros passavam por vocoder (fase sorteada,
+  soava sintético) -> refeitos com a voz humana gravada (lichreaper), mais grave e perto do ouvido. TTS do sistema segue desligado.
+  Corpo do jogador: inclina e balança no passo (mais na corrida), passada da corrida acompanha a velocidade, parado respira e
+  olha em volta, cabeça segue o olhar (cima/baixo); tanque de veneno nas costas com alças e mangueira, faixas refletivas. GIF antes/depois mandado.
+- [x] 5. Configurações conferidas (mesmo lugar, vsync off, 1600x900, GPU integrada): Baixo 108 fps, Médio 72, Alto 53;
+  Médio sem sombras 92 (34 -> 1 luz com sombra: a lanterna); Médio + efeitos (SSAO) 59; escala 3D 0,5 = 75, 1,0 = 59;
+  brilho 0,7/1,5 muda a tela (brilho médio 0,022 / 0,093 contra 0,046) sem mudar o FPS. Normal map só no Médio/Alto. Tudo muda ao vivo.
+- [x] 6. Testes: escadaria 8, subsolo_salas 9, navegacao 11, menu_ui 9, padre_olha 1, padre_voz 4, padre_observa 4, pausa 6,
+  rede_itens 8, portao_entrada_tarde 2, jaulas 19, olhos_espiando 13 OK, 0 falhas; padre_alcanca sem falha; mp_host OK.
+  mp_client: mesmas falhas do teste velho (ver rodada 4, item 5d) - não é do jogo.
