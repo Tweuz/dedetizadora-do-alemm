@@ -104,6 +104,7 @@ func _setup_moonlight() -> void:
 		return
 	moon.light_color = moon_color
 	moon.light_energy = moon_energy
+	moon.set_meta("sombra_base", true)
 	moon.shadow_enabled = preload("res://scripts/configuracoes.gd").sombras
 	# 2 cascatas até 40 m (o padrão era 4 até 100 m): metade dos draw calls de sombra.
 	# Com a névoa, sombra de lua além de 40 m nem aparece.

@@ -11,7 +11,7 @@ const BUS_MUSICA := "Musica"
 
 static var carregado: bool = false
 static var qualidade: int = 1
-static var tela_cheia: bool = false
+static var tela_cheia: bool = true
 static var vsync: bool = true
 static var escala_3d: float = 0.8      # 0.5 a 1.0 (resolução de renderização)
 static var sombras: bool = true
@@ -46,7 +46,7 @@ static func carregar() -> void:
 		aplicar_preset(_preset_inicial())
 		return
 	qualidade = int(cfg.get_value("video", "qualidade", 1))
-	tela_cheia = bool(cfg.get_value("video", "tela_cheia", false))
+	tela_cheia = bool(cfg.get_value("video", "tela_cheia", true))
 	vsync = bool(cfg.get_value("video", "vsync", true))
 	escala_3d = clampf(float(cfg.get_value("video", "escala_3d", 0.8)), 0.5, 1.0)
 	sombras = bool(cfg.get_value("video", "sombras", true))
@@ -84,7 +84,23 @@ static func aplicar(arvore: SceneTree) -> void:
 	# normal map das texturas: só no Médio/Alto
 	load("res://scripts/texturas.gd").atualizar_qualidade()
 	garantir_barramentos()
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol_geral, 0.0001)))
+	# curva ao quadrado: o slider no meio já abaixa bem (-12 dB), no zero fica mudo
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol_geral * vol_geral, 0.0001)))
 	var m: int = AudioServer.get_bus_index(BUS_MUSICA)
 	if m != -1:
-		AudioServer.set_bus_volume_db(m, linear_to_db(maxf(vol_musica, 0.0001)))
+		AudioServer.set_bus_volume_db(m, linear_to_db(maxf(vol_musica * vol_musica, 0.0001)))
+	aplicar_ao_vivo(arvore)
+
+# Muda na hora o que já está no mundo: sombras, névoa/oclusão e brilho
+static func aplicar_ao_vivo(arvore: SceneTree) -> void:
+	if arvore == null:
+		return
+	for l in arvore.root.find_children("*", "Light3D", true, false):
+		if l.has_meta("sombra_base"):
+			(l as Light3D).shadow_enabled = bool(l.get_meta("sombra_base")) and sombras
+	for w in arvore.root.find_children("*", "WorldEnvironment", true, false):
+		var env: Environment = (w as WorldEnvironment).environment
+		if env:
+			env.adjustment_brightness = brilho
+			env.ssao_enabled = efeitos
+			env.volumetric_fog_enabled = efeitos

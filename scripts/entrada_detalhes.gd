@@ -431,7 +431,8 @@ func _corvos() -> void:
 			voz.unit_size = 7.0
 			voz.max_distance = 55.0
 			voz.volume_db = VOLUME_CORVO_DB
-			voz.bus = &"Master"
+			preload("res://scripts/configuracoes.gd").garantir_barramentos()
+			voz.bus = &"Musica"   # slider "Música e ambiente"
 			voz.attenuation_filter_cutoff_hz = 6000.0
 			c.add_child(voz)
 			_vozes_corvo.append(voz)

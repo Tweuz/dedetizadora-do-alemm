@@ -107,7 +107,7 @@ func _setup_spawner() -> void:
 # CRIAÇÃO DE SALA (HOST) E ENTRADA (CLIENT)
 # ==============================================================================
 
-func _on_host_requested(p_name: String, p_dificuldade: int = 1) -> void:
+func _on_host_requested(p_name: String, p_dificuldade: int = 1, p_solo: bool = false) -> void:
 	_my_player_name = p_name
 	var peer = ENetMultiplayerPeer.new()
 	var error = peer.create_server(PORT, MAX_PLAYERS)
@@ -123,7 +123,7 @@ func _on_host_requested(p_name: String, p_dificuldade: int = 1) -> void:
 	_ensure_navmesh()
 	var hist_nova = get_node_or_null("Historia")
 	if hist_nova:
-		hist_nova.iniciar_partida(debug_seed, p_dificuldade)
+		hist_nova.iniciar_partida(debug_seed, p_dificuldade, p_solo)
 	_spawn_player(1, _my_player_name)
 	_spawn_ghost()
 

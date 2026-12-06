@@ -6,7 +6,7 @@ extends Control
 # Tudo é montado por código (sem tscn pesado). O nome do jogador NÃO é digitado:
 # vem da Steam (ver scripts/identidade.gd). Sinais usados pelo network_manager.
 
-signal host_requested(player_name: String, dificuldade: int)
+signal host_requested(player_name: String, dificuldade: int, solo: bool)
 signal join_requested(ip: String, player_name: String)
 
 const Identidade = preload("res://scripts/identidade.gd")
@@ -35,6 +35,7 @@ var _intro_ativa: bool = false
 var _intro_tween: Tween
 var _ip_edit: LineEdit
 var _botoes_dif: Array[Button] = []
+var _modo_solo: bool = false
 var _ocupado: bool = false
 
 func _ready() -> void:
@@ -346,8 +347,14 @@ func _construir_principal() -> void:
 	var tit := _rotulo("DEDETIZADORA\nDO ALÉM", 54, COR_SANGUE_CLARO)
 	c.add_child(tit)
 	c.add_child(_espaco(34))
-	var b_jogar := _botao("JOGAR")
-	b_jogar.pressed.connect(func() -> void: _mostrar("dificuldade"))
+	var b_solo := _botao("JOGAR SOLO")
+	b_solo.pressed.connect(func() -> void:
+		_modo_solo = true
+		_mostrar("dificuldade"))
+	var b_jogar := _botao("JOGAR EM GRUPO")
+	b_jogar.pressed.connect(func() -> void:
+		_modo_solo = false
+		_mostrar("dificuldade"))
 	var b_convidar := _botao("CONVIDAR AMIGOS")
 	b_convidar.pressed.connect(_convidar_amigos)
 	var b_conf := _botao("CONFIGURAÇÕES")
@@ -356,7 +363,7 @@ func _construir_principal() -> void:
 	b_cred.pressed.connect(func() -> void: _mostrar("creditos"))
 	var b_sair := _botao("SAIR")
 	b_sair.pressed.connect(func() -> void: get_tree().quit())
-	for b in [b_jogar, b_convidar, b_conf, b_cred, b_sair]:
+	for b in [b_solo, b_jogar, b_convidar, b_conf, b_cred, b_sair]:
 		c.add_child(b)
 		_botoes_acao.append(b)
 
@@ -404,7 +411,7 @@ func _comecar() -> void:
 	if _ocupado:
 		return
 	set_status("Iniciando...")
-	host_requested.emit(Identidade.nome(), _dificuldade)
+	host_requested.emit(Identidade.nome(), _dificuldade, _modo_solo)
 
 # ---------------------------------------------------------------- configurações
 
@@ -501,14 +508,14 @@ func _construir_configuracoes() -> void:
 	_linha(c, "Resolução do 3D", _ui_escala)
 	_ui_sombras = _caixa_marcar(Config.sombras, func(on: bool) -> void:
 		if not _carregando_ui:
-			Config.sombras = on)
+			Config.sombras = on; Config.aplicar(get_tree()))
 	_linha(c, "Sombras", _ui_sombras)
 	_ui_efeitos = _caixa_marcar(Config.efeitos, func(on: bool) -> void:
 		if not _carregando_ui:
-			Config.efeitos = on)
+			Config.efeitos = on; Config.aplicar(get_tree()))
 	_linha(c, "Efeitos pesados (neblina e oclusão)", _ui_efeitos)
 	_linha(c, "Brilho", _slider(0.7, 1.5, Config.brilho, 0.05, func(v: float) -> void:
-		Config.brilho = v))
+		Config.brilho = v; Config.aplicar(get_tree())))
 	_linha(c, "Tela cheia", _caixa_marcar(Config.tela_cheia, func(on: bool) -> void:
 		Config.tela_cheia = on; Config.aplicar(get_tree())))
 	_linha(c, "Sincronia vertical (VSync)", _caixa_marcar(Config.vsync, func(on: bool) -> void:

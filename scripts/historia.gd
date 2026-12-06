@@ -36,16 +36,16 @@ const SPOTS: Dictionary = {
 	"s_portao": ["livre", Vector3(2.8, 0.0, 21.0), "poste_s"],
 	"s_banco_leste": ["capela", Vector3(-4.5, 0.0, -18.0), "poste_s"],
 	"s_altar": ["capela", Vector3(-0.9, 1.13, -43.3), ""],
-	"s_cima_1": ["livre", Vector3(-2.8, 0.0, 16.0), "poste_e"],
-	"s_cima_2": ["livre", Vector3(2.8, 0.0, 11.0), "poste_w"],
-	"s_cima_3": ["livre", Vector3(2.8, 0.0, -9.0), "poste_w"],
-	"s_cima_4": ["livre", Vector3(-2.8, 0.0, -14.0), "poste_e"],
+	"s_cima_1": ["livre", Vector3(-38.0, 0.0, 15.0), "poste_e"],
+	"s_cima_2": ["livre", Vector3(38.0, 0.0, 15.0), "poste_w"],
+	"s_cima_3": ["livre", Vector3(-38.0, 0.0, -15.0), "poste_e"],
+	"s_cima_4": ["livre", Vector3(38.0, 0.0, -15.0), "poste_w"],
 	"s_cima_5": ["livre", Vector3(-15.0, 0.0, -3.0), "poste_e"],
 	"s_cima_6": ["livre", Vector3(15.0, 0.0, -3.0), "poste_w"],
 	"s_cima_7": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_e"],
 	"s_cima_8": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_w"],
 	"s_cima_9": ["cripta", Vector3(-17.0, 0.0, -19.0), "poste_s"],
-	"s_cima_10": ["livre", Vector3(8.5, 0.0, -21.0), "poste_w"],
+	"s_cima_10": ["livre", Vector3(12.0, 0.0, -62.0), "poste_s"],
 	"s_sub_1": ["subsolo", Vector3(17.5, -3.47, -16.0), ""],
 	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6), ""],
 	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8), ""],
@@ -109,10 +109,14 @@ func tem(id: String) -> bool:
 # INÍCIO DA PARTIDA (servidor sorteia a semente; todos geram os mesmos puzzles)
 # ==============================================================================
 
-func iniciar_partida(semente: int = 0, dif: int = 1) -> void:
+func solo() -> bool:
+	return estado.get("solo", false) == true
+
+func iniciar_partida(semente: int = 0, dif: int = 1, modo_solo: bool = false) -> void:
 	if not multiplayer.is_server():
 		return
 	_definir("dificuldade", clampi(dif, 0, 2))
+	_definir("solo", modo_solo)
 	if semente == 0:
 		semente = randi() % 900000 + 100000
 	_definir("semente", semente)
@@ -342,12 +346,17 @@ func _pedido_vela(id: String, jogador: Node) -> void:
 func _resolver_altar(jogador: Node) -> void:
 	_definir("altar_aberto", true)
 	_spawn_item("chave_subsolo", "Chave do Subsolo", Vector3(0, 1.4, -43.3), Color(0.2, 0.8, 0.9))
-	# A cadeira range... e o padre levanta
-	var t := get_tree().create_timer(1.2)
+	# A cadeira range e, depois de um tempo para pegar a chave e chegar na escada, o padre levanta
+	# e vai até ONDE VOCÊ ESTAVA no altar (não até onde você está). Casual 30 s, Médio 20 s, Pesadelo 6 s (+10 s no solo)
+	var atraso: float = [30.0, 20.0, 6.0][clampi(dificuldade(), 0, 2)] + (10.0 if solo() else 0.0)
+	var onde: Vector3 = (jogador as Node3D).global_position if jogador is Node3D else Vector3.ZERO
+	var t := get_tree().create_timer(atraso)
 	t.timeout.connect(func():
 		var f: Node = get_tree().get_first_node_in_group("ghost")
 		if f and f.has_method("provoke"):
-			f.provoke(jogador, "primeiro puzzle (velas)"))
+			f.provoke(jogador, "primeiro puzzle (velas)")
+			if onde != Vector3.ZERO:
+				f._last_seen_player_pos = onde)
 
 func _pedido_porta(id: String, chave: String, peer: int, jogador: Node, msg_trancada: String) -> void:
 	if tem(id + "_aberta"):
@@ -504,7 +513,7 @@ func _vigiar_jaulas(delta: float) -> void:
 			_sem_ajuda.erase(i)
 			continue
 		_sem_ajuda[i] = float(_sem_ajuda.get(i, 0.0)) + delta
-		if _sem_ajuda[i] > 30.0:
+		if _sem_ajuda[i] > (20.0 if solo() else 30.0):
 			_sem_ajuda.erase(i)
 			_definir("jaula_%d_cadeado" % i, false)
 			_definir("jaula_%d_porta" % i, true)
@@ -555,7 +564,7 @@ func _pedido_jaula(i: int, peer: int, jogador: Node) -> void:
 		return
 	var preso: Node = preso_na_jaula(i)
 	if jogador == preso:
-		_avisar_peer(peer, "A porta está fechada por fora. Grite por ajuda...")
+		_avisar_peer(peer, "Ninguém vem te ajudar... a porta vai ceder sozinha." if solo() else "A porta está fechada por fora. Grite por ajuda...")
 		return
 	if not jaula_com_cadeado(i):
 		_definir("jaula_%d_porta" % i, true)

@@ -26,7 +26,7 @@ func _process(_d: float) -> bool:
 		var bs := []
 		_textos(menu._telas["principal"], bs)
 		print("  principal: ", bs)
-		ok("JOGAR" in bs and "CONVIDAR AMIGOS" in bs and "CONFIGURAÇÕES" in bs, "botoes principais")
+		ok("JOGAR SOLO" in bs and "JOGAR EM GRUPO" in bs and "CONVIDAR AMIGOS" in bs and "CONFIGURAÇÕES" in bs, "botoes principais")
 		menu._mostrar("dificuldade")
 		var ds := []
 		_textos(menu._telas["dificuldade"], ds)
