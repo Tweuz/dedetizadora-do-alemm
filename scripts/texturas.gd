@@ -37,6 +37,7 @@ const ARQUIVO := {
 	"ardosia": "grey_roof_tiles",
 	"casa_parede": "plaster_stone_wall_01",
 	"folhagem": "forest_leaves_04",
+	"chao_floresta": "leaves_forest_ground",
 }
 const BRILHO_MEDIO := 0.59
 # Normal map (gerado do próprio difuso, 256 px, em assets/texturas/normal/<nome>_n.png).

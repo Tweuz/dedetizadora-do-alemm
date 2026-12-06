@@ -43,6 +43,7 @@ func _ready() -> void:
 	_traseira()
 	_detalhes_laterais()
 	_letreiro()
+	_motor()
 	for c in find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -387,3 +388,19 @@ func _letreiro() -> void:
 		risco.rotation.z = 0.8
 		risco.material_override = _cor("risco", Color(0.75, 0.08, 0.05), 0.6)
 		logo.add_child(risco)
+
+
+# Motor em marcha lenta (os faróis estão acesos): ronco grave em loop, baixo,
+# só se ouve perto da van (audio/efeitos/van_motor.ogg, síntese própria)
+func _motor() -> void:
+	var st := preload("res://audio/efeitos/van_motor.ogg").duplicate() as AudioStreamOggVorbis
+	st.loop = true
+	var p := AudioStreamPlayer3D.new()
+	p.name = "Motor"
+	p.stream = st
+	p.volume_db = -8.0
+	p.unit_size = 3.0
+	p.max_distance = 22.0
+	p.position = Vector3(0, 0.7, -1.8)
+	add_child(p)
+	p.play()

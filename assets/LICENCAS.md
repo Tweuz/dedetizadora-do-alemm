@@ -111,6 +111,11 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 - `grade_fecha.ogg`, `cadeado_quebra.ogg`, `cadeado_abre.ogg`, `pe_de_cabra_1..3.ogg`: síntese própria do projeto (sem material de terceiros).
 - Texturas: `rusty_metal_02` (barras) e `old_planks_02` (piso), Poly Haven, CC0 (já listadas acima).
 
+## Efeitos (`audio/efeitos/`)
+- `vela_acende`, `vela_apaga`, `retrato`, `disco`, `erro`, `pentagrama`, `item_pegar`, `item_soltar`, `papel`, `van_motor`,
+  `gota_1..3`: síntese própria do projeto (sem material de terceiros).
+- Texturas novas no chão da entrada: `leaves_forest_ground` (chão do mato) e `rocks_ground_02` (estrada), Poly Haven, CC0.
+
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
 - Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).

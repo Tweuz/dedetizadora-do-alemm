@@ -33,6 +33,7 @@ func _ready() -> void:
 	_teias()
 	_sujeira()
 	_camada(self)
+	_goteiras()
 
 func _camada(n: Node) -> void:
 	if n is GeometryInstance3D:
@@ -375,3 +376,33 @@ func _decal(tex_nome: String, pos: Vector3, tam: Vector3, rot: Vector3, mod: Col
 	d.distance_fade_begin = 16.0
 	d.distance_fade_length = 4.0
 	add_child(d)
+
+
+# ------------------------------------------------------------------------------
+# Goteiras: de tempos em tempos uma gota pinga em algum canto do subsolo
+# (audio/efeitos/gota_N.ogg, síntese própria). Só som; cada máquina sorteia a sua.
+# ------------------------------------------------------------------------------
+const GOTAS := [preload("res://audio/efeitos/gota_1.ogg"), preload("res://audio/efeitos/gota_2.ogg"), preload("res://audio/efeitos/gota_3.ogg")]
+const PONTOS_GOTA := [Vector3(12.5, -1.2, -18.0), Vector3(19.0, -1.2, -29.0), Vector3(15.0, -1.2, -33.0),
+	Vector3(26.0, -1.2, -20.0), Vector3(25.0, -1.2, -31.0), Vector3(21.0, -1.2, -24.0)]
+var _gota: AudioStreamPlayer3D = null
+
+func _goteiras() -> void:
+	_gota = AudioStreamPlayer3D.new()
+	_gota.unit_size = 5.0
+	_gota.max_distance = 25.0
+	_gota.volume_db = -6.0
+	add_child(_gota)
+	_pingar()
+
+func _pingar() -> void:
+	if not is_inside_tree():
+		return
+	get_tree().create_timer(randf_range(2.5, 7.0)).timeout.connect(func() -> void:
+		if not is_instance_valid(_gota):
+			return
+		_gota.stream = GOTAS[randi() % GOTAS.size()]
+		_gota.global_position = PONTOS_GOTA[randi() % PONTOS_GOTA.size()]
+		_gota.pitch_scale = randf_range(0.85, 1.15)
+		_gota.play()
+		_pingar())

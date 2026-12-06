@@ -64,6 +64,7 @@ func _process(_d: float) -> void:
 			# Se já aconteceu alguma coisa antes de eu existir, aplica agora
 			for k in _h.estado:
 				_on_mudou(k, _h.estado[k])
+			_pronto = true
 		return
 
 # ==============================================================================
@@ -183,6 +184,31 @@ func _interagivel(pai: Node, id: String, prompt: String, pos: Vector3, area: Vec
 	n.position = pos
 	pai.add_child(n)
 	return n
+
+# Sons de efeito (audio/efeitos, síntese própria). Só tocam depois da sincronização
+# inicial (quem entra no meio da partida não ouve todos os puzzles de uma vez).
+var _pronto := false
+const EFEITOS := {
+	"vela_acende": preload("res://audio/efeitos/vela_acende.ogg"),
+	"vela_apaga": preload("res://audio/efeitos/vela_apaga.ogg"),
+	"retrato": preload("res://audio/efeitos/retrato.ogg"),
+	"disco": preload("res://audio/efeitos/disco.ogg"),
+	"erro": preload("res://audio/efeitos/erro.ogg"),
+	"pentagrama": preload("res://audio/efeitos/pentagrama.ogg"),
+}
+
+func _efeito(nome: String, pos: Vector3, vol: float = 0.0) -> void:
+	if not _pronto or not EFEITOS.has(nome):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = EFEITOS[nome]
+	p.unit_size = 8.0
+	p.volume_db = vol
+	p.pitch_scale = randf_range(0.95, 1.05)
+	add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
+	p.play()
 
 func _som(nome: String, pos: Vector3, vol: float = 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
@@ -864,10 +890,19 @@ func _on_mudou(id: String, valor) -> void:
 		_construir_notas()
 	elif id.ends_with("_erros") or id.ends_with("_travado"):
 		_atualizar_tentativas(id.get_slice("_", 0))
+		if id.ends_with("_erros") and int(valor) > 0 and _digitos.size() > 0:
+			var lbl: Node3D = null
+			for k in _digitos:
+				if str(k).begins_with(id.get_slice("_", 0)):
+					lbl = _digitos[k]
+					break
+			if lbl:
+				_efeito("erro", lbl.global_position, 2.0)
 	elif id.begins_with("vela_"):
 		var i: int = id.get_slice("_", 1).to_int()
 		if i >= 0 and i < _velas.size():
 			_vela_visual(i, valor == true)
+			_efeito("vela_acende" if valor == true else "vela_apaga", (_velas[i]["chama"] as Node3D).global_position, 0.0)
 	elif id == "retratos_ok":
 		if valor == true:
 			_abrir_armario("retratos")
@@ -882,6 +917,7 @@ func _on_mudou(id: String, valor) -> void:
 			_abrir_porta_cripta()
 	elif _digitos.has(id):
 		(_digitos[id] as Label3D).text = str(int(valor))
+		_efeito("disco", (_digitos[id] as Label3D).global_position, -2.0)
 	elif id == "cofre_aberto":
 		_atualizar_tentativas("cofre")
 		if valor == true and _cofre_led:
@@ -896,12 +932,15 @@ func _on_mudou(id: String, valor) -> void:
 		var j: int = id.get_slice("_", 1).to_int()
 		if j >= 0 and j < _retratos.size():
 			_retrato_visual(j, valor == true)
+			if valor == true:
+				_efeito("retrato", (_retratos[j]["nome"] as Node3D).global_position, -2.0)
 	elif id.begins_with("alavanca_") and id != "alavancas_ok":
 		_alavanca_visual(id, valor == true)
 	elif id.begins_with("pentagrama_p"):
 		var n: int = id.trim_prefix("pentagrama_p").to_int()
 		if n >= 1 and n <= 5 and valor == true:
 			_pent_marcas[n - 1].visible = true
+			_efeito("pentagrama", (_pent_marcas[n - 1] as Node3D).global_position, 0.0)
 			_pent_mat.emission_energy_multiplier = 0.25 + 0.3 * n
 	elif id == "pentagrama_completo":
 		if valor == true:

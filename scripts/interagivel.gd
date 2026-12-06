@@ -43,7 +43,18 @@ func usar(_player: Node) -> void:
 		return
 	# Bilhetes e diário: só abre a leitura aqui (o diário ainda avisa o servidor)
 	if id.begins_with("n_") or id == "diario":
+		_som_papel()
 		h.ler_nota(id, global_position)
 		return
 	if h.has_method("pedir"):
 		h.pedir.rpc_id(1, id)
+
+
+# Papel sendo aberto (só na tela de quem leu; audio/efeitos/papel.ogg)
+func _som_papel() -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = preload("res://audio/efeitos/papel.ogg")
+	p.volume_db = -6.0
+	get_tree().current_scene.add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()

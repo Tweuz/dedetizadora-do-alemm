@@ -23,6 +23,40 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group("items")
 	_apply_visual()
+	# Som (em todas as máquinas): soltar = baque ao aparecer; pegar = ao sumir.
+	# Os itens do sorteio nascem juntos (lote): no lote não toca (o 1º cai junto
+	# com a batida do portão).
+	var agora := Time.get_ticks_msec()
+	var em_lote := agora - _ultimo_ready_ms < 400
+	_ultimo_ready_ms = agora
+	if not em_lote:
+		_som_item(SOM_SOLTAR, -4.0)
+	tree_exiting.connect(_ao_sair)
+
+const SOM_PEGAR := preload("res://audio/efeitos/item_pegar.ogg")
+const SOM_SOLTAR := preload("res://audio/efeitos/item_soltar.ogg")
+static var _ultimo_ready_ms: int = -100000
+
+func _ao_sair() -> void:
+	# queue_free do servidor (alguém pegou) ou o despawn nos clientes; se a cena
+	# inteira estiver sendo apagada (fim da partida), não toca.
+	var arv := get_tree()
+	if is_queued_for_deletion() and arv and arv.current_scene and not arv.current_scene.is_queued_for_deletion():
+		_som_item(SOM_PEGAR, -2.0)
+
+func _som_item(s: AudioStream, vol: float) -> void:
+	var cena: Node = get_tree().current_scene if get_tree() else null
+	if cena == null:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.volume_db = vol
+	p.unit_size = 6.0
+	p.pitch_scale = randf_range(0.93, 1.07)
+	cena.add_child(p)
+	p.global_position = global_position
+	p.finished.connect(p.queue_free)
+	p.play()
 
 func setup_item(p_id: String, p_name: String, p_color: Color) -> void:
 	item_id = p_id

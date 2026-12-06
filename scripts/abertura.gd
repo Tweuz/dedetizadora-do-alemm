@@ -58,10 +58,30 @@ const Olhos = preload("res://scripts/olhos.gd")
 @onready var mm_crooked: MultiMeshInstance3D = $Forest/MultiMeshCrooked
 @onready var mm_curved: MultiMeshInstance3D = $Forest/MultiMeshCurved
 
+# Chão do mato (folhas e terra) e a estrada (cascalho), Poly Haven CC0.
+# As texturas têm brilho médio ~0,59: o albedo sobe para o tom ficar o mesmo.
+func _texturizar_chao() -> void:
+	var chao := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+	var estrada := get_node_or_null("Ground/RoadMesh") as MeshInstance3D
+	for par in [[chao, "chao_floresta", 2.5], [estrada, "cascalho", 2.0]]:
+		var mi: MeshInstance3D = par[0]
+		if mi == null or mi.mesh == null:
+			continue
+		var m := (mi.mesh.surface_get_material(0) as StandardMaterial3D)
+		if m == null:
+			continue
+		m = m.duplicate() as StandardMaterial3D
+		if Texturas.aplicar(m, par[1], par[2]):
+			m.albedo_color = m.albedo_color / Texturas.BRILHO_MEDIO * 1.1
+			mi.material_override = m
+
 # Estado interno dos olhos ativos (para evitar pontos muito próximos)
 var _active_eye_positions: Array[Vector3] = []
 
 func _ready() -> void:
+	# 0. Chão da entrada e estrada de terra com textura (antes eram cor lisa)
+	_texturizar_chao()
+
 	# 1. Gera a floresta densa otimizada nos MultiMeshInstances
 	_build_dense_forest()
 
