@@ -18,7 +18,9 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
         Alto (1.0, sombra, efeitos) .................. 43-62 fps
       Os efeitos já são uma opção (Configurações > Efeitos pesados, `Config.efeitos`), desligados em Baixo e Médio.
       Sombras triplicam os draw calls (capela/pentagrama ~3900 no Médio contra ~650 no Baixo: sombras omni dos postes,
-      candelabros e lua). Se precisar ganhar mais no Médio: desligar sombra de algumas luzes pequenas da capela/subsolo.
+      lua). As luzes pequenas (velas, candelabros) já não tinham sombra; o peso era a lua (4 cascatas até 100 m).
+      FEITO: lua com 2 cascatas até 40 m (`visual_polish._setup_moonlight`). Draw calls caíram pela metade e o
+      Médio foi de 55-107 para 73-126 fps (capela 55 -> 77, pentagrama 63 -> 87, postes 68 -> 85).
       VRAM: 500-610 MB. Script de medição ficou fora do repo (scratchpad).
 - [ ] Conferir se o fade de luz dos postes (`scripts/lamp_post.gd`, sombra some a 14 m, luz a 22-30 m)
       está feio ou aparece "estalo" ao andar. Ajustar valores se precisar.

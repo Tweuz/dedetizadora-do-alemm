@@ -105,6 +105,10 @@ func _setup_moonlight() -> void:
 	moon.light_color = moon_color
 	moon.light_energy = moon_energy
 	moon.shadow_enabled = preload("res://scripts/configuracoes.gd").sombras
+	# 2 cascatas até 40 m (o padrão era 4 até 100 m): metade dos draw calls de sombra.
+	# Com a névoa, sombra de lua além de 40 m nem aparece.
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 40.0
 	# Não ilumina a camada 2 (subsolo; ver mapa_expansao._subsolo_sem_lua)
 	moon.light_cull_mask = moon.light_cull_mask & ~2
 
