@@ -46,6 +46,7 @@ func _ready() -> void:
 	_construir_principal()
 	_construir_dificuldade()
 	_construir_configuracoes()
+	_construir_creditos()
 	_construir_status()
 	_musica = AudioStreamPlayer.new()
 	_musica.bus = Config.BUS_MUSICA
@@ -111,12 +112,12 @@ func _rotulo(texto: String, tam: int, cor: Color = COR_TEXTO) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
-func _tela(nome: String, largura: float = 520.0) -> VBoxContainer:
+func _tela(nome: String, largura: float = 520.0, rolar: bool = false) -> VBoxContainer:
 	var margem := MarginContainer.new()
 	margem.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margem.add_theme_constant_override("margin_left", 90)
-	margem.add_theme_constant_override("margin_top", 60)
-	margem.add_theme_constant_override("margin_bottom", 60)
+	margem.add_theme_constant_override("margin_top", 40 if rolar else 60)
+	margem.add_theme_constant_override("margin_bottom", 56 if rolar else 60)
 	margem.add_theme_constant_override("margin_right", 60)
 	margem.visible = false
 	add_child(margem)
@@ -126,7 +127,18 @@ func _tela(nome: String, largura: float = 520.0) -> VBoxContainer:
 	caixa.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
 	caixa.add_theme_constant_override("separation", 10)
-	margem.add_child(caixa)
+	if rolar:
+		# Telas compridas (configurações, créditos): rolam em 720p em vez de sair da tela
+		var rol := ScrollContainer.new()
+		rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		rol.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		rol.custom_minimum_size = Vector2(largura + 24, 0)
+		margem.add_child(rol)
+		caixa.alignment = BoxContainer.ALIGNMENT_BEGIN
+		caixa.add_theme_constant_override("separation", 6)
+		rol.add_child(caixa)
+	else:
+		margem.add_child(caixa)
 	_telas[nome] = margem
 	return caixa
 
@@ -152,13 +164,53 @@ func _construir_fundo() -> void:
 	sh.code = """
 shader_type canvas_item;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n1(float x){ return fract(sin(x * 91.7) * 4375.85); }
+// silhueta do cemitério no lado direito: morro, lápides e cruzes
+float silhueta(vec2 p) {
+	float chao = 0.80 - 0.05 * sin(p.x * 5.0 + 1.0) - 0.02 * sin(p.x * 17.0);
+	float s = step(chao, p.y);
+	float cel = floor(p.x * 22.0);
+	float fx = fract(p.x * 22.0);
+	float r = n1(cel);
+	if (r > 0.35 && p.x > 0.5) {
+		float alt = 0.035 + r * 0.05;
+		float topo = chao - alt;
+		if (r > 0.72) {
+			// cruz
+			s = max(s, step(abs(fx - 0.5), 0.07) * step(topo, p.y));
+			s = max(s, step(abs(fx - 0.5), 0.26) * step(abs(p.y - (topo + alt * 0.3)), 0.008));
+		} else {
+			// lápide de topo redondo
+			vec2 q = vec2((fx - 0.5) * 0.045, p.y - topo - 0.012);
+			s = max(s, step(abs(fx - 0.5), 0.28) * step(topo + 0.012, p.y));
+			s = max(s, step(length(q), 0.0128));
+		}
+	}
+	// árvore seca (tronco e dois galhos tortos)
+	float tx = 0.86;
+	s = max(s, step(abs(p.x - tx - (0.8 - p.y) * 0.04), 0.006) * step(0.48, p.y));
+	s = max(s, step(abs(p.y - 0.55 + (p.x - tx) * 0.9), 0.004) * step(tx, p.x) * step(p.x, tx + 0.07));
+	s = max(s, step(abs(p.y - 0.6 - (p.x - tx) * 0.7), 0.004) * step(p.x, tx) * step(tx - 0.06, p.x));
+	return s;
+}
 void fragment() {
 	vec2 uv = UV;
+	float aspecto = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
 	float v = smoothstep(0.95, 0.22, distance(uv, vec2(0.5)));
 	float g = h(floor(uv * vec2(480.0, 270.0)) + floor(TIME * 12.0)) * 0.06;
 	float pulso = 0.5 + 0.5 * sin(TIME * 0.5);
 	float nevoa = 0.012 * sin(uv.x * 6.0 + TIME * 0.2) * sin(uv.y * 4.0 - TIME * 0.15);
-	vec3 col = vec3(0.035 + 0.02 * pulso + nevoa, 0.0, 0.0) * v + vec3(g) * v;
+	vec3 col = vec3(0.035 + 0.02 * pulso + nevoa, 0.0, 0.0) * v;
+	// lua vermelha apagada atrás das nuvens
+	vec2 d = (uv - vec2(0.8, 0.24)) * vec2(aspecto, 1.0);
+	float lua = smoothstep(0.062, 0.057, length(d));
+	float halo = exp(-length(d) * 9.0) * 0.18;
+	float nuvem = 0.5 + 0.5 * sin(uv.x * 9.0 + TIME * 0.05) * sin(uv.y * 23.0 - TIME * 0.03);
+	col += vec3(0.32, 0.1, 0.08) * lua * (0.55 + 0.45 * nuvem) + vec3(0.18, 0.03, 0.02) * halo;
+	// neblina baixa por trás da silhueta
+	col += vec3(0.05, 0.02, 0.02) * smoothstep(0.6, 0.85, uv.y) * (0.6 + 0.4 * sin(uv.x * 4.0 + TIME * 0.1));
+	col = mix(col, vec3(0.004, 0.0, 0.0), silhueta(uv));
+	col += vec3(g) * v;
 	COLOR = vec4(col, 1.0);
 }
 """
@@ -256,9 +308,11 @@ func _construir_principal() -> void:
 	b_convidar.pressed.connect(_convidar_amigos)
 	var b_conf := _botao("CONFIGURAÇÕES")
 	b_conf.pressed.connect(func() -> void: _mostrar("config"))
+	var b_cred := _botao("CRÉDITOS")
+	b_cred.pressed.connect(func() -> void: _mostrar("creditos"))
 	var b_sair := _botao("SAIR")
 	b_sair.pressed.connect(func() -> void: get_tree().quit())
-	for b in [b_jogar, b_convidar, b_conf, b_sair]:
+	for b in [b_jogar, b_convidar, b_conf, b_cred, b_sair]:
 		c.add_child(b)
 		_botoes_acao.append(b)
 
@@ -312,8 +366,9 @@ func _comecar() -> void:
 func _linha(c: Control, texto: String, ctl: Control) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
-	var l := _rotulo(texto, 20)
-	l.custom_minimum_size = Vector2(250, 0)
+	var l := _rotulo(texto, 18)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size = Vector2(340, 0)
 	h.add_child(l)
 	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(ctl)
@@ -329,10 +384,41 @@ func _slider(minv: float, maxv: float, val: float, passo: float, ao_mudar: Calla
 	s.value_changed.connect(ao_mudar)
 	return s
 
+func _secao(texto: String) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.add_child(_espaco(8))
+	v.add_child(_rotulo(texto, 20, Color(0.72, 0.5, 0.44)))
+	var linha := ColorRect.new()
+	linha.color = Color(0.45, 0.08, 0.06, 0.8)
+	linha.custom_minimum_size = Vector2(0, 2)
+	v.add_child(linha)
+	return v
+
+# Ícone da caixa de marcar desenhado aqui (o padrão some no fundo escuro)
+func _icone_caixa(marcada: bool) -> ImageTexture:
+	var t := 22
+	var img := Image.create(t, t, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(t):
+		for x in range(t):
+			var borda := x < 2 or y < 2 or x >= t - 2 or y >= t - 2
+			if borda:
+				img.set_pixel(x, y, Color(0.75, 0.68, 0.64))
+			elif marcada and x >= 5 and y >= 5 and x < t - 5 and y < t - 5:
+				img.set_pixel(x, y, COR_SANGUE_CLARO)
+			else:
+				img.set_pixel(x, y, Color(0.08, 0.02, 0.02, 0.9))
+	return ImageTexture.create_from_image(img)
+
 func _caixa_marcar(val: bool, ao_mudar: Callable) -> CheckBox:
 	var cb := CheckBox.new()
 	cb.button_pressed = val
 	cb.add_theme_font_override("font", _fonte)
+	cb.add_theme_icon_override("checked", _icone_caixa(true))
+	cb.add_theme_icon_override("unchecked", _icone_caixa(false))
+	cb.add_theme_icon_override("checked_disabled", _icone_caixa(true))
+	cb.add_theme_icon_override("unchecked_disabled", _icone_caixa(false))
 	cb.toggled.connect(ao_mudar)
 	return cb
 
@@ -343,19 +429,22 @@ var _ui_efeitos: CheckBox
 var _carregando_ui: bool = false
 
 func _construir_configuracoes() -> void:
-	var c := _tela("config", 720.0)
-	c.add_child(_rotulo("CONFIGURAÇÕES", 36, COR_SANGUE_CLARO))
-	c.add_child(_rotulo("SOM", 22, Color(0.7, 0.55, 0.5)))
+	var c := _tela("config", 760.0, true)
+	c.add_child(_rotulo("CONFIGURAÇÕES", 34, COR_SANGUE_CLARO))
+	c.add_child(_secao("SOM"))
 	_linha(c, "Volume geral", _slider(0.0, 1.0, Config.vol_geral, 0.05, func(v: float) -> void:
 		Config.vol_geral = v; Config.aplicar(get_tree())))
 	_linha(c, "Música e ambiente", _slider(0.0, 1.0, Config.vol_musica, 0.05, func(v: float) -> void:
 		Config.vol_musica = v; Config.aplicar(get_tree())))
-	c.add_child(_rotulo("IMAGEM (para rodar em qualquer PC)", 22, Color(0.7, 0.55, 0.5)))
+	c.add_child(_secao("IMAGEM (para rodar em qualquer PC)"))
 	_ui_qualidade = OptionButton.new()
 	_ui_qualidade.add_item("Baixo (PC fraco)", 0)
 	_ui_qualidade.add_item("Médio", 1)
 	_ui_qualidade.add_item("Alto", 2)
 	_ui_qualidade.select(Config.qualidade)
+	_ui_qualidade.add_theme_font_override("font", _fonte)
+	_ui_qualidade.add_theme_font_size_override("font_size", 18)
+	_ui_qualidade.get_popup().add_theme_font_override("font", _fonte)
 	_ui_qualidade.item_selected.connect(_ao_escolher_qualidade)
 	_linha(c, "Qualidade", _ui_qualidade)
 	_ui_escala = _slider(0.5, 1.0, Config.escala_3d, 0.05, func(v: float) -> void:
@@ -376,19 +465,45 @@ func _construir_configuracoes() -> void:
 		Config.tela_cheia = on; Config.aplicar(get_tree())))
 	_linha(c, "Sincronia vertical (VSync)", _caixa_marcar(Config.vsync, func(on: bool) -> void:
 		Config.vsync = on; Config.aplicar(get_tree())))
-	c.add_child(_rotulo("TESTE (sem Steam)", 22, Color(0.7, 0.55, 0.5)))
+	c.add_child(_secao("TESTE (sem Steam)"))
 	_ip_edit = LineEdit.new()
 	_ip_edit.placeholder_text = "IP do anfitrião (ex.: 26.10.20.30)"
 	_ip_edit.custom_minimum_size = Vector2(0, 34)
+	_ip_edit.add_theme_font_override("font", _fonte)
+	_ip_edit.add_theme_font_size_override("font_size", 18)
 	_ip_edit.text_submitted.connect(func(_t: String) -> void: _entrar_por_ip())
 	var b_ip := _botao("ENTRAR POR IP", 20)
 	b_ip.pressed.connect(_entrar_por_ip)
 	_linha(c, "Entrar numa sala", _ip_edit)
 	c.add_child(b_ip)
+	c.add_child(_espaco(6))
 	var b_voltar := _botao("VOLTAR E SALVAR", 24)
 	b_voltar.pressed.connect(func() -> void:
 		Config.salvar()
 		_mostrar("principal"))
+	c.add_child(b_voltar)
+
+# ---------------------------------------------------------------- créditos
+
+const CREDITOS := [
+	["JOGO", "Criação, programação e design: Mateus (Tweuz)\nCom ajuda de IA: Claude (Anthropic)"],
+	["MOTOR", "Feito com Godot Engine (licença MIT)\nGodot Engine © Juan Linietsky, Ariel Manzur e colaboradores. godotengine.org/license"],
+	["TEXTURAS", "Poly Haven (polyhaven.com), CC0: domínio público"],
+	["MODELOS 3D", "Graveyard Kit, de Kenney (kenney.nl), CC0\nÁrvores mortas, corvos, anjos, itens e capela: feitos por código para este jogo"],
+	["SONS", "RPG Audio, de Kenney (kenney.nl), CC0\nOpenGameArt.org (CC0): IgnasD (vento), sketchman3 (vento), pauliuw (gritos),\nqubodup (gemidos), mirceakitsune (sussurros)"],
+	["FONTES", "Fontes do sistema (Georgia / Times New Roman)"],
+	["OBRIGADO", "A quem testou o jogo com a gente. Volte enquanto pode."],
+]
+
+func _construir_creditos() -> void:
+	var c := _tela("creditos", 760.0, true)
+	c.add_child(_rotulo("CRÉDITOS", 34, COR_SANGUE_CLARO))
+	for item in CREDITOS:
+		c.add_child(_secao(item[0]))
+		c.add_child(_rotulo(item[1], 17))
+	c.add_child(_espaco(10))
+	var b_voltar := _botao("VOLTAR", 24)
+	b_voltar.pressed.connect(func() -> void: _mostrar("principal"))
 	c.add_child(b_voltar)
 
 func _ao_escolher_qualidade(idx: int) -> void:

@@ -80,7 +80,8 @@ Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis ex
 - [ ] Exportar o jogo para Windows (Projeto -> Exportar -> Windows Desktop; instalar os modelos de exportação do Godot 4.7.2 se faltar).
       Gerar `.exe` + `.pck` (ou "embed pck") e um `.zip` com o nome `dedetizadora-teste.zip` FORA do repositório (não commitar o zip).
       Se der erro de exportação, anotar a mensagem e resolver. Testar abrindo o .exe do zip.
-- [ ] Menu: desabilitar os botões Criar sala/Entrar enquanto está conectando (evita clique duplo) e mostrar o erro se falhar.
+- [x] Menu: desabilitar os botões Criar sala/Entrar enquanto está conectando (evita clique duplo) e mostrar o erro se falhar.
+      (já estava feito em `menu.set_status`; conferido no print com "Conectando a 127.0.0.1...")
 - [ ] Ler `docs/TESTE_COM_AMIGO.md` e conferir se os passos batem com o que o jogo faz (porta UDP 7777, IP no campo de entrar).
 - [ ] Rodar duas instâncias locais (host + cliente) e confirmar que o cliente consegue entrar, ver o padre e abrir a grade do subsolo.
 
@@ -171,12 +172,20 @@ Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem c
 - Preset de exportacao Windows em modo Release (nao debug) e testar instalacao limpa.
 - Tela de creditos (CC0, Meshy se usar, Godot) acessivel pelo menu.
 
-## Menu novo (intro + menu principal + dificuldade + configurações): ver em tela
+## [x] Menu novo (intro + menu principal + dificuldade + configurações): ver em tela
 O Claude do navegador montou tudo por código em `ui/menu.gd` (sem ver na tela). Abrir o jogo, tirar prints de cada tela
 (intro, principal, dificuldade, configurações) e ajustar: tamanho de fonte, espaçamento, cores, brilho do texto, fundo (pode
 ter um fundo 3D leve ou imagem escura atrás), som da intro. Conferir resoluções 1280x720 e 1920x1080 e tela cheia.
 Testar o preset Baixo/Médio/Alto no PC (FPS) e ver se "Resolução do 3D" realmente melhora o desempenho. FEITO: ver números no item de FPS lá em cima (resolução 0.8 -> 0.6 dá +25-40%).
 `tests/menu_ui.gd` deve continuar passando. Não colocar campo de nome nem a palavra "padre" no menu.
+FEITO (prints 1280x720 e 1920x1080 de intro, principal, dificuldade, configurações, conectando e créditos): intro e dificuldade
+estavam boas. Configurações saíam da tela em 720p (o VOLTAR E SALVAR sumia): agora rolam, com fonte 18, coluna de texto mais
+larga (nada quebra linha) e seções com fio vermelho. As caixas de marcar desmarcadas eram invisíveis (cinza no preto): ícone
+próprio (quadrado claro; marcado = vermelho). Lista de qualidade e campo de IP com a mesma fonte. Fundo: lua vermelha, neblina
+baixa e silhueta de morro com lápides, cruzes e árvore seca do lado direito (tudo no shader, sem custo). Botão CRÉDITOS novo.
+Os botões já ficam desabilitados enquanto conecta. O texto "Jogando como" NÃO entra (o tests/menu_ui.gd proíbe).
+PENDENTE: tela cheia não deu para testar aqui sem tela (o checkbox chama Config.aplicar); o rótulo "build B-0221" no canto vem
+do historia.gd (não mexi).
 
 ## Para o Claude (navegador) fazer depois
 - `tests/padre_alcanca.gd`: `capela_vao_leste_fundo` e `canto_oeste_altar` dão NAO PEGOU (padre fica em Busca longe, 35-57 m).
