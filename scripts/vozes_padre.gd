@@ -59,8 +59,15 @@ const SONS := {
 static func lista(tipo: String) -> Array:
 	return (SONS.get(tipo, []) as Array).duplicate()
 
+static var _ultimo: Dictionary = {}
+
+# Sorteia um som do tipo, sem repetir o último que tocou desse tipo
 static func sortear(tipo: String) -> AudioStream:
 	var l: Array = SONS.get(tipo, [])
 	if l.is_empty():
 		return null
-	return l[randi() % l.size()]
+	var i: int = randi() % l.size()
+	if l.size() > 1 and i == int(_ultimo.get(tipo, -1)):
+		i = (i + 1 + randi() % (l.size() - 1)) % l.size()
+	_ultimo[tipo] = i
+	return l[i]
