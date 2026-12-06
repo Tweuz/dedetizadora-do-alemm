@@ -310,3 +310,19 @@ Ficou pendente (precisa de gente):
 - [x] Versão no canto do menu, pequena e apagada: "v0.1 - <hash curto>". O plugin addons/versao_export grava
   res://versao.txt dentro do pacote na hora de exportar (o jogo não chama o git); scripts/versao.gd lê. Pelo editor
   aparece "v0.1 - dev". Versão do projeto em application/config/version. Zip com a versão no nome.
+
+## Rodada de 06/12/2026 (Claude Code no PC): som de UI, van, árvores da entrada, olhos
+Regra desta rodada: a melhor opção fica aplicada, as outras ficam anotadas aqui para o Mateus escolher. Nada é definitivo
+antes da aprovação.
+- [x] Som em todas as interfaces: `scripts/som_ui.gd` (central). O menu inicial (principal, dificuldade, configurações,
+  créditos) e a pausa chamam `SomUI.botao/slider/caixa/opcoes`. Passar o mouse ou o teclado = tic seco e baixo; apertar =
+  clique grave; voltar = som mais suave; slider = tique curto a cada passo (no máximo 1 a cada 70 ms, um pouco mais agudo
+  quanto maior o valor; o do volume já toca no volume novo); caixa: marcar e desmarcar com sons diferentes; lista de
+  qualidade com clique; abrir e fechar a pausa com som próprio. Toca no barramento Master (Volume geral). Ao trocar de
+  tela e ao aplicar um preset, os tics ficam mudos por 0,1-0,15 s (sem chuva de sons). Teste: tests/som_ui.gd (24/24).
+  ALTERNATIVAS (trocar com um valor só, `KIT` em scripts/som_ui.gd):
+    - "a" (APLICADO): madeira e ferro, do RPG Audio do Kenney (CC0): porta pesada + trinco no clique, livro na pausa.
+    - "b": tudo sintetizado, mais grave e sombrio (pancada de 70 Hz, sino, drone na pausa). Um pouco mais alto no clique.
+  Volumes (pico na saída): tic -20 dB, tique do slider -19, clique -8, voltar -14, pausa -8. Legendas: não pus som (a
+  legenda é do historia.gd); se quiser, um som de papel baixinho ao aparecer o bilhete/legenda.
+

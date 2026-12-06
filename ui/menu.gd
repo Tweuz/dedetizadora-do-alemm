@@ -12,6 +12,7 @@ signal join_requested(ip: String, player_name: String)
 const Identidade = preload("res://scripts/identidade.gd")
 const Config = preload("res://scripts/configuracoes.gd")
 const SoundBank = preload("res://scripts/sound_bank.gd")
+const SomUI = preload("res://scripts/som_ui.gd")
 
 const COR_FUNDO := Color(0.02, 0.0, 0.0)
 const COR_TEXTO := Color(0.82, 0.78, 0.74)
@@ -39,6 +40,7 @@ var _ocupado: bool = false
 func _ready() -> void:
 	Config.carregar()
 	Config.aplicar(get_tree())
+	SomUI.preparar(self)
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(["Georgia", "Palatino Linotype", "Times New Roman", "serif"])
 	_fonte = sf
@@ -115,6 +117,7 @@ func _botao(texto: String, tam: int = 26) -> Button:
 	b.add_theme_stylebox_override("pressed", _estilo(Color(0.4, 0.0, 0.0, 0.8), COR_SANGUE_CLARO))
 	b.add_theme_stylebox_override("disabled", _estilo(Color(0, 0, 0, 0)))
 	b.mouse_entered.connect(func() -> void: b.grab_focus() if not b.disabled else null)
+	SomUI.botao(b)
 	return b
 
 func _rotulo(texto: String, tam: int, cor: Color = COR_TEXTO) -> Label:
@@ -157,6 +160,7 @@ func _tela(nome: String, largura: float = 520.0, rolar: bool = false) -> VBoxCon
 	return caixa
 
 func _mostrar(nome: String) -> void:
+	SomUI.silenciar(0.15)   # o foco que pula para a tela nova não faz "tic"
 	for k in _telas:
 		(_telas[k] as Control).visible = (k == nome)
 	if nome == "principal":
@@ -385,6 +389,7 @@ func _construir_dificuldade() -> void:
 	var b_ir := _botao("COMEÇAR")
 	b_ir.pressed.connect(_comecar)
 	var b_voltar := _botao("VOLTAR")
+	b_voltar.set_meta("som_ui", "voltar")
 	b_voltar.pressed.connect(func() -> void: _mostrar("principal"))
 	c.add_child(b_ir)
 	c.add_child(b_voltar)
@@ -422,6 +427,7 @@ func _slider(minv: float, maxv: float, val: float, passo: float, ao_mudar: Calla
 	s.value = val
 	s.custom_minimum_size = Vector2(240, 26)
 	s.value_changed.connect(ao_mudar)
+	SomUI.slider(s)   # depois do ao_mudar: o tique do volume sai no volume novo
 	return s
 
 func _secao(texto: String) -> Control:
@@ -460,6 +466,7 @@ func _caixa_marcar(val: bool, ao_mudar: Callable) -> CheckBox:
 	cb.add_theme_icon_override("checked_disabled", _icone_caixa(true))
 	cb.add_theme_icon_override("unchecked_disabled", _icone_caixa(false))
 	cb.toggled.connect(ao_mudar)
+	SomUI.caixa(cb)
 	return cb
 
 var _ui_qualidade: OptionButton
@@ -486,6 +493,7 @@ func _construir_configuracoes() -> void:
 	_ui_qualidade.add_theme_font_size_override("font_size", 18)
 	_ui_qualidade.get_popup().add_theme_font_override("font", _fonte)
 	_ui_qualidade.item_selected.connect(_ao_escolher_qualidade)
+	SomUI.opcoes(_ui_qualidade)
 	_linha(c, "Qualidade", _ui_qualidade)
 	_ui_escala = _slider(0.5, 1.0, Config.escala_3d, 0.05, func(v: float) -> void:
 		if not _carregando_ui:
@@ -518,6 +526,7 @@ func _construir_configuracoes() -> void:
 	c.add_child(b_ip)
 	c.add_child(_espaco(6))
 	var b_voltar := _botao("VOLTAR E SALVAR", 24)
+	b_voltar.set_meta("som_ui", "voltar")
 	b_voltar.pressed.connect(func() -> void:
 		Config.salvar()
 		_mostrar("principal"))
@@ -543,11 +552,13 @@ func _construir_creditos() -> void:
 		c.add_child(_rotulo(item[1], 17))
 	c.add_child(_espaco(10))
 	var b_voltar := _botao("VOLTAR", 24)
+	b_voltar.set_meta("som_ui", "voltar")
 	b_voltar.pressed.connect(func() -> void: _mostrar("principal"))
 	c.add_child(b_voltar)
 
 func _ao_escolher_qualidade(idx: int) -> void:
 	Config.aplicar_preset(idx)
+	SomUI.silenciar(0.1)   # as caixas e o slider mudam sozinhos: sem chuva de sons
 	_carregando_ui = true
 	_ui_escala.value = Config.escala_3d
 	_ui_sombras.button_pressed = Config.sombras

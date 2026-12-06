@@ -7,6 +7,7 @@ extends CanvasLayer
 # ==============================================================================
 
 const Config = preload("res://scripts/configuracoes.gd")
+const SomUI = preload("res://scripts/som_ui.gd")
 
 const COR_TEXTO := Color(0.82, 0.78, 0.74)
 const COR_SANGUE := Color(0.62, 0.05, 0.05)
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_fonte = sf
 	_construir()
 	_raiz.visible = false
+	SomUI.preparar(self)
 
 func _estilo(cor: Color, borda: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -51,6 +53,7 @@ func _botao(texto: String) -> Button:
 	b.add_theme_stylebox_override("hover", _estilo(Color(0.25, 0.0, 0.0, 0.7), COR_SANGUE_CLARO))
 	b.add_theme_stylebox_override("focus", _estilo(Color(0.25, 0.0, 0.0, 0.7), COR_SANGUE_CLARO))
 	b.add_theme_stylebox_override("pressed", _estilo(Color(0.4, 0.0, 0.0, 0.8), COR_SANGUE_CLARO))
+	SomUI.botao(b)
 	return b
 
 func _rotulo(texto: String, tam: int, cor: Color = COR_TEXTO) -> Label:
@@ -78,6 +81,7 @@ func _slider(minv: float, maxv: float, val: float, ao_mudar: Callable) -> HSlide
 	s.value = val
 	s.custom_minimum_size = Vector2(220, 24)
 	s.value_changed.connect(ao_mudar)
+	SomUI.slider(s)   # depois do ao_mudar: o tique do volume sai no volume novo
 	return s
 
 var _b_continuar: Button
@@ -103,6 +107,7 @@ func _caixa(val: bool, ao_mudar: Callable) -> CheckBox:
 	cb.add_theme_icon_override("checked", _icone_caixa(true))
 	cb.add_theme_icon_override("unchecked", _icone_caixa(false))
 	cb.toggled.connect(ao_mudar)
+	SomUI.caixa(cb)
 	return cb
 
 func _secao(pai: Control, texto: String) -> void:
@@ -164,9 +169,11 @@ void fragment() {
 	e.custom_minimum_size = Vector2(0, 12)
 	c.add_child(e)
 	_b_continuar = _botao("CONTINUAR")
+	_b_continuar.set_meta("som_ui", "")   # fechar() já toca o som de fechar a pausa
 	_b_continuar.pressed.connect(fechar)
 	c.add_child(_b_continuar)
 	var b2 := _botao("VOLTAR AO MENU")
+	b2.set_meta("som_ui", "voltar")
 	b2.pressed.connect(_voltar_menu)
 	c.add_child(b2)
 	var b3 := _botao("SAIR DO JOGO")
@@ -219,6 +226,8 @@ func _input(ev: InputEvent) -> void:
 
 func abrir() -> void:
 	aberta = true
+	SomUI.tocar(self, "pausa_abre")
+	SomUI.silenciar(0.15)
 	_raiz.visible = true
 	_mouse_antes = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -231,6 +240,8 @@ func abrir() -> void:
 		_b_continuar.grab_focus()
 
 func fechar() -> void:
+	if aberta:
+		SomUI.tocar(self, "pausa_fecha")
 	aberta = false
 	_raiz.visible = false
 	Config.salvar()

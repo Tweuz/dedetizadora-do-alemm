@@ -76,6 +76,12 @@ eco curto, corte e volume), com um script Python (numpy + soundfile):
   emendadas em sequência (sem palavras).
 - `corvo_1..3.ogg` (grasnado dos corvos da entrada): **feitos do zero para o jogo** (síntese em Python: pulsos ásperos,
   formantes e eco), sem material de terceiros. Livres para uso no projeto.
+- `ui/ui_a_*.ogg` (sons da interface, kit A "madeira e ferro"): recortados, afinados e filtrados do **RPG Audio**, de
+  **Kenney** (CC0, https://kenney.nl/assets/rpg-audio): `metalClick` (tic e tique do slider), `doorClose_1` + `metalLatch`
+  (clique), `bookClose` (voltar e fechar a pausa), `metalLatch` (marcar), `beltHandle1` (desmarcar), `bookOpen` (abrir a
+  pausa). O sino grave da pausa é síntese própria.
+- `ui/ui_b_*.ogg` (kit B "sintetizado"): **feitos do zero para o jogo** (ruído filtrado, modos de sino, drone), sem material
+  de terceiros. Script de montagem fora do repositório (Python, numpy + scipy).
 
 ## Entrada do cemitério e olhos
 Árvores mortas, corvos, anjos de pedra, neblina e olhos (`scripts/entrada_detalhes.gd`, `scripts/olhos.gd`): feitos por
