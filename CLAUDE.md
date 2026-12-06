@@ -56,6 +56,7 @@ voz do sistema via `rpc_falar` (TTS, se existir) e sussurro 3D. Grito ao começa
 pé de cabra some; são 4: 2 sorteados em cima, 2 fixos no subsolo em `PES_DE_CABRA_SUBSOLO`) ou chave da cela. 2ª captura: só encosta a
 porta (sem cadeado); um amigo abre. Quem está preso nunca abre. Sem amigo livre por 30 s, o preso é solto. Sem jaula livre: jeito antigo
 (`captured_spots`). Mensagem sem item: "Está trancada com um cadeado. Procure algo para quebrá-lo." Teste: `tests/jaulas.gd`.
+Visual/som das jaulas (Claude Code): barras num mesh só por jaula, sons em `audio/jaula/` (grade, pé de cabra, cadeado quebra/abre).
 
 ## Padre vigiando puzzles
 `ghost.gd` (`_on_puzzle_mexido`, `_observar`): ao mexerem num puzzle (vela/retrato/alavanca/cofre/caixa/pentagrama) com o padre longe (12-70 m)
@@ -85,6 +86,11 @@ Teste: `tests/subsolo_salas.gd`.
 ## Pendências conhecidas
 - Botões do menu já desabilitam ao conectar. Item na mão/slot: `scripts/item_na_mao.gd` (nó ItemNaMao no player.tscn).
 - Revisão linha por linha ainda não feita em mapa/cenas.
+
+## Sons de efeito e susto
+`audio/efeitos/` (síntese própria): itens (item_pickup.gd), puzzles (puzzles_mundo.gd `_efeito`, não toca na sincronização
+inicial), bilhete (interagivel.gd), van (motor), subsolo (goteiras). Susto da captura: `ui/susto_hud.gd` no HUD/JumpscareControl.
+Cor do jogador: `corpo_jogador.cor_do_jogador` (sem repetir entre os jogadores, igual em todas as máquinas).
 
 ## Testes
 Scripts em `tests/` (rodam com Godot, SceneTree, sem tela: `--headless --path . --script tests/arquivo.gd`).

@@ -508,3 +508,57 @@ zip novo no fim.
   do grito antigo -80). susto.gd: o som gerado virou só a pancada grave. Mandíbula do "esticado" corrigida (dobradiça atrás,
   máscara termina na boca, goela escura) - também no jogo.
 
+
+### RODADA 4 (pedido de 06/12: susto, jaulas, conferir na tela, auditoria, testes, 2 jogadores, entrega) [Claude Code]
+- [x] 1. Susto da captura: ver item 12 acima (commit db8b318).
+- [x] 2. Jaulas (`scripts/jaulas_mundo.gd`, só visual/som; nomes, grupo "jaulas", ids "jaula_N" e API iguais): barras de ferro
+  enferrujado (rusty_metal_02, triplanar) juntas num mesh só por jaula (grade fixa + porta = 2 draw calls), postes nos cantos,
+  dobradiças e ferrolho; piso de 6 tábuas velhas (old_planks_02) com fresta; cadeado de latão com alça de aço, buraco de chave
+  e corrente. Sons novos em `audio/jaula/`: grade abrindo (trinco + "Gate_Open_00", Little Robot, CC-BY) e fechando, pé de cabra
+  batendo (3 variações, o cadeado chacoalha a cada batida), cadeado quebrando (se houve batida há < 2,5 s) ou destrancando
+  (chave / solto pelos 30 s); o cadeado cai no chão e fica lá. Os sons de porta não tocam na sincronização de quem entra
+  tarde. O rangido/pancada antigos eram do portão de madeira (pancada a 12 dB a cada batida do pé de cabra): trocados.
+  FPS no Baixo igual (85/108/113/111/137/155/155/173). tests/jaulas.gd: 17 OK.
+- [x] 3. Conferido na tela (prints mandados): vultos atrás das árvores do fundo; monstro "esticado"; olhos humanos sem brilho
+  antes e vermelho fosco depois; os 4 pés de cabra aparecem (2 sorteados em cima, 2 em PES_DE_CABRA_SUBSOLO) e o raio do
+  jogador pega ("[E] Pegar Pé de Cabra"); 1ª captura tranca com cadeado, 2ª só encosta; vigia: padre vem até 10 m, para,
+  sussurra (sussurro_*.ogg a 4 dB) com legenda a cada ~3,5 s, depois volta a patrulhar (e, se o jogador continua à vista,
+  persegue). Arrumado: `VozesPadre.sortear` não repete o último som do tipo (saía o mesmo sussurro 3x).
+- [x] 4. Auditoria (script que lista toda malha visível sem textura + prints + leitura do código de som):
+  ACHADO e ARRUMADO: estrada de terra e chão do mato da entrada eram cor lisa -> cascalho (rocks_ground_02) e folhas
+  (leaves_forest_ground); sem som: pegar/soltar item, acender/apagar vela, retrato, disco do cofre/caixa, erro de combinação,
+  marcas do pentagrama, ler bilhete, van (faróis acesos e muda), subsolo (silêncio) -> `audio/efeitos/` (síntese própria) ligados
+  em item_pickup.gd (nas 2 máquinas; o lote do sorteio não toca), puzzles_mundo.gd (não toca na sincronização de quem entra
+  tarde), interagivel.gd (papel), van.gd (motor em marcha lenta, 22 m) e subsolo_detalhes.gd (goteiras a cada 2,5-7 s).
+  Créditos CC-BY (Little Robot Sound Factory, lichreaper) na tela de créditos.
+  OK como está: igreja (cruz, altar, bancos, vitrais com textura), portão (rangido/pancada), cemitério, jaulas (item 2), menus:
+  todo Button/HSlider/CheckBox/OptionButton do menu e da pausa passa por SomUI (tic, clique, voltar, marca, tique do slider,
+  abrir/fechar pausa). Liso de propósito: vidro preto das janelas tapadas, ossos, corvos.
+- [x] 5. Testes: escadaria 8, subsolo_salas 9, navegacao 11, menu_ui 9, padre_olha 1, padre_voz 4, padre_observa 4, pausa 6,
+  rede_itens 8, portao_entrada_tarde 2, jaulas 17, olhos_espiando 9 OK, 0 falhas; padre_alcanca: pega em todos os pontos.
+  mp_host OK. mp_client: "FALHA leitor travou=true depois=true" (o cliente já estava travado pela cena do portão que o host
+  bate no mesmo instante; ler_nota só destrava o que ele travou -> corrida do teste) e ~9800 "SCRIPT ERROR previously freed":
+  o teste usa `main` depois que o host sai e a cena recarrega, e ainda procura o "AlcapaoFerro"/corda (removidos). Teste velho.
+- [x] 6. Simulação 2 jogadores (2 janelas 960x540, host + cliente em 127.0.0.1; scripts no scratch do CC):
+  OK: cliente entra tarde e vê portão trancado/fechado, velas 0 e 2 acesas, retrato 1 aceso; 4 pés de cabra nas 2 telas;
+  corpo do outro visível; seringa pega pelo raio ("[E] Pegar Seringa"), solta com G e pega pelo host: mesmo nó, cor e modelo
+  nas 2 telas; 1ª captura do cliente: host vê o padre carregando (17/17 amostras colado) e a jaula trancada; host sem item lê
+  "Está trancada com um cadeado. Procure algo para quebrá-lo."; com pé de cabra: 10 batidas em 5 s, cadeado quebra, porta
+  abre, pé de cabra some; 2ª captura: só encosta, o preso lê "A porta está fechada por fora. Grite por ajuda...", o host abre;
+  captura do host e o cliente salva com pé de cabra (mesmo fluxo, invertido); 3ª captura: cliente morre, inventário cai no
+  chão (visto nas 2 telas), host segue vivo; vigia: padre vem a ~10 m, sussurro nas 2 máquinas, legenda só para quem é
+  vigiado, depois persegue; susto nas 3 capturas; sons de jaula/grito/risada/sussurro/itens nas 2 máquinas; pausa nas 2
+  pontas com som (abre/fecha) e trava/destrava; cliente sai preso: host segue e a jaula volta a ficar livre; host sai: cliente
+  volta ao menu com "O anfitrião saiu da partida." FPS com as 2 janelas abertas ao mesmo tempo: host ~41, cliente ~51.
+  ARRUMADO: cor repetida (corpo_jogador.cor_do_jogador; antes 1 em 5 partidas host e cliente ficavam iguais).
+  PARA O CLAUDE DO NAVEGADOR (lógica, não mexi):
+  a) Amigo parado na FRENTE da jaula quando o padre traz alguém é empurrado para DENTRO (o padre chega no ponto_frente e o
+     CharacterBody do amigo desvia para dentro da jaula aberta) e fica trancado junto; `preso_na_jaula` devolve o 1º achado (o
+     amigo), então o capturado de verdade não é tratado como preso. Log: host pos (18.95,0,7.95) a 0,50 m do centro da jaula 0,
+     cliente a 0,30 m; `preso_na_jaula(0)` = host. Sugestão: tirar outros jogadores de perto do ponto_frente/ dentro antes de
+     jogar, e `preso_na_jaula` preferir quem foi preso (guardar o peer em "jaula_N_preso").
+  b) Cliente que sai preso: a jaula fica trancada com cadeado e vazia (jaula_livre devolve ela, então funciona), mas fica
+     estranho; abrir a porta na desconexão.
+  c) Legenda da vigia só aparece para o jogador vigiado (o outro só ouve o sussurro). Se a ideia é "legenda pros dois", mudar
+     em `_falar_para`.
+  d) tests/mp_client.gd está velho (ver item 5).
