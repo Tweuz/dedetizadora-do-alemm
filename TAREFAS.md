@@ -87,8 +87,12 @@ Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis ex
 ## PRIORIDADE: TUDO com textura e detalhe (pedido do Mateus: "literalmente tudo")
 Hoje ha muita coisa so de caixa/cor lisa. Fazer uma auditoria e resolver, sala por sala, com texturas CC0 (Poly Haven,
 ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que faltar, com credito).
-1. Auditoria: listar tudo que usa `_mat_cor(...)` (cor lisa) ou nao tem textura, em `mapa_expansao.gd`, `puzzles_mundo.gd`,
+1. [x] Auditoria: listar tudo que usa `_mat_cor(...)` (cor lisa) ou nao tem textura, em `mapa_expansao.gd`, `puzzles_mundo.gd`,
    `cela_mundo.gd`, `*.tscn`. Tirar print de cada area (cemiterio, capela, subsolo 4 salas, cela, portao, casas) e anotar o que esta "pelado".
+   FEITO (dez/2026): sobraram 19 usos de `_mat_cor` e todos sao de proposito: chamas e brilho de vela (emissivo),
+   cera, miolo de livro, pano do confessionario, olho de caveira, fundo escuro de janela e a mancha do chao da cela.
+   Cenas: os materiais lisos de `cemiterio.tscn` sao trocados em tempo de jogo (visual_polish/exterior_detalhes).
+   Ainda lisos (pequenos): a van da abertura, o detector na mao e o corpo do padre (capsula escura, so aparece de noite).
 2. [x] CAPELA (hoje e so caixa de madeira e reboco): cruz grande e bonita atras do altar (modelo, nao 2 caixas), pano/toalha no altar,
    candelabros, pulpito, confessionario, arcos e colunas de pedra, piso de ladrilho/pedra gasta em vez de tabua lisa, vitrais com desenho
    (cruz/santos em cores escuras), rosacea com textura, bancos com textura de madeira velha e detalhe, quadros/crucifixos nas paredes,
@@ -97,7 +101,8 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
    por dentro, 8 vitrais com desenho (santo/cruz/cálice/pomba), rosácea com textura, cruz grande (Kenney), toalha no altar
    + cálice, 4 candelabros de pé, púlpito e confessionário (com colisão), meias-colunas com capitel, arcos sobre os vitrais e
    friso, 10 quadros da Via-Sacra, 2 crucifixos, 2 pias de água benta, livros nos bancos, teias, rachaduras e manchas (decal).
-   Código: `scripts/capela_detalhes.gd` + `_revestir`/`_mat_vidro`/`_tex_capela` em mapa_expansao. Falta: bancos com entalhe.
+   Código: `scripts/capela_detalhes.gd` + `_revestir`/`_mat_vidro`/`_tex_capela` em mapa_expansao. Bancos com entalhe FEITO:
+   orelhas redondas, almofada com cruz nas laterais, corrimão, frisos e genuflexório (`_malha_entalhe_banco`, 1 malha por tamanho).
 3. [x] SUBSOLO: cada sala com piso e parede de textura propria, mais props (caixotes, barris, correntes, ossos, velas, teias, manchas).
    FEITO (prints antes/depois): salão = blocos de pedra + paralelepípedo; sul = pedra com musgo + calçamento úmido;
    leste = tijolo + piso de tijolo; pentagrama = tijolo vermelho + ladrilho sujo (Poly Haven, CC0). Forro de tábuas com vigas
@@ -135,7 +140,7 @@ AVISO CAPELA: o padre começa SENTADO na cadeira atras do altar (cadeira em x 0,
 Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem colocar nada em cima dela ou na frente dela
 (o jogador precisa ve-lo sentado). Depois de mexer, rodar `tests/padre_olha.gd` e conferir em print que ele continua la.
 
-### Extra (pedido do Mateus): textura tambem POR FORA e entrada do cemiterio
+### [x] Extra (pedido do Mateus): textura tambem POR FORA e entrada do cemiterio
 - Fora conta tanto quanto dentro: portao (ferro enferrujado, correntes, cadeado, pilares de pedra com limo), cerca/muro, postes,
   casas, chao, caminhos, lapides, cruzes, arvores, placas. Nada de caixa lisa.
 - ENTRADA (arvores ao redor do portao): hoje tem arvores "quebradas" e nada bonito. Refazer com arvores mortas de modelo
@@ -143,6 +148,14 @@ Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem c
   horror graveyard, PS1 style, under 800 triangles"), neblina baixa, corvos, tochas/lampioes fracos, caminho de terra e pedra,
   arco de ferro com nome do cemiterio, estatuas. Os OLHOS do padre e das criaturas (brilho, forma) tambem precisam ficar bonitos
   e assustadores (emissivo, sem caixa).
+  FEITO (prints antes/depois): `scripts/entrada_detalhes.gd` (criado pelo abertura.gd): 14 arvores mortas de galho torto
+  feitas por codigo (~400 triangulos, casca com textura, 6 com colisao dentro da estrada), neblina baixa (12 placas com shader
+  de ruido que se move, somem perto da camera e na borda com o chao), 9 corvos pousados (arco, pilar, muro, galhos; viram a
+  cabeca de repente) e 4 voando em circulo, nome "CEMITERIO SAO LAZARO" em letras de ferro no arco, 2 anjos de pedra
+  chorando (com colisao) dos lados do portao e lajes gastas no fim da estrada. Tochas/lampioes novos NAO (regra do Mateus):
+  so os lampioes que ja estavam nos pilares. Olhos: `scripts/olhos.gd` (amendoa emissiva + pupila em fenda + halo aditivo);
+  usado no padre (`olhos_padre.gd` no no Eyes do ghost.tscn, sem mexer no ghost.gd) e nos olhos da floresta (abertura.gd).
+  Sentado, o padre fica de cabeca baixa e os olhos quase nao aparecem (a pose e do ghost.gd).
 - SONS: o jogo gera sons por codigo (`scripts/sound_bank.gd`). Trocar por arquivos reais CC0 (freesound com licenca CC0, ou
   Kenney/OpenGameArt): colocar em `res://audio/` com os nomes `rangido.ogg` (portao abrindo), `pancada.ogg` (portao fechando),
   `grito_1.ogg`, `grito_2.ogg` (padre gritando), `sussurro_1..N.ogg` (voz sussurrada), `passos.ogg`, `vento.ogg`, `folhagem.ogg`.
