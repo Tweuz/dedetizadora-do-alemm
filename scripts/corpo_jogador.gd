@@ -6,7 +6,7 @@ extends Node3D
 # gás, botas), em vez da cápsula. Modelo: "character-keeper" do Graveyard Kit do Kenney
 # (CC0), com proporções ajustadas por código e o colormap repintado (5 variações).
 # - Variação: vem do id do peer (nome do nó do player), com a mesma conta em todos os
-#   PCs (variacao_de) -> o amigo vê o meu igual ao que eu vejo dele. Nada de rede para isso.
+#   PCs (cor_do_jogador: sem repetir cor entre os jogadores) -> o amigo vê o meu igual ao que eu vejo dele. Nada de rede.
 # - O próprio jogador não vê o próprio corpo (só a sombra).
 # - Animação pela velocidade (parado, andando, correndo; agachado se a cabeça baixar).
 # - Lanterna na mão quando a lanterna dele está ligada (a luz em si é a do player).
@@ -53,6 +53,29 @@ static func variacao_de(nome: String) -> int:
 	# mistura os bits (ids de peer são aleatórios; 1 = anfitrião) e tira o módulo
 	return int((id * 2654435761) % 4294967296) % CORES.size()
 
+# Cor de cada jogador sem repetir: em ordem de id, cada um fica com a sua cor
+# preferida (variacao_de) ou, se já foi pega, a próxima livre. Todas as máquinas
+# veem os mesmos jogadores, então a conta dá igual em todas (sem rede).
+static func cor_do_jogador(nome: String, arvore: SceneTree) -> int:
+	var ids: Array[int] = []
+	for q in arvore.get_nodes_in_group("players"):
+		ids.append(str(q.name).to_int())
+	var meu := nome.to_int()
+	if not meu in ids:
+		ids.append(meu)
+	ids.sort()
+	var usadas := {}
+	for id in ids:
+		var c := variacao_de(str(id))
+		var k := 0
+		while usadas.has(c) and k < CORES.size():
+			c = (c + 1) % CORES.size()
+			k += 1
+		usadas[c] = true
+		if id == meu:
+			return c
+	return variacao_de(nome)
+
 func _ready() -> void:
 	name = "Corpo"
 	process_priority = 10       # roda depois do AnimationPlayer (sobrepõe braço/escala)
@@ -97,7 +120,9 @@ func _montar() -> void:
 				_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	# cor
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = CORES[variacao_de(str(_p.name))]
+	_cor_idx = cor_do_jogador(str(_p.name), get_tree())
+	mat.albedo_texture = CORES[_cor_idx]
+	_mat_cor = mat
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	mat.roughness = 0.85
 	for mi in _partes.values():
@@ -220,9 +245,21 @@ func _cilindro(pai: Node3D, mat: Material, raio: float, alt: float, pos: Vector3
 	pai.add_child(mi)
 	return mi
 
+var _cor_idx := -1
+var _mat_cor: StandardMaterial3D = null
+var _n_jogadores := 0
+
 func _process(dt: float) -> void:
 	if _modelo == null or not is_instance_valid(_p) or dt <= 0.0:
 		return
+	# alguém entrou/saiu: confere se a cor continua sem repetir
+	var n := get_tree().get_nodes_in_group("players").size()
+	if n != _n_jogadores and _mat_cor:
+		_n_jogadores = n
+		var c := cor_do_jogador(str(_p.name), get_tree())
+		if c != _cor_idx:
+			_cor_idx = c
+			_mat_cor.albedo_texture = CORES[c]
 	# o dono escreve o item da mão (os outros recebem pelo SyncMao)
 	if _local:
 		item_mao = _item_do_dono()
