@@ -104,7 +104,12 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 - `sussurro_05`, `sussurro_06`, `sussurro_08`, `respiracao_01`, `respiracao_02`, `respiracao_04`: "Lich's Horror Voicepack", **lichreaper**, CC-BY 3.0, https://opengameart.org/content/lichs-horror-voicepack
 - `passos_01..04`: síntese própria do projeto (sem material de terceiros).
 - Não usado: "ghost voice pack" (licença em branco), "Big Monster Moan" (CC-BY-SA/GPL). freesound exige conta (não usado).
-- CRÉDITOS (CC-BY): "Little Robot Sound Factory" e "lichreaper" precisam aparecer na tela de créditos (FALTA ligar no menu).
+- CRÉDITOS (CC-BY): "Little Robot Sound Factory" e "lichreaper" estão na tela de créditos (`ui/menu.gd`, CREDITOS).
+
+## Jaulas (`audio/jaula/`)
+- `grade_abre.ogg`: trinco por síntese própria + "Gate_Open_00" da "Horror Sound Effects Library", **Little Robot Sound Factory**, CC-BY 3.0, https://opengameart.org/content/horror-sound-effects-library (mais grave e com reverb).
+- `grade_fecha.ogg`, `cadeado_quebra.ogg`, `cadeado_abre.ogg`, `pe_de_cabra_1..3.ogg`: síntese própria do projeto (sem material de terceiros).
+- Texturas: `rusty_metal_02` (barras) e `old_planks_02` (piso), Poly Haven, CC0 (já listadas acima).
 
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
