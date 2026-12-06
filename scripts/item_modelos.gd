@@ -89,11 +89,18 @@ static func _madeira(tint: Color = Color(0.8, 0.7, 0.6)) -> StandardMaterial3D:
 # ------------------------------------------------------------------------------
 # Formas
 # ------------------------------------------------------------------------------
+# Malhas iguais são criadas uma vez só e repartidas entre os itens (o sorteio na
+# batida do portão monta ~25 itens no mesmo quadro)
+static var _malhas := {}
+
 static func _box(pai: Node3D, pos: Vector3, tam: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = tam
-	mi.mesh = bm
+	var k := "b%s" % tam
+	if not _malhas.has(k):
+		var bm := BoxMesh.new()
+		bm.size = tam
+		_malhas[k] = bm
+	mi.mesh = _malhas[k]
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
@@ -102,13 +109,16 @@ static func _box(pai: Node3D, pos: Vector3, tam: Vector3, mat: Material, rot: Ve
 
 static func _cil(pai: Node3D, pos: Vector3, r0: float, r1: float, alt: float, mat: Material, rot: Vector3 = Vector3.ZERO, lados: int = 8) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.bottom_radius = r0
-	cm.top_radius = r1
-	cm.height = alt
-	cm.radial_segments = lados
-	cm.rings = 0
-	mi.mesh = cm
+	var k := "c%s_%s_%s_%d" % [r0, r1, alt, lados]
+	if not _malhas.has(k):
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = r0
+		cm.top_radius = r1
+		cm.height = alt
+		cm.radial_segments = lados
+		cm.rings = 0
+		_malhas[k] = cm
+	mi.mesh = _malhas[k]
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
@@ -117,12 +127,15 @@ static func _cil(pai: Node3D, pos: Vector3, r0: float, r1: float, alt: float, ma
 
 static func _esfera(pai: Node3D, pos: Vector3, r: float, mat: Material, achata: float = 1.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 2.0 * achata
-	sm.radial_segments = 8
-	sm.rings = 4
-	mi.mesh = sm
+	var k := "e%s_%s" % [r, achata]
+	if not _malhas.has(k):
+		var sm := SphereMesh.new()
+		sm.radius = r
+		sm.height = r * 2.0 * achata
+		sm.radial_segments = 8
+		sm.rings = 4
+		_malhas[k] = sm
+	mi.mesh = _malhas[k]
 	mi.material_override = mat
 	mi.position = pos
 	pai.add_child(mi)
@@ -130,12 +143,15 @@ static func _esfera(pai: Node3D, pos: Vector3, r: float, mat: Material, achata: 
 
 static func _anel(pai: Node3D, pos: Vector3, r: float, grossura: float, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = r - grossura
-	tm.outer_radius = r + grossura
-	tm.rings = 10
-	tm.ring_segments = 4
-	mi.mesh = tm
+	var k := "t%s_%s" % [r, grossura]
+	if not _malhas.has(k):
+		var tm := TorusMesh.new()
+		tm.inner_radius = r - grossura
+		tm.outer_radius = r + grossura
+		tm.rings = 10
+		tm.ring_segments = 4
+		_malhas[k] = tm
+	mi.mesh = _malhas[k]
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot

@@ -67,6 +67,9 @@ func _ready() -> void:
 	var banco = preload("res://scripts/sound_bank.gd")
 	for nome in ["grito", "sussurro", "rangido", "vento", "pancada", "passos"]:
 		banco.get_sound(nome)
+	# Aquece os modelos dos itens (materiais e texturas ficam no cache): o sorteio
+	# na batida do portão só monta as malhas
+	_aquecer_itens.call_deferred()
 
 	# Nó da história/puzzles (mesmo nome em todos os jogadores, senão os RPCs não casam)
 	var historia := Node.new()
@@ -350,7 +353,9 @@ func _server_spawn_items() -> void:
 				return candidate
 		return null
 
-	print("\n========== [SORTEIO DE ITENS NO CEMITÉRIO] ==========")
+	# Um print só no fim (cada print para o console custava ~3-15 ms: 25 linhas
+	# na hora da batida do portão davam uma travada de até 0,4 s)
+	_log_sorteio = PackedStringArray()
 
 	# 1. Arma: casa do coveiro ou galpão
 	var pool_arma: Array[Marker3D] = gravedigger_points + shed_points
@@ -387,7 +392,16 @@ func _server_spawn_items() -> void:
 		var marker_extra = pick_marker_func.call(valid_spawns)
 		_spawn_item_at_marker("extra", "Objeto Quebrado", Color(0.5, 0.5, 0.5), marker_extra)
 
-	print("=====================================================\n")
+	print("[SORTEIO DE ITENS] " + " | ".join(_log_sorteio))
+
+var _log_sorteio := PackedStringArray()
+
+func _aquecer_itens() -> void:
+	var modelos := preload("res://scripts/item_modelos.gd")
+	var ids := ["arma", "chave_cela", "pe_de_cabra", "bala", "seringa", "extra", "livro",
+			"chave_subsolo", "chave_cripta", "item_pentagrama_1", "pertence_1", "pertence_5"]
+	for id in ids:
+		(modelos.construir(id, Color(0.5, 0.5, 0.5)) as Node).free()
 
 func _spawn_item_at_marker(item_id: String, display_name: String, color: Color, marker: Marker3D) -> void:
 	if not marker:
@@ -396,7 +410,7 @@ func _spawn_item_at_marker(item_id: String, display_name: String, color: Color, 
 
 	var pos = marker.global_position
 	spawn_item_in_world(item_id, display_name, pos, color)
-	print("  • Item '%s' [%s] -> Marcador '%s' em %v" % [item_id, display_name, marker.name, pos])
+	_log_sorteio.append("%s@%s" % [item_id, marker.name])
 
 # Chamado tanto no sorteio inicial quanto quando um jogador solta um item (tecla G)
 func spawn_item_in_world(item_id: String, display_name: String, pos: Vector3, custom_color: Color = Color.WHITE) -> Node:
