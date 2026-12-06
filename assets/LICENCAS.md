@@ -36,6 +36,9 @@ dessaturada, brilho médio normalizado e paleta de 64 cores (estilo PS1). Import
 | `dirt_floor.png` | https://polyhaven.com/a/dirt_floor | eye-candy.xyz | reserva (não usada) |
 | `forest_ground_04.png` | https://polyhaven.com/a/forest_ground_04 | Rob Tuytel, Rico Cilliers | reserva (não usada) |
 | `leaves_forest_ground.png` | https://polyhaven.com/a/leaves_forest_ground | Dario Barresi, Dimitrios Savva | reserva (não usada) |
+| `rusty_painted_metal.png` | https://polyhaven.com/a/rusty_painted_metal | Amal Kumar | lataria da van da abertura (`scenes/abertura.tscn`, Mat_VanBody/Mat_VanStripe), em tons de cinza tingida de azul |
+| `metal_plate_02.png` | https://polyhaven.com/a/metal_plate_02 | Rob Tuytel | carcaça do detector na mão (`scenes/detector.tscn`) |
+| `poly_wool_herringbone.png` | https://polyhaven.com/a/poly_wool_herringbone | colormass, Rico Cilliers | batina do padre (`scripts/padre_textura.gd`, nó PadreTextura em `scenes/ghost.tscn`) |
 
 Qual arquivo vai em cada tipo: `ARQUIVO` em `scripts/texturas.gd`.
 

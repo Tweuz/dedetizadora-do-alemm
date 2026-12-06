@@ -1,9 +1,10 @@
-[gd_scene load_steps=23 format=3 uid="uid://abertura_scene_dedetizadora"]
+[gd_scene load_steps=24 format=3 uid="uid://abertura_scene_dedetizadora"]
 
 [ext_resource type="Script" path="res://scripts/abertura.gd" id="1_abertura"]
 [ext_resource type="PackedScene" uid="uid://placa_aviso_dedetizadora" path="res://scenes/placa_aviso.tscn" id="2_placa"]
 [ext_resource type="PackedScene" uid="uid://lamp_post_dedetizadora" path="res://scenes/lamp_post.tscn" id="4_lamp"]
 [ext_resource type="Script" path="res://scripts/flickering_lamp.gd" id="5_flicker"]
+[ext_resource type="Texture2D" path="res://assets/texturas/rusty_painted_metal.png" id="6_vantex"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_WildTerrain"]
 albedo_color = Color(0.08, 0.11, 0.07, 1)
@@ -37,17 +38,25 @@ size = Vector3(4, 8, 1)
 size = Vector3(200, 10, 200)
 
 [sub_resource type="StandardMaterial3D" id="Mat_VanBody"]
-albedo_color = Color(0.12, 0.16, 0.22, 1)
-metallic = 0.5
-roughness = 0.45
+albedo_color = Color(0.22, 0.28, 0.38, 1)
+albedo_texture = ExtResource("6_vantex")
+metallic = 0.45
+roughness = 0.55
+uv1_scale = Vector3(0.42, 0.42, 0.42)
+uv1_triplanar = true
+texture_filter = 2
 
 [sub_resource type="BoxMesh" id="Mesh_VanBody"]
 material = SubResource("Mat_VanBody")
 size = Vector3(2.2, 1.9, 4.8)
 
 [sub_resource type="StandardMaterial3D" id="Mat_VanStripe"]
-albedo_color = Color(0.85, 0.65, 0.15, 1)
-roughness = 0.4
+albedo_color = Color(1, 0.85, 0.24, 1)
+albedo_texture = ExtResource("6_vantex")
+roughness = 0.5
+uv1_scale = Vector3(0.42, 0.42, 0.42)
+uv1_triplanar = true
+texture_filter = 2
 
 [sub_resource type="BoxMesh" id="Mesh_VanStripe"]
 material = SubResource("Mat_VanStripe")

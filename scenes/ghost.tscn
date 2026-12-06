@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b0n1w5gpcsy6w" path="res://scripts/ghost.gd" id="1_ghost"]
 [ext_resource type="Script" path="res://scripts/olhos_padre.gd" id="2_olhos"]
+[ext_resource type="Script" path="res://scripts/padre_textura.gd" id="3_textura"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ghost"]
 radius = 0.35
@@ -89,3 +90,6 @@ path_height_offset = 0.1
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=1163070942]
 replication_config = SubResource("SceneReplicationConfig_ghost")
+
+[node name="PadreTextura" type="Node" parent="."]
+script = ExtResource("3_textura")

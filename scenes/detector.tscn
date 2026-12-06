@@ -1,10 +1,16 @@
-[gd_scene load_steps=8 format=3 uid="uid://detector_scene_dedetizadora"]
+[gd_scene load_steps=9 format=3 uid="uid://detector_scene_dedetizadora"]
 
 [ext_resource type="Script" path="res://scripts/detector.gd" id="1_detector"]
+[ext_resource type="Texture2D" path="res://assets/texturas/metal_plate_02.png" id="2_dettex"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_case"]
-albedo_color = Color(0.12, 0.12, 0.14, 1)
-roughness = 0.5
+albedo_color = Color(0.24, 0.24, 0.27, 1)
+albedo_texture = ExtResource("2_dettex")
+metallic = 0.35
+roughness = 0.55
+uv1_scale = Vector3(4.5, 4.5, 4.5)
+uv1_triplanar = true
+texture_filter = 2
 
 [sub_resource type="BoxMesh" id="BoxMesh_case"]
 material = SubResource("StandardMaterial3D_case")

@@ -272,3 +272,7 @@ Ficou pendente (precisa de gente):
   intocado). Na mão aparece o mesmo modelo do chão (ItemModelos) no lugar do bloco colorido; cada slot ganha um
   quadradinho com a cor do item. Chave da cela com etiqueta laranja; pé de cabra agora é aço cinza metálico (com uma
   fita vermelha no cabo), também no chão. Cor do sorteio do pé de cabra em network_manager.gd trocada para cinza.
+- [x] Texturas que estavam lisas (todas Poly Haven, CC0, até 512 px, fontes em assets/LICENCAS.md): van da abertura
+  com tinta metálica gasta (rusty_painted_metal, tingida de azul; faixa amarela também), carcaça do detector com placa
+  de metal (metal_plate_02), batina do padre com lã grossa (poly_wool_herringbone) via scripts/padre_textura.gd
+  (nó PadreTextura no ghost.tscn; ghost.gd intocado, cadeira e posição do padre iguais).
