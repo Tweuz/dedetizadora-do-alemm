@@ -84,13 +84,21 @@ cerca, caixão, vela, árvore morta. Formato: ver se vem GLB/OBJ (Godot importa 
 Registrar tudo em `assets/LICENCAS.md` (nome, fonte, licença). Meshy grátis exige crédito: se usar, colocar "Modelos gerados com Meshy" na tela de créditos.
 
 ## Depois das tarefas acima: build para testar com um amigo (outro estado)
-- [ ] Exportar o jogo para Windows (Projeto -> Exportar -> Windows Desktop; instalar os modelos de exportação do Godot 4.7.2 se faltar).
+- [x] Exportar o jogo para Windows (Projeto -> Exportar -> Windows Desktop; instalar os modelos de exportação do Godot 4.7.2 se faltar).
       Gerar `.exe` + `.pck` (ou "embed pck") e um `.zip` com o nome `dedetizadora-teste.zip` FORA do repositório (não commitar o zip).
       Se der erro de exportação, anotar a mensagem e resolver. Testar abrindo o .exe do zip.
+      FEITO: modelos 4.7.2 instalados (só os de Windows x86_64). `export_presets.cfg` no repo. Zip em
+      `Documentos/jogo/build_teste/dedetizadora-teste.zip` (46 MB: .exe com pck embutido, LEIA-ME.txt, LICENCA_GODOT.txt).
+      Sem erro de exportação. Descompactei e abri o .exe do zip: carrega o mapa e fecha limpo (log sem erros).
+      Comando: `Godot --headless --path . --export-release "Windows Desktop" ../build_teste/dedetizadora-teste/DedetizadoraDoAlem.exe`
 - [x] Menu: desabilitar os botões Criar sala/Entrar enquanto está conectando (evita clique duplo) e mostrar o erro se falhar.
       (já estava feito em `menu.set_status`; conferido no print com "Conectando a 127.0.0.1...")
-- [ ] Ler `docs/TESTE_COM_AMIGO.md` e conferir se os passos batem com o que o jogo faz (porta UDP 7777, IP no campo de entrar).
-- [ ] Rodar duas instâncias locais (host + cliente) e confirmar que o cliente consegue entrar, ver o padre e abrir a grade do subsolo.
+- [x] Ler `docs/TESTE_COM_AMIGO.md` e conferir se os passos batem com o que o jogo faz (porta UDP 7777, IP no campo de entrar).
+      FEITO: os nomes dos botões estavam velhos ("Criar sala"); agora JOGAR > COMEÇAR e CONFIGURAÇÕES > ENTRAR POR IP. Porta 7777 confere.
+      Acrescentado o passo do zip e o aviso do SmartScreen.
+- [x] Rodar duas instâncias locais (host + cliente) e confirmar que o cliente consegue entrar, ver o padre e abrir a grade do subsolo.
+      FEITO com `tests/mp_host.gd` + `tests/mp_client.gd` (headless): cliente entra, vê o padre, leitor trava/destrava, é carregado
+      e solto, grade aberta pelo host. Tudo OK. Com o .exe (2 janelas, clicando) não testei: precisa de alguém clicando.
 
 ## PRIORIDADE: TUDO com textura e detalhe (pedido do Mateus: "literalmente tudo")
 Hoje ha muita coisa so de caixa/cor lisa. Fazer uma auditoria e resolver, sala por sala, com texturas CC0 (Poly Haven,
