@@ -160,9 +160,12 @@ static func _chave(n: Node3D, etiqueta: Color) -> void:
 	_box(n, Vector3(-0.245, 0.01, -0.03), Vector3(0.06, 0.006, 0.006), _cor(Color(0.6, 0.55, 0.45)), Vector3(0, 0.6, 0))
 
 static func _pe_de_cabra(n: Node3D) -> void:
-	var tinta := _tex("ferro", Color(0.9, 0.3, 0.25), 0.25)
-	var f := _ferro(Color(0.45, 0.42, 0.42))
-	_box(n, Vector3(0.0, 0.025, 0), Vector3(0.62, 0.04, 0.04), tinta)
+	# aço cinza metálico; só o cabo tem uma faixa de fita vermelha (acha no escuro)
+	var aco := _cor(Color(0.5, 0.53, 0.58), 0.4, 0.6)
+	var fita := _cor(Color(0.6, 0.12, 0.1), 0.9)
+	var f := _cor(Color(0.4, 0.42, 0.46), 0.5, 0.6)
+	_box(n, Vector3(0.0, 0.025, 0), Vector3(0.62, 0.04, 0.04), aco)
+	_box(n, Vector3(-0.2, 0.025, 0), Vector3(0.12, 0.046, 0.046), fita)
 	# ponta curva (gancho) com unha bipartida
 	_box(n, Vector3(0.35, 0.05, 0), Vector3(0.12, 0.04, 0.04), f, Vector3(0, 0, 0.7))
 	_box(n, Vector3(0.39, 0.1, 0.012), Vector3(0.07, 0.025, 0.016), f, Vector3(0, 0, 1.6))

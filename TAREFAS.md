@@ -268,3 +268,7 @@ Ficou pendente (precisa de gente):
   e uma segunda partida funcionam (tests/pausa_voltar_menu.gd). CORRIGIDO: ao voltar, o peer virava null e o log enchia
   de "No multiplayer peer is assigned" (78 erros, de abertura.gd e portao.gd); agora vira OfflineMultiplayerPeer
   (pausa.gd e network_manager.gd). Log limpo.
+- [x] Cor do item na mão e no inventário: novo scripts/item_na_mao.gd (nó ItemNaMao em scenes/player.tscn; player.gd
+  intocado). Na mão aparece o mesmo modelo do chão (ItemModelos) no lugar do bloco colorido; cada slot ganha um
+  quadradinho com a cor do item. Chave da cela com etiqueta laranja; pé de cabra agora é aço cinza metálico (com uma
+  fita vermelha no cabo), também no chão. Cor do sorteio do pé de cabra em network_manager.gd trocada para cinza.

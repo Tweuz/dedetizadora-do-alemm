@@ -71,7 +71,7 @@ Teste: `tests/subsolo_salas.gd`.
 (O código de corda foi removido.)
 
 ## Pendências conhecidas
-- Cor do item na mão/inventário (o chão já está certo). Botões do menu já desabilitam ao conectar.
+- Botões do menu já desabilitam ao conectar. Item na mão/slot: `scripts/item_na_mao.gd` (nó ItemNaMao no player.tscn).
 - Revisão linha por linha ainda não feita em mapa/cenas.
 
 ## Testes

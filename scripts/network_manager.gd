@@ -361,7 +361,7 @@ func _server_spawn_items() -> void:
 	var marker_chave = pick_marker_func.call(valid_spawns)
 	_spawn_item_at_marker("chave_cela", "Chave da Cela", Color(0.9, 0.55, 0.1), marker_chave)
 	var marker_pe = pick_marker_func.call(valid_spawns)
-	_spawn_item_at_marker("pe_de_cabra", "Pé de Cabra", Color(0.55, 0.15, 0.15), marker_pe)
+	_spawn_item_at_marker("pe_de_cabra", "Pé de Cabra", Color(0.56, 0.58, 0.63), marker_pe)
 
 	# Chaves, pertences e o diário agora vêm dos puzzles (scripts/historia.gd)
 	var hist = get_node_or_null("Historia")
