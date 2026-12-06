@@ -397,6 +397,22 @@ antes da aprovação.
     - APLICADA: `OPCAO_PELE` "couro" (poros + veias), `OPCAO_CARNE` "codigo" (manchas vermelho-escuras), `OPCAO_DENTE` "sujo".
     - Outra: pele "codigo" (manchas, sem poros), carne "couro" (couro tingido, mais lisa), dente "osso" (branco e seco).
   Transição sem "pop" no corpo: não dá sem mexer no ghost.gd (ele troca a forma de uma vez); os olhos já fazem a transição.
+- [x] D. Skins dos jogadores (`scripts/corpo_jogador.gd`, nó `Corpo` no player.tscn; player.gd intocado). Modelo
+  "character-keeper" do **Kenney Graveyard Kit** (CC0), 1141 triângulos (um pouco acima dos ~800; o kit não tem um menor
+  com animação), peças rígidas já animadas (idle, walk, sprint, crouch). Virou dedetizador: macacão escuro, luva e bota de
+  borracha, máscara de gás (placa, lentes, 2 filtros) feita por código. 5 variações de cor (cinza, oliva, marinho, caqui,
+  laranja apagado): índice = hash do peer id (`variacao_de`, mesma conta em todo PC, sem rede nova pra cor).
+  - O próprio jogador não vê o corpo (fica escondido; a cápsula só projeta sombra).
+  - Animação pela velocidade (posição sincronizada): parado/andando/correndo. Agachar: animação pronta, mas o jogo não tem agachar.
+  - Lanterna na mão direita (braço levanta quando a lanterna liga) e item na mão (modelo do ItemModelos). O item na mão
+    precisou de 1 propriedade sincronizada (`item_mao`, um MultiplayerSynchronizer pequeno dentro do Corpo), porque o slot
+    escolhido era só local.
+  - Testado com 2 instâncias (host e cliente se vendo, prints dos dois lados) e 4 jogadores.
+  - FPS no Baixo, 4 jogadores (antes, com cápsulas -> depois): estrada 92->95, portão 120->124, postes 135->130, largo
+    118->122, capela 172->168, subsolo 182->187, pentagrama 194->180 (-7%), ruínas 237->251. Quase igual; o corpo não
+    projeta sombra própria (custava muito), só a cápsula.
+  OUTRAS OPÇÕES: outros personagens do mesmo kit (vampire, zombie, ghost; trocar MODELO), modelo feito por código (caixas,
+  ~300 tri) ou plano B (mesmo boneco, só cor diferente: hoje já é isso + máscara).
 
 ## PROXIMA RODADA (depois da rodada de som de UI, van, arvores e olhos): olhos espiando, padre 2 formas, skins
 5. OLHOS ESPIANDO ATRAS DAS ARVORES: olhos nas arvores do fundo (estrada e borda do cemiterio), olhando bem de lado, como se o corpo

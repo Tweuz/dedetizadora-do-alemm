@@ -1,0 +1,302 @@
+extends Node3D
+# ==============================================================================
+# CORPO DO JOGADOR (nó "Corpo" no player.tscn; o player.gd não muda)
+# ==============================================================================
+# Cada jogador aparece para os outros como um dedetizador (macacão escuro, máscara de
+# gás, botas), em vez da cápsula. Modelo: "character-keeper" do Graveyard Kit do Kenney
+# (CC0), com proporções ajustadas por código e o colormap repintado (5 variações).
+# - Variação: vem do id do peer (nome do nó do player), com a mesma conta em todos os
+#   PCs (variacao_de) -> o amigo vê o meu igual ao que eu vejo dele. Nada de rede para isso.
+# - O próprio jogador não vê o próprio corpo (só a sombra).
+# - Animação pela velocidade (parado, andando, correndo; agachado se a cabeça baixar).
+# - Lanterna na mão quando a lanterna dele está ligada (a luz em si é a do player).
+# - Item na mão: o item escolhido vai num MultiplayerSynchronizer pequeno deste nó
+#   (o player.gd não sincroniza qual slot está na mão).
+
+const ItemModelos := preload("res://scripts/item_modelos.gd")
+const MODELO := preload("res://assets/modelos/jogador/character-keeper.glb")
+const CORES := [
+	preload("res://assets/modelos/jogador/colormap_dedetizador_0_cinza.png"),
+	preload("res://assets/modelos/jogador/colormap_dedetizador_1_oliva.png"),
+	preload("res://assets/modelos/jogador/colormap_dedetizador_2_marinho.png"),
+	preload("res://assets/modelos/jogador/colormap_dedetizador_3_caqui.png"),
+	preload("res://assets/modelos/jogador/colormap_dedetizador_4_laranja.png"),
+]
+
+const ALTURA := 1.74            # altura final do boneco (a cápsula tem 1,8)
+# Proporção (o original é cabeçudo: cabeça = metade da altura)
+const ESC_CABECA := 0.58
+const ESC_TRONCO_Y := 1.45
+const ESC_PERNA_Y := 1.75
+const VEL_ANDAR := 0.35         # m/s: abaixo disso, parado
+const VEL_CORRER := 4.6         # m/s: acima disso, correndo (o player corre a ~6)
+const CABECA_AGACHADO := 1.3    # se a cabeça do player descer abaixo disto: agachado
+
+var item_mao: String = ""       # sincronizado (autoridade = dono do player)
+
+var _p: Node3D = null
+var _modelo: Node3D = null
+var _anim: AnimationPlayer = null
+var _partes := {}               # nome -> MeshInstance3D do modelo
+var _lanterna: Node3D = null
+var _item_no: Node3D = null
+var _item_id := ""
+var _prev := Vector3.ZERO
+var _vel := 0.0
+var _atual := ""
+var _local := false
+
+static func variacao_de(nome: String) -> int:
+	var id := nome.to_int()
+	if id <= 0:
+		id = absi(nome.hash())
+	# mistura os bits (ids de peer são aleatórios; 1 = anfitrião) e tira o módulo
+	return int((id * 2654435761) % 4294967296) % CORES.size()
+
+func _ready() -> void:
+	name = "Corpo"
+	process_priority = 10       # roda depois do AnimationPlayer (sobrepõe braço/escala)
+	_p = get_parent() as Node3D
+	if _p == null:
+		return
+	_criar_sync()
+	_montar.call_deferred()
+
+func _criar_sync() -> void:
+	var cfg := SceneReplicationConfig.new()
+	cfg.add_property(NodePath(".:item_mao"))
+	cfg.property_set_spawn(NodePath(".:item_mao"), true)
+	cfg.property_set_replication_mode(NodePath(".:item_mao"), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	var s := MultiplayerSynchronizer.new()
+	s.name = "SyncMao"
+	s.root_path = NodePath("..")
+	s.replication_config = cfg
+	add_child(s)
+	s.set_multiplayer_authority(_p.get_multiplayer_authority())
+
+func _montar() -> void:
+	if not is_instance_valid(_p):
+		return
+	_local = _p.is_multiplayer_authority()
+	# a cápsula fica só como sombra (1 peça só: barato; as ~16 peças do boneco não fazem sombra)
+	var capsula := _p.get_node_or_null("MeshInstance3D") as GeometryInstance3D
+	if capsula:
+		capsula.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var pivo := Node3D.new()
+	pivo.name = "Pivo"
+	pivo.rotation.y = PI          # o modelo olha para +Z; o player olha para -Z
+	add_child(pivo)
+	_modelo = MODELO.instantiate()
+	pivo.add_child(_modelo)
+	for mi in _modelo.find_children("*", "MeshInstance3D", true, false):
+		_partes[str(mi.name)] = mi
+	_anim = _modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim:
+		for a in ["idle", "walk", "sprint", "crouch", "holding-right"]:
+			if _anim.has_animation(a):
+				_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	# cor
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = CORES[variacao_de(str(_p.name))]
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	mat.roughness = 0.85
+	for mi in _partes.values():
+		(mi as MeshInstance3D).material_override = mat
+	_proporcao()
+	# pernas esticadas a partir do quadril descem abaixo do chão: sobe o boneco o mesmo tanto
+	var pe := 0.2232 - 0.2012 * ESC_PERNA_Y          # ponta do pé (unidades do modelo)
+	var topo := 0.2232 + 0.224 * ESC_TRONCO_Y + 0.4373 * ESC_CABECA
+	var esc := ALTURA / (topo - pe)
+	pivo.scale = Vector3.ONE * esc
+	pivo.position.y = -pe * esc
+	_mascara()
+	_lanterna_mao()
+	_sem_sombra(self)
+	# o próprio jogador não vê o próprio corpo (a sombra continua sendo a da cápsula)
+	if _local:
+		pivo.visible = false
+		if _anim:
+			_anim.active = false
+		return
+	_prev = _p.global_position
+	_tocar("idle")
+
+# Cabeça menor, tronco e pernas mais compridos (refeito a cada quadro: a animação mexe)
+func _proporcao() -> void:
+	var tronco: Node3D = _partes.get("torso")
+	if tronco:
+		tronco.scale = Vector3(1.0, ESC_TRONCO_Y, 1.0)
+		for nome in ["arm-right", "arm-left"]:
+			var b: Node3D = _partes.get(nome)
+			if b:
+				b.scale = Vector3(1.0, 1.0 / ESC_TRONCO_Y, 1.0)
+		var cab: Node3D = _partes.get("head")
+		if cab:
+			cab.scale = Vector3(ESC_CABECA, ESC_CABECA / ESC_TRONCO_Y, ESC_CABECA)
+	for nome in ["leg-right", "leg-left"]:
+		var pe: Node3D = _partes.get(nome)
+		if pe:
+			pe.scale = Vector3(1.0, ESC_PERNA_Y, 1.0)
+
+# Máscara de gás: placa de borracha preta no rosto, dois visores e dois filtros
+func _mascara() -> void:
+	var cab: Node3D = _partes.get("head")
+	if cab == null:
+		return
+	var borracha := StandardMaterial3D.new()
+	borracha.albedo_color = Color(0.05, 0.05, 0.055)
+	borracha.roughness = 0.6
+	var vidro := StandardMaterial3D.new()
+	vidro.albedo_color = Color(0.08, 0.1, 0.1)
+	vidro.metallic = 0.6
+	vidro.roughness = 0.12
+	var filtro := StandardMaterial3D.new()
+	filtro.albedo_color = Color(0.32, 0.3, 0.22)
+	filtro.roughness = 0.7
+	var raiz := Node3D.new()
+	raiz.name = "Mascara"
+	cab.add_child(raiz)
+	# frente do rosto do modelo = +Z (aabb do head: z de -0,26 a +0,27; y de 0 a 0,44)
+	_caixa(raiz, borracha, Vector3(0.44, 0.26, 0.06), Vector3(0, 0.17, 0.27))
+	for sx in [-1.0, 1.0]:
+		var v := _cilindro(raiz, vidro, 0.07, 0.03, Vector3(sx * 0.11, 0.22, 0.305))
+		v.rotation.x = PI / 2.0
+		var f := _cilindro(raiz, filtro, 0.065, 0.12, Vector3(sx * 0.12, 0.06, 0.33))
+		f.rotation = Vector3(PI / 2.0 - 0.5, 0, sx * 0.5)
+	var bico := _cilindro(raiz, borracha, 0.06, 0.08, Vector3(0, 0.07, 0.32))
+	bico.rotation.x = PI / 2.0
+
+func _lanterna_mao() -> void:
+	var braco: Node3D = _partes.get("arm-right")
+	if braco == null:
+		return
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.12, 0.12, 0.13)
+	metal.metallic = 0.5
+	metal.roughness = 0.4
+	var lente := StandardMaterial3D.new()
+	lente.albedo_color = Color(1.0, 0.95, 0.8)
+	lente.emission_enabled = true
+	lente.emission = Color(1.0, 0.92, 0.75)
+	lente.emission_energy_multiplier = 2.0
+	_lanterna = Node3D.new()
+	_lanterna.name = "LanternaMao"
+	# ponta do braço direito do modelo (o braço sai para -X)
+	_lanterna.position = Vector3(-0.27, -0.02, 0.0)
+	braco.add_child(_lanterna)
+	var corpo := _cilindro(_lanterna, metal, 0.035, 0.22, Vector3(0, 0, 0.06))
+	corpo.rotation.x = PI / 2.0
+	var vidro := _cilindro(_lanterna, lente, 0.04, 0.012, Vector3(0, 0, 0.175))
+	vidro.rotation.x = PI / 2.0
+	_lanterna.visible = false
+
+func _sem_sombra(n: Node) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in n.get_children():
+		_sem_sombra(c)
+
+func _caixa(pai: Node3D, mat: Material, tam: Vector3, pos: Vector3) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = tam
+	var mi := MeshInstance3D.new()
+	mi.mesh = b
+	mi.material_override = mat
+	mi.position = pos
+	pai.add_child(mi)
+	return mi
+
+func _cilindro(pai: Node3D, mat: Material, raio: float, alt: float, pos: Vector3) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = raio
+	c.bottom_radius = raio
+	c.height = alt
+	c.radial_segments = 8
+	c.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.material_override = mat
+	mi.position = pos
+	pai.add_child(mi)
+	return mi
+
+func _process(dt: float) -> void:
+	if _modelo == null or not is_instance_valid(_p) or dt <= 0.0:
+		return
+	# o dono escreve o item da mão (os outros recebem pelo SyncMao)
+	if _local:
+		item_mao = _item_do_dono()
+		return
+	var pos := _p.global_position
+	var d := pos - _prev
+	d.y = 0.0
+	_prev = pos
+	_vel = lerpf(_vel, minf(d.length() / dt, 9.0), clampf(dt * 8.0, 0.0, 1.0))
+	var cabeca := _p.get_node_or_null("Head") as Node3D
+	var agachado := cabeca != null and cabeca.position.y < CABECA_AGACHADO
+	var morto: bool = _p.get("is_dead") == true
+	visible = not morto
+	var anim := "idle"
+	if agachado:
+		anim = "crouch"
+	elif _vel > VEL_CORRER:
+		anim = "sprint"
+	elif _vel > VEL_ANDAR:
+		anim = "walk"
+	_tocar(anim)
+	if _anim and anim == "walk":
+		_anim.speed_scale = clampf(_vel / 2.6, 0.6, 1.6)
+	elif _anim:
+		_anim.speed_scale = 1.0
+	_proporcao()
+	# lanterna ligada ou item na mão: braço direito para a frente (segue o olhar)
+	var lanterna_on := false
+	var fl = _p.get("flashlight")
+	if fl is Node3D:
+		lanterna_on = (fl as Node3D).visible
+	_lanterna.visible = lanterna_on and item_mao == ""
+	_atualizar_item()
+	if lanterna_on or item_mao != "":
+		var braco: Node3D = _partes.get("arm-right")
+		if braco:
+			var pitch := cabeca.rotation.x if cabeca else 0.0
+			# braço do modelo aponta para -X; gira para a frente (+Z do modelo) e acompanha o olhar
+			braco.rotation = Vector3(-pitch, PI / 2.0, 0.0)
+
+func _tocar(a: String) -> void:
+	if _anim == null or a == _atual or not _anim.has_animation(a):
+		return
+	_atual = a
+	_anim.play(a, 0.2)
+
+func _item_do_dono() -> String:
+	if _p.get("_hands_empty") != false:
+		return ""
+	var inv = _p.get("inventory")
+	var i = _p.get("selected_slot_index")
+	if inv is Array and i is int and i >= 0 and i < (inv as Array).size():
+		return str((inv as Array)[i].get("id", ""))
+	return ""
+
+func _atualizar_item() -> void:
+	if item_mao == _item_id:
+		return
+	_item_id = item_mao
+	if is_instance_valid(_item_no):
+		_item_no.queue_free()
+	_item_no = null
+	var braco: Node3D = _partes.get("arm-right")
+	if item_mao == "" or braco == null:
+		return
+	var cor := Color(0.6, 0.6, 0.6)
+	var inv = _p.get("inventory")
+	if inv is Array:
+		for it in inv:
+			if str(it.get("id", "")) == item_mao:
+				cor = it.get("color", cor)
+	_item_no = ItemModelos.construir(item_mao, cor)
+	_item_no.scale = Vector3.ONE * 0.5
+	_item_no.position = Vector3(-0.29, -0.02, 0.05)
+	_item_no.rotation = Vector3(0, -PI / 2.0, 0)
+	braco.add_child(_item_no)
+	_sem_sombra(_item_no)

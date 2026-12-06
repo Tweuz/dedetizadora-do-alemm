@@ -89,6 +89,11 @@ eco curto, corte e volume), com um script Python (numpy + soundfile):
 Árvores mortas, corvos, anjos de pedra, neblina e olhos (`scripts/entrada_detalhes.gd`, `scripts/olhos.gd`): feitos por
 código, arte original do projeto. Usam só as texturas CC0 já listadas (casca, pedra, ferro).
 
+## Corpo dos jogadores
+- `modelos/jogador/character-keeper.glb` e `Textures/colormap.png`: **Graveyard Kit 5.0**, de **Kenney** (CC0,
+  https://kenney.nl/assets/graveyard-kit). `colormap_dedetizador_*.png`: o mesmo colormap recolorido para o projeto.
+  A máscara de gás e a lanterna do corpo são feitas por código (`scripts/corpo_jogador.gd`).
+
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
 - Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).
