@@ -953,6 +953,7 @@ func _postes_novos() -> void:
 		Vector3(-38.0, 0, -15.0), Vector3(38.0, 0, -15.0),
 		Vector3(-38.0, 0, 15.0), Vector3(38.0, 0, 15.0),
 		Vector3(0.0, 0, -90.0), Vector3(-30.0, 0, -80.0), Vector3(30.0, 0, -80.0),
+		Vector3(-3.0, 0, -65.6),   # entrada das ruínas (vão na parede norte, x -2 a 2,5)
 	]
 	var n: int = 1
 	for p in posicoes:

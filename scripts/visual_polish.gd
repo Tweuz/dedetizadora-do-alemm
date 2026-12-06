@@ -14,7 +14,7 @@ const Texturas := preload("res://scripts/texturas.gd")
 
 @export_group("Luz e Ambiente")
 @export var moon_color: Color = Color(0.45, 0.55, 0.85)
-@export var moon_energy: float = 0.8
+@export var moon_energy: float = 1.05   # era 0,8: cemitério legível sem lanterna (só o exterior; subsolo não recebe lua)
 @export var ambient_color: Color = Color(0.16, 0.20, 0.30)
 @export var ambient_energy: float = 0.45
 @export var fog_color: Color = Color(0.07, 0.09, 0.13)
@@ -111,6 +111,44 @@ func _setup_moonlight() -> void:
 	moon.directional_shadow_max_distance = 40.0
 	# Não ilumina a camada 2 (subsolo; ver mapa_expansao._subsolo_sem_lua)
 	moon.light_cull_mask = moon.light_cull_mask & ~2
+	# Sem sombra (preset Baixo) a lua atravessa o telhado da capela. A lua subiu para
+	# clarear o exterior; a capela continua recebendo a lua antiga por uma luz só dela.
+	if not moon.shadow_enabled:
+		_capela_com_lua_antiga.call_deferred(moon)
+
+const LUA_CAPELA := 0.8          # energia da lua antes do ajuste do exterior
+const CAMADA_CAPELA := 4         # camada visual 3: chão, paredes e coisas dentro da capela
+func _capela_com_lua_antiga(moon: DirectionalLight3D) -> void:
+	# espera o mapa e os detalhes da capela terminarem de montar
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(moon):
+		return
+	moon.light_cull_mask = moon.light_cull_mask & ~CAMADA_CAPELA
+	var lua := DirectionalLight3D.new()
+	lua.name = "LuaCapela"
+	lua.light_color = moon.light_color
+	lua.light_energy = LUA_CAPELA
+	lua.shadow_enabled = false
+	lua.light_cull_mask = CAMADA_CAPELA
+	moon.add_sibling(lua)
+	lua.global_transform = moon.global_transform
+	_marcar_capela(get_parent())
+
+func _marcar_capela(n: Node) -> void:
+	# padre, jogadores e itens se mexem: ficam com a lua normal
+	if n.is_in_group("ghost") or n.is_in_group("players") or n.is_in_group("items"):
+		return
+	if n is GeometryInstance3D or n is Decal:
+		var p: Vector3 = (n as Node3D).global_position
+		if absf(p.x) < 7.4 and p.z > -46.4 and p.z < -19.6 and p.y > -0.9:
+			if n is Decal:
+				(n as Decal).cull_mask |= CAMADA_CAPELA
+			elif (n as GeometryInstance3D).layers & 1:
+				var g := n as GeometryInstance3D
+				g.layers = (g.layers & ~1) | CAMADA_CAPELA
+	for c in n.get_children():
+		_marcar_capela(c)
 
 # ------------------------------------------------------------------------------
 # VINHETA + GRANULADO (cobre a tela toda, por cima do jogo e abaixo do HUD)

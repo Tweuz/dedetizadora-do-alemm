@@ -62,9 +62,15 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       modelos (`_trocar_tumulos_antigos`, mesma posição/giro/colisão).
 - [ ] Revisar o visual geral (cor, névoa, brilho) em tela e propor 3 ajustes pequenos antes de aplicar.
       PROPOSTAS (não aplicadas, o Mateus escolhe):
-      1. Cemitério aberto fica quase preto sem lanterna no Baixo: subir um pouco a energia da lua (0,8 -> 1,0) ou o
+      [x] 1. Cemitério aberto fica quase preto sem lanterna no Baixo: subir um pouco a energia da lua (0,8 -> 1,0) ou o
          ambiente, só no exterior.
-      2. Ruínas (z -84 a -68) quase sem luz nenhuma: um poste a mais na entrada delas, ou uma luz fraca sem sombra.
+         FEITO: lua 0,8 -> 1,05 (visual_polish.gd). Brilho médio sem lanterna subiu ~15-25% no cemitério nos 3 presets.
+         Sem sombra (Baixo) a lua atravessava o telhado da capela: agora as peças da capela ficam na camada 3 e recebem
+         uma "LuaCapela" própria com a energia antiga (0,8, sem sombra), então a capela por dentro ficou idêntica
+         (brilho medido igual antes/depois). Subsolo não recebe lua (camada 2), não mudou.
+      [x] 2. Ruínas (z -84 a -68) quase sem luz nenhuma: um poste a mais na entrada delas, ou uma luz fraca sem sombra.
+         FEITO: poste igual aos do cemitério em (-3, 0, -65,6), ao lado do vão da parede norte (mapa_expansao._postes_novos).
+         Brilho nas ruínas subiu ~30-50%. FPS no Baixo igual (cemitério 154->156, ruínas 280->276; ruído de medida).
       3. A névoa da estrada é azulada e o cemitério é roxo/azul: deixar a névoa um pouco mais cinza-esverdeada para
          combinar com o musgo e separar do céu.
 
@@ -254,7 +260,7 @@ Ficou pendente (precisa de gente):
 - Testar tela cheia no menu e jogar com o amigo usando o zip.
 - Gravar o trailer (roteiro em loja_steam/roteiro_trailer.md).
 - Ícone do .exe (configurar rcedit no Godot) e assinatura digital (opcional; sem ela o Windows mostra aviso).
-- Escolher as 3 propostas de visual geral acima (não apliquei).
+- Escolher as 3 propostas de visual geral acima (1 e 2 aplicadas; falta decidir a 3, névoa mais cinza-esverdeada).
 - Para o Claude do navegador: item na mão (player.gd) ainda é bloco colorido; padre sentado fica de cabeça baixa
   (os olhos novos só aparecem bem com ele em pé).
 
