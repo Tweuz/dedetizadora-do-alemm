@@ -336,4 +336,15 @@ antes da aprovação.
       quiser comparar, baixe em kenney.nl/assets/car-kit e ponha o zip na pasta do jogo: eu escureço a textura (como o
       Graveyard Kit) e mostro lado a lado. É mais "brinquedo" (cartunesco) que a atual.
     - Variação de cor: van branca encardida (mais "empresa de dedetização"), trocando COR_LATARIA em van.gd.
+- [x] Árvores da entrada organizadas (`scripts/entrada_detalhes.gd` e `scripts/abertura.gd`): todas em pé (pinheiros e
+  árvores tortas com no máximo 2-3 graus, antes 14-18), inteiras, sem tronco atravessando outro (menor distância 2,56 m).
+  10 árvores mortas em duas fileiras à beira da estrada (x = ±6,2, alternadas entre os lados, galhos mais curtos); a
+  floresta atrás em 4 fileiras por lado (x 8,8 / 11,6 / 14,4 / 17,2) com um pouco de irregularidade (±0,15 m de lado,
+  ±0,2 m na frente, passo de 1,95 a 2,45 m). Nenhuma na estrada, no portão ou no muro; nada atravessa o navmesh
+  (navegacao 11/11). Bilhetes passaram para as árvores mortas novas, e os corvos continuam pousando nas pontas dos galhos.
+  Teste: tests/arvores_entrada.gd (6/6; roda COM janela, porque o MultiMesh não guarda posição no modo headless).
+  ALTERNATIVAS (não aplicadas):
+    - Espaçamento mais irregular (fileiras "comidas", buracos de 4-6 m): parece mais natural, menos plantação.
+    - Só árvores mortas na beira e floresta mais longe (x > 12): mais aberto e mais sombrio.
+    - Floresta mais densa (`forest_density` 0,4 -> 0,55): fecha mais, custa um pouco de FPS.
 

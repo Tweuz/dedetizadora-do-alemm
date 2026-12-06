@@ -159,32 +159,36 @@ func _build_dense_forest() -> void:
 	# Usa semente determinística para consistência perfeita em multiplayer
 	seed(777123)
 
-	# 1. Floresta Oeste: 4 fileiras de X = -6.4 até X = -16.0, Z = 35.0 a 93.0
-	var west_rows = [-6.4, -9.2, -12.4, -15.8]
-	for r_x in west_rows:
-		var z: float = 35.0
-		while z <= 93.0:
-			var pos = Vector3(r_x + randf_range(-0.35, 0.35), 0.0, z + randf_range(-0.35, 0.35))
-			_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
-			z += randf_range(1.7, 2.5) / forest_density
+	# Fileiras organizadas dos dois lados (todas em pé), atrás das árvores mortas da
+	# beira da estrada (entrada_detalhes.gd). Espaçamento quase regular (2,2 m ± 0,25)
+	# e pouco desvio lateral; começa em z 38 para não encostar no muro do cemitério.
+	# Na primeira fileira, abre espaço em volta de cada árvore morta (galhos não entram na copa).
+	var mortas: Array = []
+	for a in EntradaDetalhes.ARVORES:
+		mortas.append(Vector2(a[0], a[1]))
+	for lado in [-1.0, 1.0]:
+		for i in range(FILEIRAS_X.size()):
+			var r_x: float = FILEIRAS_X[i] * lado
+			var z: float = 38.0 + i * 0.7   # fileiras desencontradas (não alinha em diagonal)
+			while z <= 93.0:
+				var pos = Vector3(r_x + randf_range(-0.15, 0.15), 0.0, z + randf_range(-0.2, 0.2))
+				var livre := true
+				if i == 0:
+					for m in mortas:
+						if signf(m.x) == lado and absf(m.y - pos.z) < 2.8:
+							livre = false
+				if livre:
+					_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
+				z += randf_range(1.95, 2.45) / forest_density
 
-	# 2. Floresta Leste: 4 fileiras de X = 6.4 até X = 16.0, Z = 35.0 a 93.0
-	var east_rows = [6.4, 9.2, 12.4, 15.8]
-	for r_x in east_rows:
-		var z: float = 35.0
-		while z <= 93.0:
-			var pos = Vector3(r_x + randf_range(-0.35, 0.35), 0.0, z + randf_range(-0.35, 0.35))
-			_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
-			z += randf_range(1.7, 2.5) / forest_density
-
-	# 3. Floresta Sul (fundo atrás da van fechando o mapa): X = -16.0 a 16.0, Z = 94.0 a 103.0
-	var south_rows = [94.0, 97.5, 101.5]
-	for r_z in south_rows:
-		var x: float = -16.0
+	# Floresta Sul (fundo atrás da van fechando o mapa): 3 fileiras, X = -16 a 16
+	var south_rows = [95.0, 98.0, 101.5]
+	for j in range(south_rows.size()):
+		var x: float = -16.0 + j * 0.8
 		while x <= 16.0:
-			var pos = Vector3(x + randf_range(-0.35, 0.35), 0.0, r_z + randf_range(-0.35, 0.35))
+			var pos = Vector3(x + randf_range(-0.15, 0.15), 0.0, south_rows[j] + randf_range(-0.2, 0.2))
 			_categorize_tree_transform(pos, straight_xforms, crooked_xforms, curved_xforms)
-			x += randf_range(1.8, 2.6) / forest_density
+			x += randf_range(2.0, 2.5) / forest_density
 
 	# Restaura a semente aleatória para o gameplay
 	randomize()
@@ -197,6 +201,9 @@ func _build_dense_forest() -> void:
 		straight_xforms.size(), crooked_xforms.size(), curved_xforms.size(),
 		straight_xforms.size() + crooked_xforms.size() + curved_xforms.size()
 	])
+
+const FILEIRAS_X := [8.8, 11.6, 14.4, 17.2]
+const EntradaDetalhes := preload("res://scripts/entrada_detalhes.gd")
 
 func _categorize_tree_transform(pos: Vector3, list_a: Array[Transform3D], list_b: Array[Transform3D], list_c: Array[Transform3D]) -> void:
 	# Rotação aleatória de Yaw e escala de altura/espessura
@@ -268,14 +275,14 @@ func _create_crooked_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mes
 	cyl_low.radial_segments = 7
 	st.append_from(cyl_low, 0, Transform3D(Basis(), Vector3(0, 1.4, 0)))
 
-	# Segmento superior inclinado entre 15 e 20 graus
-	var rot_b = Basis(Vector3.RIGHT, deg_to_rad(18.0))
+	# Segmento superior em pé (antes inclinava 18 graus)
+	var rot_b = Basis(Vector3.RIGHT, deg_to_rad(2.0))
 	var cyl_up = CylinderMesh.new()
 	cyl_up.top_radius = 0.14
 	cyl_up.bottom_radius = 0.22
 	cyl_up.height = 3.4
 	cyl_up.radial_segments = 7
-	st.append_from(cyl_up, 0, Transform3D(rot_b, Vector3(0, 4.1, 0.5)))
+	st.append_from(cyl_up, 0, Transform3D(rot_b, Vector3(0, 4.5, 0.03)))
 
 	# Copa torta deslocada no sentido da inclinação (duas bolas irregulares)
 	var foliage_b = SphereMesh.new()
@@ -283,30 +290,30 @@ func _create_crooked_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mes
 	foliage_b.height = 3.2
 	foliage_b.radial_segments = 8
 	foliage_b.rings = 5
-	sf.append_from(foliage_b, 0, Transform3D(Basis(), Vector3(0, 5.6, 1.05)))
-	sf.append_from(foliage_b, 0, Transform3D(Basis().scaled(Vector3(0.6, 0.55, 0.6)), Vector3(0.7, 6.6, 0.6)))
+	sf.append_from(foliage_b, 0, Transform3D(Basis(), Vector3(0, 6.0, 0.1)))
+	sf.append_from(foliage_b, 0, Transform3D(Basis().scaled(Vector3(0.6, 0.55, 0.6)), Vector3(0.5, 7.0, 0.2)))
 	return _duas_superficies(st, sf, mat_bark, mat_foliage)
 
 func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh:
 	var st := _novo_st()
 	var sf := _novo_st()
 	# Segmento 1 inclinado para um lado
-	var rot_c1 = Basis(Vector3.FORWARD, deg_to_rad(14.0))
+	var rot_c1 = Basis(Vector3.FORWARD, deg_to_rad(3.0))   # em pé (antes 14)
 	var cyl_c1 = CylinderMesh.new()
 	cyl_c1.top_radius = 0.22
 	cyl_c1.bottom_radius = 0.28
 	cyl_c1.height = 2.6
 	cyl_c1.radial_segments = 7
-	st.append_from(cyl_c1, 0, Transform3D(rot_c1, Vector3(-0.3, 1.3, 0)))
+	st.append_from(cyl_c1, 0, Transform3D(rot_c1, Vector3(-0.05, 1.3, 0)))
 
 	# Segmento 2 curvando para o lado oposto
-	var rot_c2 = Basis(Vector3.FORWARD, deg_to_rad(-16.0))
+	var rot_c2 = Basis(Vector3.FORWARD, deg_to_rad(-3.0))   # em pé (antes -16)
 	var cyl_c2 = CylinderMesh.new()
 	cyl_c2.top_radius = 0.14
 	cyl_c2.bottom_radius = 0.22
 	cyl_c2.height = 3.2
 	cyl_c2.radial_segments = 7
-	st.append_from(cyl_c2, 0, Transform3D(rot_c2, Vector3(0.2, 3.8, 0)))
+	st.append_from(cyl_c2, 0, Transform3D(rot_c2, Vector3(-0.05, 4.1, 0)))
 
 	# Galhos finos secos pontiagudos
 	var branch_mesh = CylinderMesh.new()
@@ -327,7 +334,7 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 	foliage_c.height = 2.5
 	foliage_c.radial_segments = 8
 	foliage_c.rings = 5
-	sf.append_from(foliage_c, 0, Transform3D(Basis(), Vector3(0.1, 5.5, 0)))
+	sf.append_from(foliage_c, 0, Transform3D(Basis(), Vector3(0.0, 5.9, 0)))
 	return _duas_superficies(st, sf, mat_bark, mat_foliage)
 
 # ==============================================================================
@@ -337,9 +344,9 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 # Cada item: [posição, virado pra (graus em Y), "chao" ou "arvore", largura do papel, gravidade 0..1]
 const NOTES_DATA := [
 	[Vector3(-1.2, 0.03, 79.0), 20.0, "chao", 0.55, 0.10],
-	[Vector3(5.9, 1.6, 71.0), -90.0, "arvore", 0.55, 0.25],
+	[Vector3(5.9, 1.6, 69.0), -90.0, "arvore", 0.55, 0.25],   # na árvore morta de z 69
 	[Vector3(1.4, 0.03, 63.0), -35.0, "chao", 0.60, 0.40],
-	[Vector3(-5.9, 1.5, 55.0), 90.0, "arvore", 0.60, 0.55],
+	[Vector3(-5.9, 1.5, 51.0), 90.0, "arvore", 0.60, 0.55],   # na árvore morta de z 51
 	[Vector3(-0.6, 0.03, 48.0), 160.0, "chao", 0.70, 0.75],
 	[Vector3(0.0, 0.03, 40.5), 0.0, "chao", 1.20, 1.00]  # A última, antes do portão: a pior
 ]

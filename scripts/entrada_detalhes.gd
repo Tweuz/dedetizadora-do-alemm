@@ -52,15 +52,18 @@ func _ready() -> void:
 # ------------------------------------------------------------------------------
 # ÁRVORES MORTAS: tronco torto + galhos que se dividem, sem folha (~400 tri)
 # ------------------------------------------------------------------------------
+# Duas fileiras, uma de cada lado da estrada, em cima da parede invisível do corredor
+# (x ±6,2): ficam fora do caminho do jogador e do padre, longe dos postes (x ±3,8) e
+# com espaço livre na floresta em volta (abertura.gd lê esta lista). Os bilhetes
+# "pregados na árvore" de abertura.gd ficam nas árvores de z 51 (esquerda) e 69 (direita).
+const X_FILEIRA := 6.2
 const ARVORES := [
-	# x, z, altura, colisão (dentro da área andável)
-	[-5.0, 37.2, 6.5, true], [5.1, 37.6, 7.2, true],
-	[-4.9, 42.0, 5.8, true], [5.2, 47.8, 6.2, true],
-	[-5.1, 49.5, 6.8, true], [4.9, 42.6, 5.5, true],
-	[-7.6, 36.4, 8.0, false], [8.2, 36.8, 7.6, false],
-	[-10.5, 37.5, 7.0, false], [10.8, 38.4, 8.4, false],
-	[-7.2, 44.5, 6.4, false], [7.4, 52.5, 7.0, false],
-	[-13.5, 36.5, 9.0, false], [13.0, 36.2, 8.6, false],
+	# x, z, altura, colisão (não precisa: já estão dentro da parede invisível)
+	[-X_FILEIRA, 39.5, 6.8, false], [X_FILEIRA, 45.0, 7.2, false],
+	[-X_FILEIRA, 51.0, 6.4, false], [X_FILEIRA, 57.0, 7.0, false],
+	[-X_FILEIRA, 62.5, 7.4, false], [X_FILEIRA, 69.0, 6.6, false],
+	[-X_FILEIRA, 75.0, 6.9, false], [X_FILEIRA, 81.0, 7.3, false],
+	[-X_FILEIRA, 87.0, 6.5, false], [X_FILEIRA, 88.5, 6.8, false],
 ]
 
 func _arvores_mortas() -> void:
@@ -111,7 +114,7 @@ func _malha_arvore(_esc: float, variante: int) -> Mesh:
 	var alt_tronco := 3.4 + r.randf() * 0.8
 	var seg := alt_tronco / 5.0
 	for i in range(5):
-		dir = (dir + Vector3(r.randf_range(-0.25, 0.25), 0, r.randf_range(-0.25, 0.25))).normalized()
+		dir = (dir + Vector3(r.randf_range(-0.05, 0.05), 0, r.randf_range(-0.05, 0.05))).normalized()   # em pé (antes ±0,25: tortas demais)
 		var fim := pos + dir * seg
 		var r_fim := raio * 0.82
 		_tubo(st, pos, fim, raio * (1.35 if i == 0 else 1.0), r_fim)
@@ -123,7 +126,7 @@ func _malha_arvore(_esc: float, variante: int) -> Mesh:
 			for g in range(n_galhos):
 				var ang := r.randf() * TAU
 				var gd := (Vector3(cos(ang), 0, sin(ang)) * 0.9 + Vector3.UP * r.randf_range(0.35, 0.9)).normalized()
-				_galho(st, r, pos, gd, raio * 0.75, 1.6 + r.randf() * 1.0, 2)
+				_galho(st, r, pos, gd, raio * 0.75, 1.3 + r.randf() * 0.6, 2)
 	# raízes saindo do chão
 	for k in range(4):
 		var ang := TAU * k / 4.0 + r.randf() * 0.6
