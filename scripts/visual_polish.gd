@@ -17,7 +17,7 @@ const Texturas := preload("res://scripts/texturas.gd")
 @export var moon_energy: float = 1.05   # era 0,8: cemitério legível sem lanterna (só o exterior; subsolo não recebe lua)
 @export var ambient_color: Color = Color(0.16, 0.20, 0.30)
 @export var ambient_energy: float = 0.45
-@export var fog_color: Color = Color(0.07, 0.09, 0.13)
+@export var fog_color: Color = Color(0.085, 0.095, 0.085)   # cinza-esverdeado (era azul 0.07, 0.09, 0.13; mesmo brilho)
 @export var fog_density: float = 0.028
 @export var glow_intensity: float = 0.8
 @export var contrast: float = 1.15
@@ -96,7 +96,7 @@ func _setup_environment() -> void:
 	env.ssao_enabled = cfg.efeitos
 	env.volumetric_fog_enabled = cfg.efeitos
 	env.volumetric_fog_density = 0.012
-	env.volumetric_fog_albedo = Color(0.35, 0.42, 0.55)
+	env.volumetric_fog_albedo = Color(0.42, 0.46, 0.42)
 
 func _setup_moonlight() -> void:
 	var moon := get_parent().find_child("DirectionalLight3D", true, false) as DirectionalLight3D

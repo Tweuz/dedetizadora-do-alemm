@@ -240,6 +240,21 @@ func _construir_status() -> void:
 	_status.offset_right = -60
 	_status.offset_bottom = -16
 	add_child(_status)
+	_construir_versao()
+
+# Versão no canto (pequena e apagada) para conferir se todos têm o mesmo build
+const Versao = preload("res://scripts/versao.gd")
+func _construir_versao() -> void:
+	var v := _rotulo(Versao.texto(), 12, Color(0.55, 0.5, 0.48, 0.45))
+	v.name = "Versao"
+	v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.offset_left = -260
+	v.offset_top = -26
+	v.offset_right = -10
+	v.offset_bottom = -6
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(v)
 
 # ---------------------------------------------------------------- intro
 

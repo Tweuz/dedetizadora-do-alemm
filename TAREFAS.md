@@ -71,8 +71,10 @@ Sempre `git pull origin claude/jogo-completo` antes. Ler o CLAUDE.md primeiro.
       [x] 2. Ruínas (z -84 a -68) quase sem luz nenhuma: um poste a mais na entrada delas, ou uma luz fraca sem sombra.
          FEITO: poste igual aos do cemitério em (-3, 0, -65,6), ao lado do vão da parede norte (mapa_expansao._postes_novos).
          Brilho nas ruínas subiu ~30-50%. FPS no Baixo igual (cemitério 154->156, ruínas 280->276; ruído de medida).
-      3. A névoa da estrada é azulada e o cemitério é roxo/azul: deixar a névoa um pouco mais cinza-esverdeada para
+      [x] 3. A névoa da estrada é azulada e o cemitério é roxo/azul: deixar a névoa um pouco mais cinza-esverdeada para
          combinar com o musgo e separar do céu.
+         FEITO: névoa do ambiente (0.07,0.09,0.13) -> (0.085,0.095,0.085), névoa volumétrica do Alto e neblina baixa da
+         entrada também cinza-esverdeadas. Mesmo brilho (medido nos 3 presets: diferença de 0,1-0,3 em 255).
 
 ## Subsolo (prioridade): conferir se está tudo visível e legível
 O subsolo deve ter: 4 retratos na parede oeste (x 12 a 19, z -27), 2 alavancas na parede leste, a caixa de ferro com 6 discos
@@ -260,7 +262,7 @@ Ficou pendente (precisa de gente):
 - Testar tela cheia no menu e jogar com o amigo usando o zip.
 - Gravar o trailer (roteiro em loja_steam/roteiro_trailer.md).
 - Ícone do .exe (configurar rcedit no Godot) e assinatura digital (opcional; sem ela o Windows mostra aviso).
-- Escolher as 3 propostas de visual geral acima (1 e 2 aplicadas; falta decidir a 3, névoa mais cinza-esverdeada).
+- [x] As 3 propostas de visual geral acima foram aplicadas.
 - Para o Claude do navegador: item na mão (player.gd) ainda é bloco colorido; padre sentado fica de cabeça baixa
   (os olhos novos só aparecem bem com ele em pé).
 
@@ -305,3 +307,6 @@ Ficou pendente (precisa de gente):
 - O pé de cabra mudou para aço cinza com fita vermelha no cabo também no chão (antes era pintado de vermelho).
 - O rcedit não é assinado (é o oficial da Electron). O .exe continua sem assinatura digital: o aviso do SmartScreen
   continua até ter certificado (ver docs/STEAM_REQUISITOS.md).
+- [x] Versão no canto do menu, pequena e apagada: "v0.1 - <hash curto>". O plugin addons/versao_export grava
+  res://versao.txt dentro do pacote na hora de exportar (o jogo não chama o git); scripts/versao.gd lê. Pelo editor
+  aparece "v0.1 - dev". Versão do projeto em application/config/version. Zip com a versão no nome.
