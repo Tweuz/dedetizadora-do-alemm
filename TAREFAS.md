@@ -156,10 +156,14 @@ Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem c
   so os lampioes que ja estavam nos pilares. Olhos: `scripts/olhos.gd` (amendoa emissiva + pupila em fenda + halo aditivo);
   usado no padre (`olhos_padre.gd` no no Eyes do ghost.tscn, sem mexer no ghost.gd) e nos olhos da floresta (abertura.gd).
   Sentado, o padre fica de cabeca baixa e os olhos quase nao aparecem (a pose e do ghost.gd).
-- SONS: o jogo gera sons por codigo (`scripts/sound_bank.gd`). Trocar por arquivos reais CC0 (freesound com licenca CC0, ou
+- [x] SONS: o jogo gera sons por codigo (`scripts/sound_bank.gd`). Trocar por arquivos reais CC0 (freesound com licenca CC0, ou
   Kenney/OpenGameArt): colocar em `res://audio/` com os nomes `rangido.ogg` (portao abrindo), `pancada.ogg` (portao fechando),
   `grito_1.ogg`, `grito_2.ogg` (padre gritando), `sussurro_1..N.ogg` (voz sussurrada), `passos.ogg`, `vento.ogg`, `folhagem.ogg`.
   O SoundBank usa o arquivo se existir. Citar a fonte em `assets/LICENCAS.md`. Ajustar volume no jogo.
+  FEITO: 13 arquivos em `audio/` (rangido, pancada, passos, folhagem, vento em loop de 22 s, grito_1, grito_2, sussurro_1..5
+  e um gemido extra), montados de sons CC0 (Kenney RPG Audio + OpenGameArt; fontes em assets/LICENCAS.md). Volume: pico
+  normalizado por tipo (grito 0,95, vento 0,7, passos 0,6, folhagem 0,5). PENDENTE: nao deu para OUVIR aqui; o Mateus
+  precisa escutar no jogo e dizer se algum esta alto/baixo/feio. Corvo nao tem som (nenhum CC0 bom achado).
 
 ## Preparar a Steam sem pagar nada (so deixar pronto)
 - Pasta `loja_steam/` com: rascunho da descricao (EN e PT), lista de tags, 5+ screenshots em 1920x1080 (tirar do jogo), capsulas

@@ -57,6 +57,25 @@ Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-
 `pillar-small`, `pillar-square`, `detail-chalice`, `detail-bowl`, `lantern-candle` (velas também no subsolo). Para o exterior: `pillar-obelisk`, `urn-round`, `urn-square`, `cross-column`, `altar-stone`, `rocks`, `rocks-tall`, `trunk`, `trunk-long`, `debris`, `debris-wood`, `gravestone-debris`, `shovel-dirt`, `hay-bale`, `bench-damaged`, `coffin-old`, `lantern-glass`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
 (o original é colorido/cartoon). Usados nos túmulos novos de `mapa_expansao._espalhar_tumulos`.
 
+## Sons (`audio/`)
+Todos **CC0 1.0** (domínio público). Os arquivos do jogo foram montados a partir destes (mistura, mudança de velocidade,
+eco curto, corte e volume), com um script Python (numpy + soundfile):
+- `rangido.ogg` (portão abrindo), `pancada.ogg` (portão fechando), `passos.ogg`, `folhagem.ogg`: **RPG Audio**, de
+  **Kenney** (https://kenney.nl/assets/rpg-audio; cópia em https://opengameart.org/content/50-rpg-sound-effects):
+  `doorOpen_1`, `creak2`, `creak3`, `doorClose_4`, `metalLatch`, `metalPot1`, `footstep03`, `cloth2`, `cloth4`.
+- `vento.ogg` (loop de 22 s): **Wind**, de IgnasD (https://opengameart.org/content/wind) e **Wind whoosh loop**
+  (https://opengameart.org/content/wind-whoosh-loop).
+- `grito_1.ogg`, `grito_2.ogg`: **High pitch scream sounds(2)**, de pauliuw
+  (https://opengameart.org/content/high-pitch-scream-sounds2); o `grito_2` também usa um gemido do pacote abaixo.
+- `gemido.ogg` e parte do `grito_2`: **Ghost Monster Voice (moaning & growling)**, de qubodup
+  (https://opengameart.org/content/ghost-monster-voice-moaning-growling).
+- `sussurro_1..5.ogg`: sílabas sussurradas do **Dialog vocal samples** (https://opengameart.org/content/dialog-vocal-samples),
+  emendadas em sequência (sem palavras).
+
+## Entrada do cemitério e olhos
+Árvores mortas, corvos, anjos de pedra, neblina e olhos (`scripts/entrada_detalhes.gd`, `scripts/olhos.gd`): feitos por
+código, arte original do projeto. Usam só as texturas CC0 já listadas (casca, pedra, ferro).
+
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
 - Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).
