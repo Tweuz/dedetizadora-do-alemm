@@ -62,8 +62,10 @@ func _montar() -> void:
 		for mi in _bicho.find_children("*", "MeshInstance3D", true, false):
 			var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
 			if m and m.emission_enabled and (mi as MeshInstance3D).mesh is SphereMesh and (mi as MeshInstance3D).mesh.radius < 0.03:
+				# tamanho da brasa segue o olho que o monstro desenhou (padre_monstro.gd)
+				var r: float = minf(RAIO_BRASA, ((mi as MeshInstance3D).mesh as SphereMesh).radius * 0.7)
 				(mi as MeshInstance3D).mesh = null
-				_brasas.append(Olhos.brasa(mi, RAIO_BRASA, maxf(brilho_bicho, 0.0)))
+				_brasas.append(Olhos.brasa(mi, r, maxf(brilho_bicho, 0.0)))
 	_aplicar()
 	set_process(true)
 

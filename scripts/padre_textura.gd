@@ -83,7 +83,7 @@ func _corpo(g: Node, feitos: Dictionary) -> void:
 	for mi in (cab_bicho as Node3D).find_children("*", "MeshInstance3D", true, false):
 		var gi := mi as MeshInstance3D
 		var m := gi.material_override as StandardMaterial3D
-		if m == null or gi.has_meta("olho_parte"):
+		if m == null or gi.has_meta("olho_parte") or gi.has_meta("porcelana") or gi.has_meta("manter"):
 			continue
 		# crânio do bicho
 		if gi.mesh is SphereMesh and (gi.mesh as SphereMesh).radius > 0.15 and not feitos.has(m):
@@ -112,7 +112,13 @@ func _corpo(g: Node, feitos: Dictionary) -> void:
 				if no == null:
 					continue
 				for c in no.get_children():
-					if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh:
+					if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh and not c.has_meta("manter"):
+						# manga/batina (pano escuro) continua pano; o resto vira pele
+						var mm := (c as MeshInstance3D).material_override as StandardMaterial3D
+						if mm and mm.albedo_texture == null and mm.albedo_color.r < 0.1:
+							continue
+						if mm and mm.albedo_texture != null and mm != membro and mm.albedo_color.r >= 0.99:
+							continue
 						(c as MeshInstance3D).material_override = membro
 
 func _pele(m: StandardMaterial3D, cor: Color, cor_veia: Color, forca_veia: float) -> void:

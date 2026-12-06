@@ -441,7 +441,7 @@ aqui e gerar o zip novo com a versao no nome no fim.
    as mais LONGE do jogador em largura e em comprimento (bordas e fim do cemiterio/floresta, nunca perto da estrada). E dar CORPO:
    uma silhueta escura de cabeca e ombro saindo de tras do tronco (so um pedaco), com os olhos dentro dela, olhando de lado para
    o caminho. Se nao ficar bom, remover. Mostrar prints de longe, no escuro.
-10. MONSTRO NOVO (o atual nao agrada: aranha de pernas finas e olhos vermelhos no alto). Pesquisar referencias de monstros de
+10. [x] MONSTRO NOVO (o atual nao agrada: aranha de pernas finas e olhos vermelhos no alto). Pesquisar referencias de monstros de
    horror (jogos, folclore, cinema) e propor 3 conceitos DIFERENTES de padre-criatura, bonitos e medonhos, que deem muito medo
    quando ele so OLHA para voce. Ideias para comecar: padre esticado com membros longos e rosto de pele rasgada/mascara de
    porcelana trincada; sem rosto com sorriso largo demais; rastejando com juntas ao contrario e batina queimada colada na pele;
@@ -478,3 +478,21 @@ zip novo no fim.
   pesada) antes de acordar e brasa funda no bicho; agora o bicho ficou SEM emissão (`BRILHO_BICHO` 0.0 em
   `scripts/olhos_padre.gd`, vermelho fosco, só aparece com luz). Transição dos olhos: avermelham devagar ao acordar.
   OUTRA: `BRILHO_BICHO` 0.35 (dois pontinhos fracos no escuro).
+- [x] 10. Monstro novo (`scripts/padre_monstro.gd`; no ghost.gd só `_build_creature`, a chamada `vestir_em_pe` e o visual do
+  `_process`). 3 conceitos, troca com UM valor (`PadreMonstro.FORMA`):
+    - APLICADO "esticado": 2,6 m, magro e corcunda (postura de urubu), pescoço projetado, cabeça deitada de lado e rosto
+      erguido para quem está na frente; máscara de porcelana encardida com trincas (pintada por código) e órbitas em fenda
+      com um ponto vermelho fosco; o queixo de porcelana solta e abre devagar mostrando o escuro e dentinhos; braços até o
+      joelho com dedos compridos; batina queimada e rasgada em tiras; colarinho encardido. Quando encara (`_grin_t`) a
+      cabeça para e deita mais, e a boca abre.
+    - "sem_rosto": corcunda, cabeça lisa de pele, olhos minúsculos lá no alto e um sorriso de orelha a orelha com dentinhos.
+    - "rastejante": em ponte de barriga para cima, juntas ao contrário, batina queimada colada, cabeça de ponta-cabeça na frente.
+  Referências (só inspiração): bonecas/máscaras de porcelana, noppera-bō e kuchisake-onna (folclore japonês), o "andar de
+  aranha" dos filmes de possessão, The Rake, wendigo.
+  Forma de padre coerente: trinca fina descendo pela testa até o olho (esticado), barra da batina queimada e rasgada.
+  Troca sem "pop": o padre estica, afina e treme (~0,5 s) e o monstro surge esticado e assenta (`TRANSICAO` 1,1 s).
+  A aura vermelha (GhostAuraLight) virou contraluz fraca, alta e atrás (antes deixava a cara vermelha de frente).
+  Olhos do bicho: a brasa agora acompanha o tamanho do olho de cada forma (olhos_padre.gd). Uma sombra só (cápsula).
+  FPS: o monstro não custa nada (medido com e sem ele). ATENÇÃO, Claude do navegador: entre o commit 45c789d e o anterior o
+  FPS no Baixo caiu ~18% no exterior (estrada 104 -> 85, portão 128 -> 107, +165 draw calls) e veio com as jaulas/vigia
+  (5c35a2a / b50d0f3), não com os itens do Claude Code. Vale juntar as barras das jaulas numa malha só (MultiMesh/SurfaceTool).

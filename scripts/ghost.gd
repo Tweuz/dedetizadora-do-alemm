@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 const SoundBank = preload("res://scripts/sound_bank.gd")
+const PadreMonstro = preload("res://scripts/padre_monstro.gd")
 
 # ==============================================================================
 # SCRIPT DO FANTASMA (IA COMPLETA DE 3 FASES E ESTADOS - APENAS NO SERVIDOR)
@@ -333,6 +334,7 @@ func _build_visual() -> void:
 	_arm_r = _make_arm(manto, pele, 0.34)
 	_stand_parts.append(_arm_l)
 	_stand_parts.append(_arm_r)
+	PadreMonstro.vestir_em_pe(self, manto, pele)
 	_build_seated(manto, pele)
 	_build_creature(manto, pele)
 
@@ -398,96 +400,9 @@ func _build_seated(manto: Material, pele: Material) -> void:
 		mao.scale = Vector3(0.9, 0.7, 1.4)
 		_sit_root.add_child(mao)
 
-# Forma de bicho: rastejando, membros longos e dobrados, boca escancarada.
+# Forma de bicho: montada em scripts/padre_monstro.gd (3 conceitos, troca por PadreMonstro.FORMA)
 func _build_creature(manto: Material, pele: Material) -> void:
-	_creature_root = Node3D.new()
-	_creature_root.name = "FormaBicho"
-	_creature_root.visible = false
-	_creature_root.scale = Vector3.ONE * 1.7
-	_visual.add_child(_creature_root)
-	# tronco alongado, bem baixo (eixo ao longo de z)
-	_cilindro(_creature_root, manto, 0.2, 0.26, 1.15, Vector3(0, 0.72, 0.1), PI / 2.0 - 0.15)
-	# costelas/coluna aparecendo
-	for i in range(5):
-		_caixinha(_creature_root, pele, Vector3(0.08, 0.1, 0.1), Vector3(0, 0.98 - abs(i - 2) * 0.02, 0.5 - i * 0.22))
-	# pescoço comprido erguido e cabeça com mandíbula aberta
-	_cilindro(_creature_root, manto, 0.08, 0.13, 0.7, Vector3(0, 0.98, -0.62), -1.0)
-	_creature_head = Node3D.new()
-	_creature_head.position = Vector3(0, 1.28, -0.95)
-	_creature_root.add_child(_creature_head)
-	var crani := SphereMesh.new()
-	crani.radius = 0.2
-	crani.height = 0.4
-	var cr := MeshInstance3D.new()
-	var pele_bicho := StandardMaterial3D.new()
-	pele_bicho.albedo_color = Color(0.42, 0.4, 0.34)
-	pele_bicho.roughness = 1.0
-	cr.mesh = crani
-	cr.material_override = pele_bicho
-	cr.scale = Vector3(0.8, 0.95, 1.3)
-	_creature_head.add_child(cr)
-	# órbitas pretas fundas com brilho vermelho pequeno
-	var preto := StandardMaterial3D.new()
-	preto.albedo_color = Color(0.01, 0.0, 0.0)
-	var brilho := StandardMaterial3D.new()
-	brilho.albedo_color = Color(1.0, 0.1, 0.05)
-	brilho.emission_enabled = true
-	brilho.emission = Color(1.0, 0.1, 0.05)
-	brilho.emission_energy_multiplier = 2.0
-	for sx in [-1.0, 1.0]:
-		var orb := MeshInstance3D.new()
-		var om := SphereMesh.new()
-		om.radius = 0.065
-		om.height = 0.13
-		orb.mesh = om
-		orb.material_override = preto
-		orb.position = Vector3(sx * 0.09, 0.04, -0.15)
-		orb.scale = Vector3(1.0, 1.2, 0.7)
-		_creature_head.add_child(orb)
-		var luz := MeshInstance3D.new()
-		var lm := SphereMesh.new()
-		lm.radius = 0.022
-		lm.height = 0.044
-		luz.mesh = lm
-		luz.material_override = brilho
-		luz.position = Vector3(sx * 0.09, 0.035, -0.2)
-		_creature_head.add_child(luz)
-	_caixinha(_creature_head, preto, Vector3(0.26, 0.03, 0.06), Vector3(0, 0.1, -0.2))
-	_creature_jaw = Node3D.new()
-	_creature_jaw.position = Vector3(0, -0.07, -0.1)
-	_creature_head.add_child(_creature_jaw)
-	var dente_mat := StandardMaterial3D.new()
-	dente_mat.albedo_color = Color(0.82, 0.78, 0.6)
-	# mandíbula (osso escuro) e interior da boca preto
-	_caixinha(_creature_jaw, preto, Vector3(0.15, 0.03, 0.36), Vector3(0, -0.02, -0.17))
-	_caixinha(_creature_jaw, pele, Vector3(0.05, 0.03, 0.2), Vector3(0, -0.05, -0.2))
-	_caixinha(_creature_head, preto, Vector3(0.16, 0.02, 0.3), Vector3(0, -0.06, -0.2))
-	# dentes finos e tortos: cima apontam pra baixo, embaixo pra cima
-	for i in range(9):
-		var zz: float = -0.07 - i * 0.034
-		for sx in [-1.0, 1.0]:
-			var t1 := _cilindro(_creature_head, dente_mat, 0.012, 0.0, 0.07 + (i % 3) * 0.02, Vector3(sx * 0.065, -0.085, zz))
-			t1.rotation.z = sx * 0.1
-			var t2 := _cilindro(_creature_jaw, dente_mat, 0.0, 0.011, 0.06 + ((i + 1) % 3) * 0.02, Vector3(sx * 0.05, 0.02, zz + 0.02))
-			t2.rotation.z = -sx * 0.1
-	# quatro membros longos com cotovelo, abertos pros lados
-	_creature_limbs.clear()
-	for idx in range(4):
-		var lado: float = -1.0 if idx % 2 == 0 else 1.0
-		var frente: float = -0.4 if idx < 2 else 0.6
-		var pivo := Node3D.new()
-		pivo.position = Vector3(lado * 0.26, 0.82, frente)
-		_creature_root.add_child(pivo)
-		var base_rot_z: float = lado * 1.05
-		pivo.rotation.z = base_rot_z
-		_cilindro(pivo, manto, 0.05, 0.04, 0.8, Vector3(0, -0.4, 0))
-		var cot := Node3D.new()
-		cot.position = Vector3(0, -0.8, 0)
-		cot.rotation.z = -lado * 1.9
-		pivo.add_child(cot)
-		_cilindro(cot, manto, 0.04, 0.025, 0.85, Vector3(0, -0.42, 0))
-		_caixinha(cot, pele, Vector3(0.18, 0.03, 0.22), Vector3(0, -0.86, -0.04))
-		_creature_limbs.append({"pivo": pivo, "cot": cot, "fase": (0.0 if idx % 3 == 0 else PI), "base": base_rot_z})
+	PadreMonstro.construir(self, manto, pele)
 
 func _make_arm(manto: Material, pele: Material, x: float) -> Node3D:
 	var pivo := Node3D.new()
@@ -534,7 +449,7 @@ func _process(delta: float) -> void:
 	var sentado: bool = (current_phase == Phase.PRESENCE)
 	var bicho: bool = (current_phase == Phase.ACTIVE) and _wake_timer_visual <= 0.0
 	_seat_blend = lerpf(_seat_blend, 1.0 if sentado else 0.0, 4.0 * delta)
-	_creature_blend = lerpf(_creature_blend, 1.0 if bicho else 0.0, 3.0 * delta)
+	_creature_blend = PadreMonstro.blend(_creature_blend, bicho, delta)
 	var sb: float = _seat_blend
 	var cb: float = _creature_blend
 	var em_pe: bool = sb < 0.5 and cb < 0.5
@@ -550,6 +465,7 @@ func _process(delta: float) -> void:
 	if sb >= 0.5:
 		# Sentado: quase imóvel, só respira e a cabeça balança de leve
 		_visual.position.y = 0.0
+		_visual.scale = Vector3.ONE
 		_visual.rotation = Vector3.ZERO
 		if _head:
 			_head.position = _head.position.lerp(Vector3(0, 1.42, -0.34), 6.0 * delta)
@@ -558,41 +474,17 @@ func _process(delta: float) -> void:
 		return
 
 	if cb >= 0.5 and _creature_root:
-		# Bicho: corpo baixo, ondulando, membros alternados; boca abre e fecha
-		_visual.position.y = 0.0
-		_visual.rotation = Vector3.ZERO
-		var passo: float = _anim_t * 2.6
-		_creature_root.position.y = -0.1 + sin(passo * 2.0) * 0.03 * anda
-		_creature_root.rotation.z = sin(passo) * 0.05 * anda
-		for l in _creature_limbs:
-			var pv: Node3D = l["pivo"]
-			var ct: Node3D = l["cot"]
-			pv.rotation.x = sin(passo + l["fase"]) * 0.7 * (0.25 + anda)
-			pv.rotation.z = l["base"] + sin(passo + l["fase"] + 1.2) * 0.12 * anda
-			ct.rotation.x = maxf(0.0, sin(passo + l["fase"] + 1.2)) * 0.6 * anda
-		if _creature_head:
-			_creature_head.rotation.y = sin(_anim_t * 1.7) * 0.25
-			_creature_head.rotation.x = -0.28 + sin(_anim_t * 2.3) * 0.06
-			if _head:
-				_head.position = _creature_root.position + _creature_head.position * _creature_root.scale.x
-				_head.rotation = Vector3(_creature_head.rotation.x, _creature_head.rotation.y, 0.0)
-		if _creature_jaw:
-			_creature_jaw.rotation.x = 0.35 + (0.35 * (0.5 + 0.5 * sin(_anim_t * 4.0))) * (0.4 + anda)
+		# Bicho: animação em scripts/padre_monstro.gd (depende da forma escolhida)
 		if _grin_t > 0.0:
-			# Sorriso largo e a cabeça inclinada, olhando fixo
 			_grin_t -= delta
-			if _creature_jaw:
-				_creature_jaw.rotation.x = 0.95
-			_creature_head.rotation.y = 0.0
-			_creature_head.rotation.x = -0.1
-			if _head:
-				_head.rotation = Vector3(-0.1, 0.0, 0.35)
+		PadreMonstro.animar(self, delta, anda, cb)
 		return
 
 	# Em pé (transição ou antes de virar bicho)
 	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035
 	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda, 5.0 * delta)
 	_visual.rotation.z = sin(_anim_t * 1.3) * 0.035 * (1.0 + anda)
+	PadreMonstro.esticar(self, cb)   # na troca para bicho: estica, afina e treme (sem "pop")
 	if _head:
 		_head.position = _head.position.lerp(Vector3(0, 1.95, 0), 6.0 * delta)
 		_head.rotation.z = lerpf(_head.rotation.z, 0.18 + sin(_anim_t * 0.7) * 0.08, 3.0 * delta)
