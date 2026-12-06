@@ -114,7 +114,8 @@ ambientCG) e modelos CC0 (Kenney, Quaternius, Poly Haven; Meshy gratis so no que
    `Texturas.aplicar` liga sozinho quando o arquivo existe, so no Medio/Alto (no Baixo fica desligado);
    `Configuracoes.aplicar` chama `Texturas.atualizar_qualidade()` para ligar/desligar na hora. Roughness: mantido valor
    fixo por material (mapa de roughness nao compensou no visual PS1).
-7. Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
+7. [x] Atualizar `assets/LICENCAS.md` com cada fonte nova. Rodar `escadaria`, `subsolo_salas`, `navegacao` depois.
+   FEITO a cada area (capela, subsolo, exterior, itens, normal map): LICENCAS em dia e os 3 testes passando.
 
 AVISO CAPELA: o padre começa SENTADO na cadeira atras do altar (cadeira em x 0, z -45, `padre_assento.gd`; ele fica na posicao (0, 0, -44)).
 Ao mexer no altar, colunas, puplito e cruz, NAO tirar nem mover a cadeira, nem colocar nada em cima dela ou na frente dela
