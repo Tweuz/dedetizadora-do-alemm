@@ -435,3 +435,28 @@ antes da aprovação.
    roupa/pele, OpenGameArt filtrando por CC0. Se nada servir, Meshy gratis (com credito) para o que faltar.
 Regras: nao mexer em historia.gd, ghost.gd, player.gd. Texturas ate 1K. FPS no Baixo antes/depois. Um commit por item, push, marcar [x]
 aqui e gerar o zip novo com a versao no nome no fim.
+
+## RODADA 3 (feedback do Mateus apos ver tudo): olhos, monstro, voz e susto  [Claude Code]
+9. OLHOS NAS ARVORES, REFAZER: estao feios (parecem 2 olhos flutuando no nada). Mudar o LOCAL: so nas arvores bem no FUNDO do mapa,
+   as mais LONGE do jogador em largura e em comprimento (bordas e fim do cemiterio/floresta, nunca perto da estrada). E dar CORPO:
+   uma silhueta escura de cabeca e ombro saindo de tras do tronco (so um pedaco), com os olhos dentro dela, olhando de lado para
+   o caminho. Se nao ficar bom, remover. Mostrar prints de longe, no escuro.
+10. MONSTRO NOVO (o atual nao agrada: aranha de pernas finas e olhos vermelhos no alto). Pesquisar referencias de monstros de
+   horror (jogos, folclore, cinema) e propor 3 conceitos DIFERENTES de padre-criatura, bonitos e medonhos, que deem muito medo
+   quando ele so OLHA para voce. Ideias para comecar: padre esticado com membros longos e rosto de pele rasgada/mascara de
+   porcelana trincada; sem rosto com sorriso largo demais; rastejando com juntas ao contrario e batina queimada colada na pele;
+   cabeca inclinada demais, pescoço longo. Mostrar print de cada um (de perto, de longe, no escuro, com lanterna), aplicar o melhor,
+   deixar os outros prontos para trocar. Low poly PS1, barato; textura CC0 + pintura por codigo.
+11. VOZ E GRITOS DO PADRE: a voz do sistema (TTS) foi DESLIGADA (soava artificial). Buscar sons CC0 de terror (freesound CC0,
+   OpenGameArt, Kenney, Pixabay so se for CC0): gritos de captura (2 ou 3), sussurros, risada baixa, respiracao, rosnado, passos
+   arrastados. Frases: mostrar a legenda e tocar o som na hora. As frases estao em `scripts/falas_padre.gd`.
+   OPCAO DE VOZ FALADA: gerar as frases SEM o nome com um TTS neural offline de codigo aberto (Piper, vozes pt_BR faber e
+   edresson; o repositorio de vozes diz MIT, mas CONFERIR a licenca de cada voz no model card antes de usar em jogo comercial),
+   depois baixar o tom, por reverb e grave/ruido com ffmpeg para soar sobrenatural, e salvar em `audio/voz_padre/<id>.ogg`.
+   ATENCAO: o PC e do trabalho do Mateus; so instalar ferramenta nova se ele autorizar (binario oficial do GitHub, nunca pip).
+   Alternativa sem instalar nada: o Mateus ou um amigo gravam as frases e o Claude Code aplica efeito.
+12. SUSTO DA CAPTURA (`scripts/susto.gd`, mas sem mexer em player.gd): hoje e feio e nao grita. Fazer um rosto medonho (pode ser
+   desenhado por codigo ou textura CC0 de rosto de boneca/porcelana rachada + olhos), com zoom rapido, tremor de camera, vinheta,
+   flash vermelho curto e o GRITO alto (som novo CC0, ver item 11). Duracao curta (1 a 1,5 s), forte. Mostrar prints/gif.
+Regras de sempre: nao mexer em historia.gd, ghost.gd, player.gd; texturas ate 1K; FPS no Baixo; rodar os testes; um commit por item;
+zip novo no fim.

@@ -144,7 +144,12 @@ static func fazer_vinheta() -> GradientTexture2D:
 	return t
 
 # Fala a frase com voz grave e lenta, se o computador tiver voz em português
+# A voz do sistema (TTS) soava artificial demais: fica desligada. A fala vira legenda + sussurro/arquivo de voz.
+const USAR_VOZ_SISTEMA: bool = false
+
 static func falar(texto: String) -> void:
+	if not USAR_VOZ_SISTEMA:
+		return
 	var vozes: PackedStringArray = DisplayServer.tts_get_voices_for_language("pt")
 	if vozes.is_empty():
 		vozes = DisplayServer.tts_get_voices_for_language("pt-BR")
