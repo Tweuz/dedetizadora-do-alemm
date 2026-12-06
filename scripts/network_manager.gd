@@ -65,7 +65,7 @@ func _ready() -> void:
 
 	# Pré-gera os sons procedurais agora (evita travadinha no susto/portão)
 	var banco = preload("res://scripts/sound_bank.gd")
-	for nome in ["grito", "sussurro", "rangido", "vento"]:
+	for nome in ["grito", "sussurro", "rangido", "vento", "pancada", "passos"]:
 		banco.get_sound(nome)
 
 	# Nó da história/puzzles (mesmo nome em todos os jogadores, senão os RPCs não casam)
