@@ -348,3 +348,24 @@ antes da aprovação.
     - Só árvores mortas na beira e floresta mais longe (x > 12): mais aberto e mais sombrio.
     - Floresta mais densa (`forest_density` 0,4 -> 0,55): fecha mais, custa um pouco de FPS.
 
+## PROXIMA RODADA (depois da rodada de som de UI, van, arvores e olhos): olhos espiando, padre 2 formas, skins
+5. OLHOS ESPIANDO ATRAS DAS ARVORES: olhos nas arvores do fundo (estrada e borda do cemiterio), olhando bem de lado, como se o corpo
+   estivesse escondido atras do tronco. Altura de pessoa (~1,6 m), virados para o caminho, so em arvores a mais de 25 m da pista,
+   uns 6 a 10 pares. Se o jogador chega perto (<12 m) ou olha de frente, somem devagar (piscam e apagam), sem barulho. De vez em
+   quando mudam de arvore quando ninguem olha (Timer simples). Baratos: sem luz de verdade, no estilo de olho aprovado. Prints de
+   longe e no escuro.
+6. PADRE EM DUAS FORMAS: textura no padre em pe E na `FormaBicho` (depois que acorda). `padre_textura.gd` so pega a batina quase preta:
+   dar textura a pele, rosto, maos, boca e membros do bicho (pele doente, veias, carne, dentes) sem mexer no `ghost.gd`.
+   Prints das duas formas, de perto e de longe, no escuro e com lanterna. Transicao sem "pop" se der.
+7. SKINS DOS JOGADORES: hoje todo jogador e a mesma capsula lisa. Cada jogador aparece para os outros com personagem de verdade, e o
+   amigo ve o meu personagem e eu o dele. Modelo low poly CC0, ate ~800 triangulos, roupa escura de dedetizador (macacao, mascara,
+   botas), 4+ variacoes de cor/roupa. O indice vem do id do peer (nome do no do player), com a MESMA funcao em todos os PCs
+   (hash/modulo), sem rede nova. O proprio jogador NAO ve o proprio corpo. Animacao simples (parado, andando, correndo, agachado)
+   ligada a velocidade, em um no novo no `player.tscn` (como o `item_na_mao.gd`), sem tocar no `player.gd`. Lanterna e item aparecem
+   na mao do personagem dos outros. Testar com 2 instancias (host e cliente) e mostrar prints dos dois lados; rodar rede_itens e
+   mp_host/mp_client. FPS no Baixo com 4 jogadores tem que continuar jogavel.
+   ONDE BUSCAR (CC0, so baixar o que for CC0 e anotar em `assets/LICENCAS.md`): Kenney (kenney.nl: Blocky Characters, Animated
+   Characters), Quaternius (quaternius.com: Ultimate Modular Men/Women, Animated Characters), Poly Haven e ambientCG para texturas de
+   roupa/pele, OpenGameArt filtrando por CC0. Se nada servir, Meshy gratis (com credito) para o que faltar.
+Regras: nao mexer em historia.gd, ghost.gd, player.gd. Texturas ate 1K. FPS no Baixo antes/depois. Um commit por item, push, marcar [x]
+aqui e gerar o zip novo com a versao no nome no fim.
