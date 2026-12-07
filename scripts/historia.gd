@@ -1007,13 +1007,13 @@ func texto_nota(id: String) -> String:
 			var nomes: Array[String] = []
 			for q in seq:
 				nomes.append(SEQ_NOMES[kk][q])
-			return "Rasgado de um caderno, letra apressada:\n\n\"Nas pontas do cemitério ele escondeu quatro selos. Este é o de %s.\n\nA ordem certa:\n%s\n\nSe errar, o barulho chama ELE.\"\n\nQuando os quatro estiverem acesos, as ruínas se abrem.\n\n— Ivo" % [SEQ_TITULO[kk], "\n".join(nomes)]
+			return "Rasgado de um caderno, letra apressada:\n\n\"Nas pontas do cemitério ele escondeu quatro selos. Este é o de %s.\n\nA ordem certa:\n%s\n\nSe errar, o barulho chama ELE.\"\n\nQuando os quatro estiverem acesos (e a energia do subsolo de baixo religada), a cela do fundo se abre.\n\n— Ivo" % [SEQ_TITULO[kk], "\n".join(nomes)]
 		"n_h_fusiveis":
 			var fz: Array = dados.get("fusiveis", [true, false, true, false, false])
 			var ln: Array[String] = []
 			for i in range(5):
 				ln.append("%d: %s" % [i + 1, "LIGADO" if fz[i] else "desligado"])
-			return "Preso com fita no painel de força, letra do eletricista:\n\n\"Pra religar tudo, deixem os cinco interruptores assim, contando da ESQUERDA para a DIREITA:\n\n%s\n\nA tranca do cofre lá no fundo é elétrica. Ela só solta com a energia certa.\"\n\nO painel fica na parede norte da primeira sala, depois da escada.\n\n— Ivo" % "\n".join(ln)
+			return "Anotação do eletricista, achada longe do painel:\n\n\"Pra religar tudo, deixem os cinco interruptores assim, contando da ESQUERDA para a DIREITA:\n\n%s\n\nA tranca do cofre lá no fundo é elétrica. Ela só solta com a energia certa.\"\n\nO painel fica no 2º subsolo, na parede norte da primeira sala. A escada sai da sala do pentagrama, pelo lado norte.\n\n— Ivo" % "\n".join(ln)
 		"n_subsolo_4":
 			return "Rabiscado no chão com giz:\n\n\"Dois andares abaixo do cemitério. Quem cavou isto sabia que ia precisar esconder gente.\n\nEu achei a escada atrás do pentagrama. Desci. Subi de novo. Não desço mais.\""
 		"n_subsolo_5":

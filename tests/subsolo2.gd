@@ -28,7 +28,7 @@ func _roda() -> void:
 		var pn: Vector3 = NavigationServer3D.map_get_closest_point(map, a)
 		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, origem, pn, true)
 		var fim: Vector3 = path[path.size() - 1] if path.size() > 0 else origem
-		ok(Vector2(pn.x - a.x, pn.z - a.z).length() < 2.0 and absf(pn.y - a.y) < 1.0 and Vector3(fim.x - pn.x, 0, fim.z - pn.z).length() < 1.5, "sala %s alcançável a pé (y %.1f)" % [n, pn.y])
+		ok(Vector2(pn.x - a.x, pn.z - a.z).length() < 2.0 and absf(pn.y - a.y) < 1.0 and Vector3(fim.x - pn.x, 0, fim.z - pn.z).length() < 1.5 and absf(fim.y - pn.y) < 0.6, "sala %s alcançável a pé (y %.1f)" % [n, pn.y])
 	var h: Node = root.find_child("Historia", true, false)
 	var fus: Array = h.dados.get("fusiveis", [])
 	ok(fus.size() == 5, "fusíveis sorteados")

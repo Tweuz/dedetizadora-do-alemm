@@ -1267,9 +1267,14 @@ func levar_ate(player: CharacterBody3D, destino: Vector3, velocidade: float = 4.
 	_script_lock = true
 	current_state = State.PATROL
 	_current_target_player = null
-	var path: PackedVector3Array = NavigationServer3D.map_get_path(_nav_map(), global_position, destino, true)
+	# O destino (dentro da jaula) pode estar fora da malha: o caminho vai até o ponto mais próximo e o último trecho é reto
+	var mapa_nav: RID = _nav_map()
+	var destino_nav: Vector3 = NavigationServer3D.map_get_closest_point(mapa_nav, destino)
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(mapa_nav, NavigationServer3D.map_get_closest_point(mapa_nav, global_position), destino_nav, true)
 	if path.size() < 2:
 		path = PackedVector3Array([global_position, destino])
+	elif Vector2(destino_nav.x - destino.x, destino_nav.z - destino.z).length() > 0.3:
+		path.append(destino)
 	player.rpc_carregar.rpc(get_path())
 	var total: float = 0.0
 	for i in range(1, path.size()):

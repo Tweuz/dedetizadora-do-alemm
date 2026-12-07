@@ -27,6 +27,6 @@ Texturas e luz do cemitério/2º subsolo depois que eu terminar a geometria.
 ## Atualização (06/12, noite)
 - [FEITO] 4 SELOS: construções nas pontas (SEQ_POS em historia.gd: (-58,-110), (58,-110), (-62,-60), (62,-60)), cada uma com 4 peças
   (cordas de sino, pedras, lápides, espelhos) tocadas numa ordem sorteada; 4 bilhetes (n_h_seq_N) espalhados; com os 4 acesos aparece o
-  pertence 5 nas ruínas (antes ele já estava lá). Total de puzzles: 5 antigos + 4 selos = 9. Teste: tests/selos.gd.
+  pertence 5 na cela do 2º subsolo (precisa dos 4 selos + fusíveis). Total de puzzles: 5 antigos + 4 selos = 9. Teste: tests/selos.gd.
 - Visual dos selos é provisório (pedra + peças simples): Claude Code pode texturizar/ornamentar (puzzles_mundo.gd `_construir_selos`).
 - [FEITO] casas longe da entrada (scripts/casas.gd) e 2º subsolo (scripts/subsolo2.gd).
