@@ -41,22 +41,28 @@ func _ao_sair() -> void:
 	# queue_free do servidor (alguém pegou) ou o despawn nos clientes; se a cena
 	# inteira estiver sendo apagada (fim da partida), não toca.
 	var arv := get_tree()
+	# Conexão caiu (cliente saiu / host caiu): todos os itens somem de uma vez; não toca nada
+	var mp := multiplayer.multiplayer_peer
+	if mp == null or mp is OfflineMultiplayerPeer or mp.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
 	if is_queued_for_deletion() and arv and arv.current_scene and not arv.current_scene.is_queued_for_deletion():
 		_som_item(SOM_PEGAR, -2.0)
 
 func _som_item(s: AudioStream, vol: float) -> void:
 	var cena: Node = get_tree().current_scene if get_tree() else null
-	if cena == null:
+	if cena == null or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = vol
 	p.unit_size = 6.0
 	p.pitch_scale = randf_range(0.93, 1.07)
-	cena.add_child(p)
-	p.global_position = global_position
+	# a cena (Main) fica na origem: posição local = global. add_child adiado: no despawn
+	# o pai pode estar ocupado ("Parent node is busy")
+	p.position = global_position
+	p.autoplay = true
 	p.finished.connect(p.queue_free)
-	p.play()
+	cena.add_child.call_deferred(p)
 
 func setup_item(p_id: String, p_name: String, p_color: Color) -> void:
 	item_id = p_id
