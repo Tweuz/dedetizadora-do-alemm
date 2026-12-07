@@ -1184,9 +1184,11 @@ func _subsolo_fundo() -> void:
 		_caixa(raiz, Vector3(xm, -4.05, (zt + zf - 0.5) / 2.0), Vector3(0.25, 6.1, zt - zf + 0.5), par)
 	_caixa(raiz, Vector3(cx, Sub2.Y - 0.25, zf - 0.5), Vector3(larg + 0.5, 0.5, 1.0), piso)
 	# teto do poço da escada (sem ele, de dentro se via a grama do lado de baixo do chão de cima)
-	_caixa(raiz, Vector3(cx, -1.3, (zt + zf) / 2.0 - 0.25), Vector3(larg + 0.5, 0.5, zt - zf + 0.5), teto, false)   # logo abaixo do chão de cima (que vai até y -1,03)
+	# placa fina colada embaixo do chão de cima (que vai até y -1,03): mais baixo que isso tira a altura do navmesh
+	# no topo da rampa e o padre deixa de descer (com -1,55 o 2º subsolo ficou desligado do resto)
+	_caixa(raiz, Vector3(cx, -1.07, (zt + zf) / 2.0 - 0.25), Vector3(larg + 0.5, 0.06, zt - zf + 0.5), teto, false)
 	# ponta norte do poço, acima do teto da sala A (y -3,5 a -0,5): era um vão para o vazio
-	_caixa(raiz, Vector3(cx, -2.3, zf - 0.5), Vector3(larg + 0.5, 2.5, 0.5), par, false)
+	_caixa(raiz, Vector3(cx, -2.27, zf - 0.5), Vector3(larg + 0.5, 2.46, 0.5), par, false)
 	var deg := Node3D.new()
 	deg.name = "DegrausEscada2"
 	raiz.add_child(deg)
