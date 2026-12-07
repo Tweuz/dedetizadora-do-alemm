@@ -125,6 +125,10 @@ func _ready() -> void:
 	add_to_group("players")
 	_setup_default_inputs()
 	
+	# O cliente é o dono da própria posição, então o ponto de nascimento que o servidor escolheu não chega sozinho: ele pede.
+	if is_multiplayer_authority() and multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		get_tree().create_timer(0.4).timeout.connect(_pedir_spawn)
+	
 	if is_multiplayer_authority():
 		camera.current = true
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -884,7 +888,8 @@ func server_soltar_inventario() -> void:
 				nm.spawn_item_in_world(it["id"], it["name"], pos, it.get("color", Color.WHITE))
 		n += 1
 	inventory.clear()
-	rpc_sync_inventory.rpc(inventory)
+	if multiplayer.has_multiplayer_peer() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		rpc_sync_inventory.rpc(inventory)
 
 func _server_set_player_dead() -> void:
 	is_dead = true
@@ -1112,6 +1117,23 @@ func rpc_cutscene(duracao: float, olhar: Vector3, frase: String = "") -> void:
 		get_tree().create_timer(1.5).timeout.connect(func(): Susto.falar(frase))
 	await get_tree().create_timer(duracao).timeout
 	cutscene_lock = false
+
+func _pedir_spawn() -> void:
+	if is_inside_tree() and multiplayer.has_multiplayer_peer() and multiplayer.get_unique_id() == name.to_int():
+		server_pedir_spawn.rpc_id(1)
+
+var _spawn_entregue: bool = false
+@rpc("any_peer", "call_remote", "reliable")
+func server_pedir_spawn() -> void:
+	if not multiplayer.is_server() or _spawn_entregue:
+		return
+	var quem: int = multiplayer.get_remote_sender_id()
+	if quem != name.to_int():
+		return
+	_spawn_entregue = true
+	var nm = get_tree().current_scene
+	if nm and "spawn_pos_de" in nm and nm.spawn_pos_de.has(quem):
+		rpc_teleport.rpc_id(quem, nm.spawn_pos_de[quem])
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_teleport(target_position: Vector3) -> void:

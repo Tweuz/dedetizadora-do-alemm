@@ -609,7 +609,7 @@ func _vigiar_jaulas(delta: float) -> void:
 		var preso: Node = preso_na_jaula(i)
 		# O preso saiu da partida (ou morreu) com a jaula fechada: abre e tira o cadeado
 		if preso == null and _preso_de.has(i) and not jaula_aberta(i) and not _arrombando.has(i):
-			var reg: Node = _preso_de[i]
+			var reg = _preso_de[i]
 			if not is_instance_valid(reg) or reg.get("is_dead") == true:
 				_preso_de.erase(i)
 				_definir("jaula_%d_cadeado" % i, false)
@@ -652,7 +652,7 @@ func preso_na_jaula(i: int) -> Node:
 	var jm: Node = _jaulas_mundo()
 	if jm == null or i < 0 or i >= jm.quantidade() or not _preso_de.has(i):
 		return null
-	var p: Node = _preso_de[i]
+	var p = _preso_de[i]   # sem tipo: o jogador pode já ter sido apagado (saiu da partida); _vigiar_jaulas limpa o registro
 	if not is_instance_valid(p) or not (p is Node3D) or p.get("is_dead") == true:
 		return null
 	var d: Vector3 = (p as Node3D).global_position - jm.centro(i)
@@ -669,6 +669,9 @@ func jaula_livre(perto_de: Vector3 = Vector3.ZERO) -> int:
 	var melhor_d: float = INF
 	for i in range(jm.quantidade()):
 		if _arrombando.has(i) or preso_na_jaula(i) != null:
+			continue
+		# Jaula no subsolo só vale com a grade da escada aberta (senão ninguém chega lá para soltar)
+		if jm.centro(i).y < -2.0 and not tem("porta_subsolo_aberta"):
 			continue
 		var d: float = jm.centro(i).distance_to(perto_de)
 		if d < melhor_d:

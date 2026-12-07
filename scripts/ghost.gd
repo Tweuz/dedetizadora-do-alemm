@@ -1824,12 +1824,16 @@ func _trigger_single_blackout(post_path: NodePath) -> void:
 	for d in flicker_delays:
 		cur_state = not cur_state
 		_set_post_light(post, cur_state)
+		if not is_inside_tree():
+			return
 		await get_tree().create_timer(d).timeout
 		if not is_instance_valid(post):
 			return
 
 	# 2. Apaga por ~8 s
 	_set_post_light(post, false)
+	if not is_inside_tree():
+		return
 	await get_tree().create_timer(light_off_time).timeout
 	if not is_instance_valid(post):
 		return

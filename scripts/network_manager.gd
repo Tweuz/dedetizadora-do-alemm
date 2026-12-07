@@ -236,6 +236,9 @@ func _on_server_disconnected() -> void:
 # SPAWN DE PERSONAGENS E FANTASMA
 # ==============================================================================
 
+# Onde cada jogador nasceu (o cliente é dono da própria posição e pede esse ponto ao entrar)
+var spawn_pos_de: Dictionary = {}
+
 func _spawn_player(id: int, initial_name: String = "Jogador") -> void:
 	if players_container.has_node(str(id)):
 		return
@@ -261,6 +264,11 @@ func _spawn_player(id: int, initial_name: String = "Jogador") -> void:
 	else:
 		spawn_pos = Vector3(randf_range(-1.5, 1.5), 0.5, randf_range(84.0, 86.0))
 
+	# Quem entra DEPOIS do portão trancar nasce logo dentro do cemitério (senão ficaria preso do lado de fora)
+	var portao: Node = find_child("Portao", true, false)
+	if portao and portao.get("is_locked") == true:
+		spawn_pos = Vector3(randf_range(-2.0, 2.0), 0.5, 31.0 + randf_range(0.0, 1.5))
+	spawn_pos_de[id] = spawn_pos
 	player.position = spawn_pos
 	players_container.add_child(player, true)
 	print("[MULTIPLAYER] Jogador instanciado com sucesso para o peer: %d na posição %v" % [id, spawn_pos])

@@ -95,6 +95,12 @@ e a porta da cela sobe. O 5º pertence só aparece na cela com `selos_ok` E `fus
 `mapa_expansao._mover_casas()` move os nós e os marcadores dentro de cada retângulo (`Casas.RETS`). Todo código com coordenada fixa de casa soma
 `Casas.d("cripta"|"coveiro"|"galpao")` (puzzles_mundo, historia SPOTS cima_7/8/9, exterior_detalhes). Teste: `tests/casas_longe.gd`.
 
+## Nascimento do cliente e jaulas (rodada 7)
+O cliente é dono da própria posição (MultiplayerSynchronizer), então o ponto de nascimento do servidor não chega sozinho: o `player.gd` do cliente chama
+`server_pedir_spawn` ao entrar e o servidor responde com `rpc_teleport` (`network_manager.spawn_pos_de`). Quem entra depois do portão trancar nasce logo
+dentro (z ~31). Teste de rede: `tests/mp_spawn_host.gd` + `tests/mp_spawn_client.gd` (dois terminais). `Historia.jaula_livre` ignora jaula do subsolo
+enquanto `porta_subsolo_aberta` não existe. `preso_na_jaula` não tipa `_preso_de[i]` (o nó pode já ter sido apagado; `_vigiar_jaulas` limpa).
+
 ## Pendências conhecidas
 - Botões do menu já desabilitam ao conectar. Item na mão/slot: `scripts/item_na_mao.gd` (nó ItemNaMao no player.tscn).
 - Revisão linha por linha ainda não feita em mapa/cenas.
