@@ -211,6 +211,11 @@ func _reservar_areas_antigas() -> void:
 	# Cada item: centro x, z e raio de folga
 	for a in [Vector3(0, 0, -33), Vector3(15, 0, -24), Vector3(-18, 0, -24)]:
 		_ocupados.append(a)
+	# Os 4 selos (puzzles nas pontas): reserva o terreno de cada um
+	for c in preload("res://scripts/historia.gd").SEQ_POS:
+		for dx in [-8.0, 0.0, 8.0]:
+			for dz in [-8.0, 0.0, 8.0]:
+				_ocupados.append(Vector3(c.x + dx, 0, c.z + dz))
 
 func _livre(x: float, z: float, folga: float) -> bool:
 	# Dentro da capela (com folga)
@@ -227,6 +232,10 @@ func _livre(x: float, z: float, folga: float) -> bool:
 	# Cela (onde o padre prende quem ele pega)
 	if x > 29.0 - folga and x < 41.0 + folga and z > -31.0 - folga and z < -21.0 + folga:
 		return false
+	# Os 4 selos
+	for c in preload("res://scripts/historia.gd").SEQ_POS:
+		if absf(x - c.x) < 9.5 + folga and absf(z - c.z) < 9.5 + folga:
+			return false
 	# Ruínas da igreja queimada
 	if x > -10.0 - folga and x < 10.0 + folga and z > -86.0 - folga and z < -66.0 + folga:
 		return false

@@ -55,6 +55,7 @@ func _ready() -> void:
 	_construir_pentagrama()
 	_luz_subsolo()
 	_construir_armarios()
+	_construir_selos()
 
 func _process(_d: float) -> void:
 	if _h == null:
@@ -884,6 +885,113 @@ func _textura_papel(variacao: int) -> ImageTexture:
 # ==============================================================================
 # REAÇÃO ÀS MUDANÇAS DE ESTADO
 # ==============================================================================
+# OS 4 SELOS (construções nas pontas do cemitério; lógica no historia.gd)
+# ==============================================================================
+var _pecas: Dictionary = {}    # "k_i" -> {mat, luz}
+var _selo_mat: Array = []      # por selo: material do símbolo no chão
+var _selo_luz: Array = []
+
+func _construir_selos() -> void:
+	var pedra := _tex("pedra", Color(0.34, 0.34, 0.38), 1.5)
+	var escuro := _cor(Color(0.1, 0.1, 0.12), 0.0, 0.8)
+	for k in range(4):
+		var c: Vector3 = _h_seq_pos(k)
+		var raiz := Node3D.new()
+		raiz.name = "Selo_%d" % k
+		raiz.position = c
+		add_child(raiz)
+		# base de pedra (rasa: dá pra subir andando) + 4 pilares nos cantos
+		_caixa(raiz, Vector3(0, 0.1, 0), Vector3(11, 0.2, 11), pedra)
+		for sx in [-5.0, 5.0]:
+			for sz in [-5.0, 5.0]:
+				_caixa(raiz, Vector3(sx, 1.6, sz), Vector3(0.7, 3.2, 0.7), pedra, true)
+		# viga de pedra ligando os pilares do fundo (parece uma ruína)
+		_caixa(raiz, Vector3(0, 3.3, -5.0), Vector3(10.7, 0.5, 0.8), pedra)
+		# símbolo no chão (acende com o selo)
+		var sm := _cor(Color(0.25, 0.04, 0.04), 0.0, 0.6)
+		sm.emission_enabled = true
+		sm.emission = Color(0.9, 0.1, 0.05)
+		sm.emission_energy_multiplier = 0.0
+		var simbolo := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.6
+		cm.bottom_radius = 1.6
+		cm.height = 0.04
+		cm.radial_segments = 5   # pentágono
+		simbolo.mesh = cm
+		simbolo.material_override = sm
+		simbolo.position = Vector3(0, 0.22, -1.0)
+		raiz.add_child(simbolo)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.45, 0.25)
+		luz.light_energy = 0.7
+		luz.omni_range = 11.0
+		luz.position = Vector3(0, 3.0, 0)
+		raiz.add_child(luz)
+		_selo_mat.append(sm)
+		_selo_luz.append(luz)
+		# as 4 peças, em fila de frente pro jogador (que chega pelo sul)
+		for i in range(4):
+			var x: float = -3.6 + i * 2.4
+			var pos := Vector3(x, 0, 3.0)
+			var mat := _cor(Color(0.2, 0.2, 0.22), 0.0, 0.7)
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.6, 0.2)
+			mat.emission_energy_multiplier = 0.0
+			var peca := Node3D.new()
+			peca.position = pos
+			raiz.add_child(peca)
+			var mi := MeshInstance3D.new()
+			match k:
+				0:   # corda com sino: haste fina e sino em cima
+					var cil := CylinderMesh.new()
+					cil.top_radius = 0.03
+					cil.bottom_radius = 0.03
+					cil.height = 2.6
+					mi.mesh = cil
+					mi.position = Vector3(0, 1.5, 0)
+					var sino := MeshInstance3D.new()
+					var sm2 := SphereMesh.new()
+					sm2.radius = 0.28
+					sm2.height = 0.5
+					sino.mesh = sm2
+					sino.material_override = mat
+					sino.position = Vector3(0, 2.7, 0)
+					peca.add_child(sino)
+				1:   # pedra baixa e larga
+					var b := BoxMesh.new()
+					b.size = Vector3(0.9, 0.6, 0.9)
+					mi.mesh = b
+					mi.position = Vector3(0, 0.5, 0)
+				2:   # lápide em pé
+					var b2 := BoxMesh.new()
+					b2.size = Vector3(0.8, 1.4, 0.2)
+					mi.mesh = b2
+					mi.position = Vector3(0, 0.9, 0)
+				_:   # espelho: placa alta e fina
+					var b3 := BoxMesh.new()
+					b3.size = Vector3(0.9, 1.7, 0.08)
+					mi.mesh = b3
+					mi.position = Vector3(0, 1.1, 0)
+			mi.material_override = mat
+			peca.add_child(mi)
+			_rotulo(peca, _h_seq_nome(k, i), Vector3(0, 0.12, 0.55), 0.0, 26)
+			_interagivel(raiz, "seq_%d_%d" % [k, i], "Tocar: %s" % _h_seq_nome(k, i), pos + Vector3(0, 1.0, 0.9), Vector3(1.6, 2.2, 1.6))
+			_pecas["%d_%d" % [k, i]] = {"mat": mat, "pos": c + pos}
+
+func _h_seq_pos(k: int) -> Vector3:
+	return preload("res://scripts/historia.gd").SEQ_POS[k]
+
+func _h_seq_nome(k: int, i: int) -> String:
+	return preload("res://scripts/historia.gd").SEQ_NOMES[k][i]
+
+func _selo_visual(k: int, aceso: bool) -> void:
+	if k < 0 or k >= _selo_mat.size():
+		return
+	(_selo_mat[k] as StandardMaterial3D).emission_energy_multiplier = 2.5 if aceso else 0.0
+	(_selo_luz[k] as OmniLight3D).light_energy = 2.2 if aceso else 0.7
+
+# ==============================================================================
 
 func _on_mudou(id: String, valor) -> void:
 	if id == "semente":
@@ -898,6 +1006,18 @@ func _on_mudou(id: String, valor) -> void:
 					break
 			if lbl:
 				_efeito("erro", lbl.global_position, 2.0)
+	elif id.begins_with("seq_"):
+		var ch: String = id.trim_prefix("seq_")
+		if _pecas.has(ch):
+			var on: bool = valor == true
+			(_pecas[ch]["mat"] as StandardMaterial3D).emission_energy_multiplier = 2.5 if on else 0.0
+			_efeito("vela_acende" if on else "vela_apaga", _pecas[ch]["pos"] + Vector3(0, 1.0, 0), 0.0)
+	elif id.begins_with("selo_"):
+		_selo_visual(id.get_slice("_", 1).to_int(), valor == true)
+		if valor == true:
+			var sk: int = id.get_slice("_", 1).to_int()
+			if sk >= 0 and sk < 4:
+				_som("pancada", _h_seq_pos(sk), 0.0)
 	elif id.begins_with("vela_"):
 		var i: int = id.get_slice("_", 1).to_int()
 		if i >= 0 and i < _velas.size():
