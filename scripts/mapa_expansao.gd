@@ -1183,6 +1183,10 @@ func _subsolo_fundo() -> void:
 	for xm in [x0 - 0.125, x1 + 0.125]:
 		_caixa(raiz, Vector3(xm, -4.05, (zt + zf - 0.5) / 2.0), Vector3(0.25, 6.1, zt - zf + 0.5), par)
 	_caixa(raiz, Vector3(cx, Sub2.Y - 0.25, zf - 0.5), Vector3(larg + 0.5, 0.5, 1.0), piso)
+	# teto do poço da escada (sem ele, de dentro se via a grama do lado de baixo do chão de cima)
+	_caixa(raiz, Vector3(cx, -1.3, (zt + zf) / 2.0 - 0.25), Vector3(larg + 0.5, 0.5, zt - zf + 0.5), teto, false)   # logo abaixo do chão de cima (que vai até y -1,03)
+	# ponta norte do poço, acima do teto da sala A (y -3,5 a -0,5): era um vão para o vazio
+	_caixa(raiz, Vector3(cx, -2.3, zf - 0.5), Vector3(larg + 0.5, 2.5, 0.5), par, false)
 	var deg := Node3D.new()
 	deg.name = "DegrausEscada2"
 	raiz.add_child(deg)
@@ -1212,11 +1216,13 @@ func _subsolo_fundo() -> void:
 	_parede_fundo(raiz, 0.5, 13.5, -48.5, -48.0, par_b)
 	_parede_fundo(raiz, 0.5, 13.5, -64.5, -64.0, par_b)
 	_parede_fundo(raiz, 0.5, 1.0, -64.5, -48.0, par_b)
+	_parede_fundo(raiz, 13.5, 14.0, -64.5, -58.5, par_b)       # leste (sul da passagem): antes era vão sem chão até a sala D
 	# --- Sala C (leste): x 36.5..49.5, z -64..-48 ---
 	_sala_fundo(raiz, Sub2.SALA_C, par_c, piso, teto)
 	_parede_fundo(raiz, 36.5, 50.0, -48.5, -48.0, par_c)
 	_parede_fundo(raiz, 36.5, 50.0, -64.5, -64.0, par_c)
 	_parede_fundo(raiz, 49.5, 50.0, -64.5, -48.0, par_c)
+	_parede_fundo(raiz, 36.0, 36.5, -64.5, -58.5, par_c)       # oeste (sul da passagem): antes era vão sem chão até a sala D
 	# --- Sala D (norte): x 16..34, z -78..-58.5; cela do cofre ao fundo ---
 	_sala_fundo(raiz, Sub2.SALA_D, par_d, piso, teto)
 	_parede_fundo(raiz, 15.5, 16.0, -78.5, -58.0, par_d)
@@ -1228,7 +1234,7 @@ func _subsolo_fundo() -> void:
 	_parede_fundo(raiz, 26.0, 28.0, -72.5, -72.0, par_d)
 	# Caixotes e pilares só para quebrar a vista (sem bilhete, longe das passagens)
 	var madeira := _mat("madeira", 1.0, Color(0.9, 0.85, 0.8))
-	var pedra := _mat("pedra", 2.0, Color(0.5, 0.5, 0.54))
+	var pedra := _mat("sub_salao_parede", 2.0, Color(0.5, 0.48, 0.47))    # pilares e pedestais: pedra bruta
 	for c in [[16.0, -50.5, 0.9, 0.2], [34.5, -56.5, 0.8, -0.3], [3.0, -62.0, 0.9, 0.1], [11.5, -50.0, 0.7, 0.4], [47.5, -62.0, 0.9, -0.2], [38.5, -50.0, 0.8, 0.3],
 			[18.0, -76.0, 0.8, 0.0], [32.0, -61.0, 0.7, 0.5]]:
 		var t: float = c[2]

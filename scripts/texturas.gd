@@ -31,6 +31,13 @@ const ARQUIVO := {
 	"sub_pent_parede": "castle_brick_02_red",
 	"sub_pent_piso": "dirty_tiles",
 	"teto_madeira": "old_planks_02",
+	# 2º subsolo (y -7): casa de força + escada, sala oeste, sala leste, sala da cela; chão de terra cavada
+	"sub_fundo_parede": "rustic_stone_wall",
+	"sub_fundo_parede_b": "medieval_blocks_02",
+	"sub_fundo_parede_c": "damaged_plaster",
+	"sub_fundo_parede_d": "mossy_stone_wall",
+	"sub_fundo_piso": "rocks_ground_02",
+	"sub_fundo_teto": "old_planks_02",
 	# exterior
 	"casca": "bark_brown_02",
 	"telha": "clay_roof_tiles_02",
