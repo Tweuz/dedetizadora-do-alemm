@@ -1,4 +1,8 @@
 extends Node3D
+const Casas := preload("res://scripts/casas.gd")
+var DCV: Vector3 = Casas.d("coveiro")
+var DGV: Vector3 = Casas.d("galpao")
+var DRV: Vector3 = Casas.d("cripta")
 
 # ==============================================================================
 # DETALHES DO EXTERIOR (criado por mapa_expansao no fim do _ready)
@@ -51,7 +55,7 @@ func _lugar_ok(x: float, z: float, folga: float, dist_ocupado: float) -> bool:
 	if z > 30.0:
 		return false
 	# casas (com folga para as portas)
-	for c in [Vector2(-18, 16), Vector2(18, 16), Vector2(-18, -24)]:
+	for c in [Vector2(-18, 16) + Vector2(DCV.x, DCV.z), Vector2(18, 16) + Vector2(DGV.x, DGV.z), Vector2(-18, -24) + Vector2(DRV.x, DRV.z)]:
 		if absf(x - c.x) < 6.5 + folga and absf(z - c.y) < 4.5 + folga:
 			return false
 	for e in _evitar:
@@ -99,45 +103,45 @@ func _casas() -> void:
 	_pintar(b.get_node_or_null("Crypt"), parede_cripta, parede_cripta)
 
 	# Telhados de duas águas (em cima da laje plana, y 3.75)
-	_telhado(Vector3(-18, 3.75, 16), 10.5, 6.5, 1.7, 0.0, telha, parede_casa)
-	_telhado(Vector3(18, 3.75, 16), 10.5, 6.5, 1.3, 0.0, ardosia, parede_galpao)
-	_telhado(Vector3(-18, 3.75, -24), 6.5, 10.5, 1.4, PI / 2.0, ardosia, parede_cripta)
+	_telhado(Vector3(-18, 3.75, 16) + DCV, 10.5, 6.5, 1.7, 0.0, telha, parede_casa)
+	_telhado(Vector3(18, 3.75, 16) + DGV, 10.5, 6.5, 1.3, 0.0, ardosia, parede_galpao)
+	_telhado(Vector3(-18, 3.75, -24) + DRV, 6.5, 10.5, 1.4, PI / 2.0, ardosia, parede_cripta)
 
 	# Chaminé da casa do coveiro
-	mapa._caixa(self, Vector3(-21.0, 5.0, 17.3), Vector3(0.7, 2.5, 0.7), mapa._mat("pedra", 1.5, Color(0.6, 0.5, 0.45)), false)
-	mapa._caixa(self, Vector3(-21.0, 6.3, 17.3), Vector3(0.85, 0.12, 0.85), mapa._mat("pedra", 1.0, Color(0.5, 0.48, 0.46)), false)
+	mapa._caixa(self, Vector3(-21.0, 5.0, 17.3) + DCV, Vector3(0.7, 2.5, 0.7), mapa._mat("pedra", 1.5, Color(0.6, 0.5, 0.45)), false)
+	mapa._caixa(self, Vector3(-21.0, 6.3, 17.3) + DCV, Vector3(0.85, 0.12, 0.85), mapa._mat("pedra", 1.0, Color(0.5, 0.48, 0.46)), false)
 
 	# Batentes das portas (vão de 2 m)
-	_batente(Vector3(-18, 0, 13.0), madeira)
-	_batente(Vector3(18, 0, 13.0), madeira)
+	_batente(Vector3(-18, 0, 13.0) + DCV, madeira)
+	_batente(Vector3(18, 0, 13.0) + DGV, madeira)
 	# porta da casa aberta para fora, encostada na parede
-	mapa._caixa(self, Vector3(-16.45, 1.05, 12.66), Vector3(0.95, 2.1, 0.06), madeira, false)
+	mapa._caixa(self, Vector3(-16.45, 1.05, 12.66) + DCV, Vector3(0.95, 2.1, 0.06), madeira, false)
 	# porta do galpão caída, encostada
-	var pg: Node3D = mapa._caixa(self, Vector3(20.0, 1.0, 12.55), Vector3(0.95, 2.05, 0.06), madeira, false)
+	var pg: Node3D = mapa._caixa(self, Vector3(20.0, 1.0, 12.55) + DGV, Vector3(0.95, 2.05, 0.06), madeira, false)
 	pg.rotation.z = -0.12
 
 	# Janelas tapadas com tábuas
-	for j in [[Vector3(-23.27, 1.7, 15.0), Vector3(-1, 0, 0)], [Vector3(-12.73, 1.7, 17.0), Vector3(1, 0, 0)],
-			[Vector3(-20.5, 1.7, 19.27), Vector3(0, 0, 1)], [Vector3(-15.5, 1.7, 19.27), Vector3(0, 0, 1)],
-			[Vector3(23.27, 1.7, 16.0), Vector3(1, 0, 0)], [Vector3(18.0, 1.7, 19.27), Vector3(0, 0, 1)],
-			[Vector3(12.73, 1.7, 16.0), Vector3(-1, 0, 0)]]:
+	for j in [[Vector3(-23.27, 1.7, 15.0) + DCV, Vector3(-1, 0, 0)], [Vector3(-12.73, 1.7, 17.0) + DCV, Vector3(1, 0, 0)],
+			[Vector3(-20.5, 1.7, 19.27) + DCV, Vector3(0, 0, 1)], [Vector3(-15.5, 1.7, 19.27) + DCV, Vector3(0, 0, 1)],
+			[Vector3(23.27, 1.7, 16.0) + DGV, Vector3(1, 0, 0)], [Vector3(18.0, 1.7, 19.27) + DGV, Vector3(0, 0, 1)],
+			[Vector3(12.73, 1.7, 16.0) + DGV, Vector3(-1, 0, 0)]]:
 		_janela(j[0], j[1], madeira)
 
 	# Cripta: frontão sobre a porta (sul), duas colunas e cruz no alto
 	var pedra_clara: Material = mapa._mat("pedra", 1.0, Color(0.9, 0.9, 0.92))
 	for dx in [-1.65, 1.65]:
-		mapa._modelo(self, "column-large", Vector3(-18.0 + dx, 0, -20.55), 2.6)
-	mapa._caixa(self, Vector3(-18.0, 3.05, -20.6), Vector3(4.3, 0.35, 0.5), pedra_clara, false)
-	mapa._modelo(self, "cross", Vector3(-18.0, 5.1, -20.9), 1.6)
+		mapa._modelo(self, "column-large", Vector3(-18.0 + dx, 0, -20.55) + DRV, 2.6)
+	mapa._caixa(self, Vector3(-18.0, 3.05, -20.6) + DRV, Vector3(4.3, 0.35, 0.5), pedra_clara, false)
+	mapa._modelo(self, "cross", Vector3(-18.0, 5.1, -20.9) + DRV, 1.6)
 
 	# Em volta das casas: pá, feno, banco quebrado, lenha
-	mapa._modelo(self, "shovel-dirt", Vector3(-21.2, 0, 12.0), 1.6)
-	mapa._modelo(self, "bench-damaged", Vector3(-14.6, 0, 12.1), 1.8)
-	var feno: Node3D = mapa._modelo(self, "hay-bale", Vector3(22.0, 0, 11.9), 2.0)
+	mapa._modelo(self, "shovel-dirt", Vector3(-21.2, 0, 12.0) + DCV, 1.6)
+	mapa._modelo(self, "bench-damaged", Vector3(-14.6, 0, 12.1) + DCV, 1.8)
+	var feno: Node3D = mapa._modelo(self, "hay-bale", Vector3(22.0, 0, 11.9) + DGV, 2.0)
 	if feno:
 		feno.rotation.y = 0.2
-	mapa._modelo(self, "debris-wood", Vector3(14.2, 0, 11.6), 2.2)
-	mapa._modelo(self, "coffin-old", Vector3(23.9, 0, 18.0), 2.2)
+	mapa._modelo(self, "debris-wood", Vector3(14.2, 0, 11.6) + DGV, 2.2)
+	mapa._modelo(self, "coffin-old", Vector3(23.9, 0, 18.0) + DGV, 2.2)
 
 func _pintar(casa: Node, parede: Material, teto: Material) -> void:
 	if casa == null:

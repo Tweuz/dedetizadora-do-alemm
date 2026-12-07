@@ -42,9 +42,9 @@ const SPOTS: Dictionary = {
 	"s_cima_4": ["livre", Vector3(38.0, 0.0, -15.0), "poste_w"],
 	"s_cima_5": ["livre", Vector3(-15.0, 0.0, -3.0), "poste_e"],
 	"s_cima_6": ["livre", Vector3(15.0, 0.0, -3.0), "poste_w"],
-	"s_cima_7": ["coveiro", Vector3(-17.0, 0.0, 11.0), "poste_e"],
-	"s_cima_8": ["galpao", Vector3(17.0, 0.0, 11.0), "poste_w"],
-	"s_cima_9": ["cripta", Vector3(-17.0, 0.0, -19.0), "poste_s"],
+	"s_cima_7": ["coveiro", Vector3(-57.0, 0.0, -16.0), "poste_e"],
+	"s_cima_8": ["galpao", Vector3(58.0, 0.0, -29.0), "poste_w"],
+	"s_cima_9": ["cripta", Vector3(-31.0, 0.0, -100.0), "poste_s"],
 	"s_cima_10": ["livre", Vector3(12.0, 0.0, -62.0), "poste_s"],
 	"s_cima_11": ["livre", Vector3(-36.0, 0.0, -50.0), "poste_e"],
 	"s_cima_12": ["livre", Vector3(36.0, 0.0, -50.0), "poste_w"],
@@ -200,7 +200,7 @@ func spawn_fixos() -> void:
 	if not multiplayer.is_server() or _fixos_criados:
 		return
 	_fixos_criados = true
-	_spawn_pertence(1, Vector3(-18.0, 1.15, -25.5))
+	_spawn_pertence(1, Vector3(-32.0, 1.15, -106.5))
 
 func _spawn_pertence(n: int, pos: Vector3) -> void:
 	_spawn_item("pertence_%d" % n, NOMES_PERTENCES[n - 1], pos, Color(0.95, 0.8, 0.35))
@@ -399,7 +399,7 @@ func _pedido_digito(id: String) -> void:
 	_definir(id, (atual + 1) % 10)
 
 func _pos_cofre(prefixo: String) -> Vector3:
-	return Vector3(-18.0, 1.0, 18.0) if prefixo == "cofre" else Vector3(15.0, -3.0, -14.0)
+	return Vector3(-58.0, 1.0, -9.0) if prefixo == "cofre" else Vector3(15.0, -3.0, -14.0)
 
 func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
 	if tem(prefixo + "_aberto"):
@@ -418,7 +418,7 @@ func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
 	if certo:
 		_definir(prefixo + "_aberto", true)
 		if prefixo == "cofre":
-			_spawn_item("chave_cripta", "Chave da Cripta", Vector3(-18.0, 0.6, 17.2), Color(0.9, 0.85, 0.1))
+			_spawn_item("chave_cripta", "Chave da Cripta", Vector3(-58.0, 0.6, -9.8), Color(0.9, 0.85, 0.1))
 		else:
 			_spawn_pertence(4, Vector3(15.0, -3.1, -14.3))
 		return

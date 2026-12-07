@@ -14,6 +14,7 @@ extends Node3D
 const LampScene := preload("res://scenes/lamp_post.tscn")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const Texturas := preload("res://scripts/texturas.gd")
+const Casas := preload("res://scripts/casas.gd")
 # Multiplica a cor das texturas de arquivo para ficarem no tom das antigas (noite, escuro)
 const FATOR_TEXTURA := {
 	"pedra": Color(0.42, 0.43, 0.48),
@@ -64,6 +65,7 @@ func _ready() -> void:
 		return
 
 	var t0: int = Time.get_ticks_msec()
+	_mover_casas()
 	_reservar_areas_antigas()
 	_reconstruir_perimetro()
 	_estender_chao()
@@ -207,9 +209,28 @@ func _caixa(pai: Node, centro: Vector3, tam: Vector3, mat: Material, colisao: bo
 # ÁREAS JÁ OCUPADAS (pra não nascer túmulo dentro de prédio)
 # ==============================================================================
 
+# Leva as 3 casas (e tudo que está dentro delas) para longe da entrada. Ver scripts/casas.gd.
+func _mover_casas() -> void:
+	for par in [["cripta", "Crypt"], ["coveiro", "Gravedigger"], ["galpao", "Shed"]]:
+		var no := _buildings.get_node_or_null(par[1]) as Node3D
+		if no:
+			no.position += Casas.d(par[0])
+	var cena := get_parent()
+	for raiz_nome in ["ItemSpawnPoints", "PatrolPoints", "StreetLights", "CapturedSpots", "GhostRooms"]:
+		var raiz := cena.get_node_or_null(raiz_nome)
+		if raiz == null:
+			continue
+		for c in raiz.get_children():
+			if not (c is Node3D):
+				continue
+			for nome in Casas.DESLOC:
+				if (Casas.RETS[nome] as Rect2).has_point(Vector2(c.position.x, c.position.z)):
+					c.position += Casas.d(nome)
+					break
+
 func _reservar_areas_antigas() -> void:
 	# Cada item: centro x, z e raio de folga
-	for a in [Vector3(0, 0, -33), Vector3(15, 0, -24), Vector3(-18, 0, -24)]:
+	for a in [Vector3(0, 0, -33), Vector3(15, 0, -24), Vector3(-18, 0, -24) + Casas.d("cripta")]:
 		_ocupados.append(a)
 	# Os 4 selos (puzzles nas pontas): reserva o terreno de cada um
 	for c in preload("res://scripts/historia.gd").SEQ_POS:
@@ -232,6 +253,10 @@ func _livre(x: float, z: float, folga: float) -> bool:
 	# Cela (onde o padre prende quem ele pega)
 	if x > 29.0 - folga and x < 41.0 + folga and z > -31.0 - folga and z < -21.0 + folga:
 		return false
+	# As 3 casas nos lugares novos
+	for nome in Casas.DESLOC:
+		if Casas.ret_novo(nome, folga).has_point(Vector2(x, z)):
+			return false
 	# Os 4 selos
 	for c in preload("res://scripts/historia.gd").SEQ_POS:
 		if absf(x - c.x) < 9.5 + folga and absf(z - c.z) < 9.5 + folga:

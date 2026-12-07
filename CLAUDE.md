@@ -83,6 +83,11 @@ Subsolo em 4 salas (função `_subsolo_ampliado` em mapa_expansao.gd): salão (r
 Teste: `tests/subsolo_salas.gd`.
 (O código de corda foi removido.)
 
+## Casas longe da entrada
+`scripts/casas.gd` (`DESLOC`): cripta (-32,-105), casa do coveiro (-58,-11), galpão (59,-24). O `cemiterio.tscn` ainda tem as posições ANTIGAS;
+`mapa_expansao._mover_casas()` move os nós e os marcadores dentro de cada retângulo (`Casas.RETS`). Todo código com coordenada fixa de casa soma
+`Casas.d("cripta"|"coveiro"|"galpao")` (puzzles_mundo, historia SPOTS cima_7/8/9, exterior_detalhes). Teste: `tests/casas_longe.gd`.
+
 ## Pendências conhecidas
 - Botões do menu já desabilitam ao conectar. Item na mão/slot: `scripts/item_na_mao.gd` (nó ItemNaMao no player.tscn).
 - Revisão linha por linha ainda não feita em mapa/cenas.

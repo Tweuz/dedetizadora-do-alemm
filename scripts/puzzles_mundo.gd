@@ -8,6 +8,7 @@ extends Node3D
 # (servidor); este script escuta o sinal "mudou" e atualiza o visual em todos.
 
 const Texturas := preload("res://scripts/texturas.gd")
+const Casas := preload("res://scripts/casas.gd")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const SoundBank := preload("res://scripts/sound_bank.gd")
 
@@ -322,12 +323,13 @@ func _construir_cripta() -> void:
 	var predios: Node = _mapa.get("_buildings")
 	if predios == null:
 		return
+	var DR: Vector3 = Casas.d("cripta")
 	# Grade de ferro na entrada (vão de x -19 a -17, z -21)
 	var grade := StaticBody3D.new()
 	grade.name = "PortaCripta"
 	grade.collision_layer = 1
 	grade.collision_mask = 0
-	grade.position = Vector3(-18.0, 1.75, -21.0)
+	grade.position = Vector3(-18.0, 1.75, -21.0) + DR
 	predios.add_child(grade)
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
@@ -345,11 +347,11 @@ func _construir_cripta() -> void:
 
 	# Sarcófago onde fica o primeiro pertence
 	var pedra := _tex("pedra", Color(0.45, 0.45, 0.48), 1.0)
-	_caixa(predios, Vector3(-18.0, 0.4, -25.5), Vector3(2.2, 0.8, 1.0), pedra, true)
-	_caixa(predios, Vector3(-18.0, 0.85, -25.5), Vector3(2.4, 0.1, 1.2), pedra, false)
-	_caixa(predios, Vector3(-18.0, 0.06, -25.5), Vector3(2.35, 0.12, 1.15), pedra, false)            # rodapé
-	_caixa(predios, Vector3(-18.0, 0.915, -25.5), Vector3(1.4, 0.03, 0.12), pedra, false)            # cruz em relevo
-	_caixa(predios, Vector3(-18.35, 0.915, -25.5), Vector3(0.12, 0.03, 0.6), pedra, false)
+	_caixa(predios, Vector3(-18.0, 0.4, -25.5) + DR, Vector3(2.2, 0.8, 1.0), pedra, true)
+	_caixa(predios, Vector3(-18.0, 0.85, -25.5) + DR, Vector3(2.4, 0.1, 1.2), pedra, false)
+	_caixa(predios, Vector3(-18.0, 0.06, -25.5) + DR, Vector3(2.35, 0.12, 1.15), pedra, false)            # rodapé
+	_caixa(predios, Vector3(-18.0, 0.915, -25.5) + DR, Vector3(1.4, 0.03, 0.12), pedra, false)            # cruz em relevo
+	_caixa(predios, Vector3(-18.35, 0.915, -25.5) + DR, Vector3(0.12, 0.03, 0.6), pedra, false)
 
 func _abrir_porta_subsolo() -> void:
 	if _porta_subsolo == null:
@@ -389,18 +391,19 @@ func _abrir_porta_cripta() -> void:
 
 func _construir_cofre_coveiro() -> void:
 	var predios: Node = _mapa.get("_buildings")
+	var DC: Vector3 = Casas.d("coveiro")
 	var ferro := _ferro(Color(0.16, 0.17, 0.2), 0.45)
-	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4), Vector3(2.3, 1.2, 0.7), ferro, true)
+	var corpo := _caixa(predios, Vector3(-18.0, 0.6, 18.4) + DC, Vector3(2.3, 1.2, 0.7), ferro, true)
 	corpo.name = "CofreCoveiro"
-	_rebites(Vector3(-18.0, 0.6, 18.05), 2.2, 1.1, Vector3(0, 0, -1), _ferro(Color(0.2, 0.2, 0.22), 0.4))
-	_caixa(self, Vector3(-18.0, 1.22, 18.4), Vector3(2.36, 0.05, 0.76), ferro)    # tampo
+	_rebites(Vector3(-18.0, 0.6, 18.05) + DC, 2.2, 1.1, Vector3(0, 0, -1), _ferro(Color(0.2, 0.2, 0.22), 0.4))
+	_caixa(self, Vector3(-18.0, 1.22, 18.4) + DC, Vector3(2.36, 0.05, 0.76), ferro)    # tampo
 	for px in [-19.0, -17.0]:
-		_caixa(self, Vector3(px, 0.6, 18.04), Vector3(0.06, 0.3, 0.04), ferro)     # dobradiças
-	_cofre_led = _luz_indicador(self, Vector3(-17.05, 1.0, 18.02))
+		_caixa(self, Vector3(px, 0.6, 18.04) + DC, Vector3(0.06, 0.3, 0.04), ferro)     # dobradiças
+	_cofre_led = _luz_indicador(self, Vector3(-17.05, 1.0, 18.02) + DC)
 	for i in range(6):
-		_disco(self, "cofre_d%d" % i, Vector3(-17.35 - i * 0.26, 0.7, 18.03), PI, "Girar o disco", 0.23)
-	_botao_ok(self, "cofre_ok", Vector3(-18.9, 0.7, 18.03), PI)
-	_tentativas["cofre"] = _rotulo(self, "Tentativas: 2", Vector3(-18.0, 1.02, 18.0), PI, 30, Color(0.7, 0.9, 0.7))
+		_disco(self, "cofre_d%d" % i, Vector3(-17.35 - i * 0.26, 0.7, 18.03) + DC, PI, "Girar o disco", 0.23)
+	_botao_ok(self, "cofre_ok", Vector3(-18.9, 0.7, 18.03) + DC, PI)
+	_tentativas["cofre"] = _rotulo(self, "Tentativas: 2", Vector3(-18.0, 1.02, 18.0) + DC, PI, 30, Color(0.7, 0.9, 0.7))
 
 func _cilindro(pai: Node, pos: Vector3, r0: float, r1: float, alt: float, mat: Material, lados: int = 10) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -1042,7 +1045,7 @@ func _on_mudou(id: String, valor) -> void:
 		_atualizar_tentativas("cofre")
 		if valor == true and _cofre_led:
 			_cofre_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
-			_som("pancada", Vector3(-18, 1, 18), -2.0)
+			_som("pancada", Vector3(-58, 1, -9), -2.0)
 	elif id == "caixa_aberto":
 		_atualizar_tentativas("caixa")
 		if valor == true and _caixa_led:
