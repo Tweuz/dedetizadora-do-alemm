@@ -55,6 +55,9 @@ const SPOTS: Dictionary = {
 	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8), ""],
 	"s_sub_4": ["subsolo", Vector3(23.5, -3.47, -21.0), ""],
 	"s_sub_5": ["subsolo", Vector3(22.0, -3.47, -35.5), ""],
+	"s_sub_6": ["fundo", Vector3(33.5, -6.97, -50.0), ""],
+	"s_sub_7": ["fundo", Vector3(4.0, -6.97, -60.0), ""],
+	"s_sub_8": ["fundo", Vector3(46.0, -6.97, -51.0), ""],
 }
 # Bilhetes que sempre ficam no mesmo lugar (história)
 const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2", "s_sub_3": "n_subsolo_3", "s_banco_leste": "n_banco"}
@@ -62,7 +65,7 @@ const SPOTS_FIXOS: Dictionary = {"s_portao": "n_portao", "s_altar": "n_capela_2"
 const NOTAS_CIMA: Array[String] = ["n_h_seq_0", "n_h_seq_1", "n_h_seq_2", "n_h_seq_3", "n_h_velas", "n_h_retratos", "n_h_alavancas", "n_h_cofre_0", "n_h_caixa_0",
 	"n_tumulo_1", "n_tumulo_2", "n_tumulo_3", "n_coveiro_2"]
 # Só aparecem EMBAIXO (no subsolo)
-const NOTAS_BAIXO: Array[String] = ["n_h_cofre_1", "n_h_caixa_1", "n_subsolo_1", "n_subsolo_2"]
+const NOTAS_BAIXO: Array[String] = ["n_h_cofre_1", "n_h_caixa_1", "n_subsolo_1", "n_subsolo_2", "n_h_fusiveis", "n_subsolo_4", "n_subsolo_5"]
 # Onde cada pista NÃO pode ficar (zonas que só abrem depois da própria pista)
 const PROIBIDO: Dictionary = {
 	"n_h_velas": ["capela", "cripta"],
@@ -70,6 +73,7 @@ const PROIBIDO: Dictionary = {
 }
 # Os 4 SELOS: construções nas pontas do cemitério. Cada uma tem 4 peças que se tocam numa ordem (sorteada
 # pela semente, dita num bilhete). Com os 4 selos acesos, algo se abre nas ruínas e aparece o 5º pertence.
+const Sub2 := preload("res://scripts/subsolo2.gd")
 const SEQ_POS: Array[Vector3] = [Vector3(-58, 0, -110), Vector3(58, 0, -110), Vector3(-62, 0, -60), Vector3(62, 0, -60)]
 const SEQ_NOMES: Array = [
 	["Corda do Corvo", "Corda do Anjo", "Corda da Coroa", "Corda da Cruz"],
@@ -155,7 +159,13 @@ func _gerar_dados(semente: int) -> void:
 		var o: Array[int] = [0, 1, 2, 3]
 		_embaralhar(o, r)
 		seqs.append(o)
-	dados = {"ordem_velas": velas, "ordem_retratos": retr, "cofre": cofre, "caixa": caixa, "ordem_seq": seqs}
+	# Fusíveis: quais dos 5 interruptores ficam LIGADOS (2 ou 3)
+	var fus: Array = [false, false, false, false, false]
+	var idx: Array = [0, 1, 2, 3, 4]
+	_embaralhar(idx, r)
+	for q in range(r.randi_range(2, 3)):
+		fus[idx[q]] = true
+	dados = {"fusiveis": fus, "ordem_velas": velas, "ordem_retratos": retr, "cofre": cofre, "caixa": caixa, "ordem_seq": seqs}
 	dados["notas"] = _sortear_notas(r)
 
 # Sorteia onde cada bilhete fica. Devolve {spot_id: nota_id}
@@ -243,6 +253,8 @@ func _id_valido(id: String) -> bool:
 		var partes: PackedStringArray = id.split("_")
 		return partes.size() == 3 and partes[1].is_valid_int() and partes[2].is_valid_int() \
 			and partes[1].to_int() >= 0 and partes[1].to_int() < 4 and partes[2].to_int() >= 0 and partes[2].to_int() < 4
+	if id.begins_with("fus_"):
+		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
 	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
 		var n: String = id.substr(7)
 		return n.is_valid_int() and n.to_int() >= 0 and n.to_int() < 6
@@ -270,6 +282,8 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		_pedido_confirmar(id.get_slice("_", 0), remetente, jogador)
 	elif id.begins_with("seq_"):
 		_pedido_seq(id)
+	elif id.begins_with("fus_"):
+		_pedido_fusivel(id)
 	elif id.begins_with("retrato_"):
 		_pedido_retrato(id)
 	elif id.begins_with("alavanca_"):
@@ -499,10 +513,35 @@ func _checar_selos() -> void:
 		if not tem("selo_%d" % k):
 			return
 	_definir("selos_ok", true)
-	_spawn_pertence(5, Vector3(0.0, 1.35, -83.5))
 	for p in get_tree().get_nodes_in_group("players"):
 		if is_instance_valid(p):
-			_avisar_peer(str(p.name).to_int(), "Os quatro selos se acenderam. Algo se abriu nas ruínas, ao norte da capela.")
+			_avisar_peer(str(p.name).to_int(), "Os quatro selos se acenderam. Lá embaixo, algo se mexeu no fundo do subsolo.")
+	_checar_cofre_fundo()
+
+# ---------------- FUSÍVEIS (2º subsolo): 5 interruptores, o bilhete diz quais ficam ligados ----------------
+func _pedido_fusivel(id: String) -> void:
+	if tem("fusiveis_ok"):
+		return
+	var certo: Array = dados.get("fusiveis", [])
+	if certo.size() != 5:
+		return
+	_definir(id, not bool(estado.get(id, false)))
+	_barulho_em(Sub2.fus_pos(2), 10.0)
+	for i in range(5):
+		if bool(estado.get("fus_%d" % i, false)) != bool(certo[i]):
+			return
+	_definir("fusiveis_ok", true)
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p):
+			_avisar_peer(str(p.name).to_int(), "A energia voltou. Uma tranca pesada cedeu no fundo da sala ao norte.")
+	_checar_cofre_fundo()
+
+# O 5º pertence aparece na cela do fundo quando a energia voltou E os 4 selos estão acesos
+func _checar_cofre_fundo() -> void:
+	if tem("cofre_fundo_aberto") or not (tem("selos_ok") and tem("fusiveis_ok")):
+		return
+	_definir("cofre_fundo_aberto", true)
+	_spawn_pertence(5, Sub2.PERTENCE_POS)
 
 func _pedido_alavanca(id: String) -> void:
 	if tem("alavancas_ok") or not _alavanca_ms.has(id):
@@ -826,7 +865,9 @@ func _proxima_dica() -> String:
 	if not tem("alavancas_ok"):
 		return "Dica: as alavancas da sala leste do subsolo (pela porta do lado leste do salão) precisam ser puxadas quase juntas."
 	if not tem("selos_ok"):
-		return "Dica: nas pontas do cemitério (noroeste, nordeste e laterais) há quatro construções com peças para tocar numa ordem. Os bilhetes dizem qual. Acesos os quatro selos, o último pertence aparece nas ruínas."
+		return "Dica: nas pontas do cemitério (noroeste, nordeste e laterais) há quatro construções com peças para tocar numa ordem. Os bilhetes dizem qual. Acesos os quatro selos e religada a energia, o último pertence aparece na cela do fundo do 2º subsolo."
+	if not tem("fusiveis_ok"):
+		return "Dica: na sala do pentagrama há uma escada no lado norte que desce ao 2º subsolo. No painel de fusíveis da primeira sala, deixe os interruptores como o bilhete manda."
 	if not tem("pentagrama_completo"):
 		return "Dica: leve os 5 pertences das vítimas até o pentagrama do subsolo."
 	return "Dica: leia o diário do padre, no pentagrama."
@@ -967,6 +1008,16 @@ func texto_nota(id: String) -> String:
 			for q in seq:
 				nomes.append(SEQ_NOMES[kk][q])
 			return "Rasgado de um caderno, letra apressada:\n\n\"Nas pontas do cemitério ele escondeu quatro selos. Este é o de %s.\n\nA ordem certa:\n%s\n\nSe errar, o barulho chama ELE.\"\n\nQuando os quatro estiverem acesos, as ruínas se abrem.\n\n— Ivo" % [SEQ_TITULO[kk], "\n".join(nomes)]
+		"n_h_fusiveis":
+			var fz: Array = dados.get("fusiveis", [true, false, true, false, false])
+			var ln: Array[String] = []
+			for i in range(5):
+				ln.append("%d: %s" % [i + 1, "LIGADO" if fz[i] else "desligado"])
+			return "Preso com fita no painel de força, letra do eletricista:\n\n\"Pra religar tudo, deixem os cinco interruptores assim, contando da ESQUERDA para a DIREITA:\n\n%s\n\nA tranca do cofre lá no fundo é elétrica. Ela só solta com a energia certa.\"\n\nO painel fica na parede norte da primeira sala, depois da escada.\n\n— Ivo" % "\n".join(ln)
+		"n_subsolo_4":
+			return "Rabiscado no chão com giz:\n\n\"Dois andares abaixo do cemitério. Quem cavou isto sabia que ia precisar esconder gente.\n\nEu achei a escada atrás do pentagrama. Desci. Subi de novo. Não desço mais.\""
+		"n_subsolo_5":
+			return "Um recibo amassado, de 1987:\n\n\"Obra: ampliação do porão da igreja velha. Pagamento: em dinheiro, direto com o padre.\n\nObservação do pedreiro: o projeto não tinha segundo porão. Mas o padre mandou cavar assim mesmo.\""
 		"n_h_velas":
 			return "Achei isto colado atrás de uma porta, letra de coroinha:\n\n\"Na missa dos mortos o padre acendia as velas do altar sempre nesta ordem:\n\n%s.\n\nErrar a ordem era chamar ELE.\"\n\nNão sei quem é ELE. Já tô com medo de descobrir.\n\n— Ivo" % velas
 		"n_h_cofre_0":

@@ -14,7 +14,7 @@ para achar os 5 pertences; o portão de entrada deixa de ter chave.
 1. [FEITO] Cemitério maior (x ±76, z -150..35; 260 túmulos, 100 árvores, 48 pontos de item, 25 pontos de patrulha novos; teste tests/mapa_grande.gd). Antes: subir `oeste_x/leste_x/norte_z/sul_z` em mapa_expansao.gd, deslocar capela/casas/cripta/galpão, refazer
    perímetro e navmesh; `_pontos_de_item_novos` e postes acompanham. Teste de navegação do padre nas pontas.
 2. [NÃO PRECISA] O portão de entrada já abre sem chave. O que prende é a grade do subsolo (chave no altar): fica.
-3. 2º subsolo (nível y -7): escadaria nova a partir do subsolo 1, 3 salas grandes com os puzzles novos.
+3. [FEITO] 2º subsolo (nível y -7): escada a partir da sala do pentagrama, 4 salas, puzzle dos fusíveis (abre a cela do 5º pertence).
 4. 4 puzzles novos (ideias): fusíveis/quadro de luz (religa a luz do subsolo 2), sino da capela (3 badaladas
    na ordem dos túmulos), espelhos/relógio (hora do bilhete), lápides com símbolos. Cada um dá uma pista ou um pertence.
 5. Bilhetes e pools (SPOTS, NOTAS_CIMA/BAIXO) para os 9 puzzles; atualizar dicas do `_proxima_dica`.
@@ -29,4 +29,4 @@ Texturas e luz do cemitério/2º subsolo depois que eu terminar a geometria.
   (cordas de sino, pedras, lápides, espelhos) tocadas numa ordem sorteada; 4 bilhetes (n_h_seq_N) espalhados; com os 4 acesos aparece o
   pertence 5 nas ruínas (antes ele já estava lá). Total de puzzles: 5 antigos + 4 selos = 9. Teste: tests/selos.gd.
 - Visual dos selos é provisório (pedra + peças simples): Claude Code pode texturizar/ornamentar (puzzles_mundo.gd `_construir_selos`).
-- FALTA: casas (cripta, coveiro, galpão) mais longe da entrada e mais afastadas entre si (pedido do Mateus); 2º subsolo.
+- [FEITO] casas longe da entrada (scripts/casas.gd) e 2º subsolo (scripts/subsolo2.gd).

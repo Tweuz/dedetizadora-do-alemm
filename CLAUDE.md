@@ -83,6 +83,13 @@ Subsolo em 4 salas (função `_subsolo_ampliado` em mapa_expansao.gd): salão (r
 Teste: `tests/subsolo_salas.gd`.
 (O código de corda foi removido.)
 
+## 2º subsolo (y -7)
+`scripts/subsolo2.gd` (constantes) + `mapa_expansao._subsolo_fundo()`. Escada a pé que desce da parede norte da sala do pentagrama (x 24..26, z -38 -> -47,5),
+4 salas: A casa de força (centro), B oeste, C leste, D norte com a cela do cofre. Lampiões e o painel em `puzzles_mundo._construir_subsolo_fundo()`.
+Puzzle dos FUSÍVEIS: 5 interruptores `fus_0..4` (toggle), `dados["fusiveis"]` = quais ficam ligados (2 ou 3), bilhete `n_h_fusiveis`; certo = `fusiveis_ok`
+e a porta da cela sobe. O 5º pertence só aparece na cela com `selos_ok` E `fusiveis_ok` (`Historia._checar_cofre_fundo`). 3 spots novos de bilhete
+`s_sub_6..8` (zona "fundo"), 4 pontos de patrulha `PatrulhaFundo*`. Teste: `tests/subsolo2.gd`. Falta (Claude Code): textura/luz/teste de FPS lá embaixo.
+
 ## Casas longe da entrada
 `scripts/casas.gd` (`DESLOC`): cripta (-32,-105), casa do coveiro (-58,-11), galpão (59,-24). O `cemiterio.tscn` ainda tem as posições ANTIGAS;
 `mapa_expansao._mover_casas()` move os nós e os marcadores dentro de cada retângulo (`Casas.RETS`). Todo código com coordenada fixa de casa soma

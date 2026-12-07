@@ -1,5 +1,5 @@
 extends SceneTree
-# Os 4 selos: ordem errada reseta, ordem certa acende, 4 selos liberam o 5º pertence (ruínas).
+# Os 4 selos: ordem errada reseta, ordem certa acende, 4 selos com os fusíveis liberam o 5º pertence.
 var main: Node
 var frames := 0
 func ok(c: bool, m: String) -> void: print(("OK   " if c else "FALHA ") + m)
@@ -35,7 +35,13 @@ func _roda() -> void:
 		ok(h.tem("selo_%d" % k), "selo %d aceso" % k)
 	ok(h.tem("selos_ok"), "os 4 selos ok")
 	await create_timer(0.5).timeout
-	ok(_tem_item("pertence_5"), "pertence 5 apareceu")
+	ok(not _tem_item("pertence_5"), "pertence 5 ainda não: faltam os fusíveis")
+	var fus: Array = h.dados.get("fusiveis", [])
+	for i in range(5):
+		if bool(fus[i]) != h.tem("fus_%d" % i) and not (not bool(fus[i]) and not h.tem("fus_%d" % i)):
+			h._pedido_fusivel("fus_%d" % i)
+	await create_timer(0.5).timeout
+	ok(h.tem("fusiveis_ok") and _tem_item("pertence_5"), "pertence 5 apareceu (selos + fusíveis)")
 	# ids inválidos são ignorados
 	ok(not h._id_valido("seq_9_0") and not h._id_valido("seq_1_7") and h._id_valido("seq_3_3"), "ids de peça validados")
 	# bilhetes sorteados: todos os 4 selos aparecem entre os spots

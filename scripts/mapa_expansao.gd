@@ -15,6 +15,7 @@ const LampScene := preload("res://scenes/lamp_post.tscn")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const Texturas := preload("res://scripts/texturas.gd")
 const Casas := preload("res://scripts/casas.gd")
+const Sub2 := preload("res://scripts/subsolo2.gd")
 # Multiplica a cor das texturas de arquivo para ficarem no tom das antigas (noite, escuro)
 const FATOR_TEXTURA := {
 	"pedra": Color(0.42, 0.43, 0.48),
@@ -1117,8 +1118,10 @@ func _subsolo_ampliado() -> void:
 	_piso_sub(raiz, 20.75, 29.25, -38.0, -28.0, piso_pent)
 	_parede_sub(raiz, 20.5, 21.0, -38.0, -28.25, mat_pent)
 	_parede_sub(raiz, 29.0, 29.5, -38.0, -28.25, mat_pent)
-	_parede_sub(raiz, 20.5, 29.5, -38.0, -37.5, mat_pent)
+	_parede_sub(raiz, 20.5, Sub2.RAMPA_X0, -38.0, -37.5, mat_pent)    # passagem da escada do 2º subsolo
+	_parede_sub(raiz, Sub2.RAMPA_X1, 29.5, -38.0, -37.5, mat_pent)
 	_props_subsolo(raiz)
+	_subsolo_fundo()
 	# Teto de tábuas, barris, correntes, ossos, velas, teias e manchas
 	var det := Node3D.new()
 	det.name = "SubsoloDetalhes"
@@ -1128,6 +1131,121 @@ func _subsolo_ampliado() -> void:
 	add_child(det)
 	# Depois que os puzzles montarem os objetos, tira o subsolo da luz da lua
 	_subsolo_sem_lua.call_deferred()
+
+# ==============================================================================
+# 2º SUBSOLO (y -7): escada a partir da sala do pentagrama + 4 salas. Ver scripts/subsolo2.gd.
+# ==============================================================================
+func _parede_fundo(pai: Node, x0: float, x1: float, z0: float, z1: float, mat: Material) -> void:
+	_caixa(pai, Vector3((x0 + x1) / 2.0, Sub2.Y + 1.5, (z0 + z1) / 2.0), Vector3(x1 - x0, 3.0, z1 - z0), mat)
+
+func _sala_fundo(pai: Node, r: Rect2, mat_parede: Material, mat_piso: Material, mat_teto: Material) -> void:
+	var x0: float = r.position.x
+	var x1: float = r.position.x + r.size.x
+	var z0: float = r.position.y
+	var z1: float = r.position.y + r.size.y
+	_caixa(pai, Vector3((x0 + x1) / 2.0, Sub2.Y - 0.25, (z0 + z1) / 2.0), Vector3(x1 - x0 + 1.0, 0.5, z1 - z0 + 1.0), mat_piso)
+	_caixa(pai, Vector3((x0 + x1) / 2.0, Sub2.Y + 3.25, (z0 + z1) / 2.0), Vector3(x1 - x0 + 1.0, 0.5, z1 - z0 + 1.0), mat_teto, false)
+
+func _subsolo_fundo() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "Subsolo2"
+	_buildings.add_child(raiz)
+	var par := _mat("sub_fundo_parede", 2.5, Color(0.4, 0.38, 0.42))
+	var par_b := _mat("sub_fundo_parede_b", 2.5, Color(0.36, 0.4, 0.44))
+	var par_c := _mat("sub_fundo_parede_c", 2.0, Color(0.44, 0.38, 0.36))
+	var par_d := _mat("sub_fundo_parede_d", 2.0, Color(0.34, 0.32, 0.36))
+	var piso := _mat("sub_fundo_piso", 2.0, Color(0.34, 0.33, 0.35))
+	var teto := _mat("sub_fundo_teto", 2.0, Color(0.25, 0.22, 0.2))
+	# --- Escada: piso do subsolo 1 (y -3.5) até y -7, descendo para o norte (-z) ---
+	var x0: float = Sub2.RAMPA_X0
+	var x1: float = Sub2.RAMPA_X1
+	var larg: float = x1 - x0
+	var cx: float = (x0 + x1) / 2.0
+	var zt: float = Sub2.RAMPA_Z_TOPO
+	var zf: float = Sub2.RAMPA_Z_FIM
+	var prof: float = Sub2.Y_TOPO - Sub2.Y
+	var run: float = zt - zf
+	var ang: float = atan2(prof, run)
+	var comp: float = sqrt(run * run + prof * prof)
+	var rampa := StaticBody3D.new()
+	rampa.name = "RampaEscada2"
+	rampa.collision_layer = 1
+	rampa.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(larg, 0.3, comp)
+	cs.shape = bx
+	rampa.add_child(cs)
+	rampa.position = Vector3(cx, Sub2.Y_TOPO - prof / 2.0, (zt + zf) / 2.0) + Vector3(0, cos(ang), -sin(ang)) * -0.15
+	rampa.rotation.x = -ang
+	raiz.add_child(rampa)
+	# paredes e piso do poço da escada (de y -7.1 até -1, sob o chão de cima)
+	for xm in [x0 - 0.125, x1 + 0.125]:
+		_caixa(raiz, Vector3(xm, -4.05, (zt + zf - 0.5) / 2.0), Vector3(0.25, 6.1, zt - zf + 0.5), par)
+	_caixa(raiz, Vector3(cx, Sub2.Y - 0.25, zf - 0.5), Vector3(larg + 0.5, 0.5, 1.0), piso)
+	var deg := Node3D.new()
+	deg.name = "DegrausEscada2"
+	raiz.add_child(deg)
+	var n: int = int(run / 0.5)
+	for i in range(n):
+		var z: float = zt - 0.5 * (i + 0.5)
+		var y: float = Sub2.Y_TOPO - prof * (zt - z) / run
+		var d := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(larg - 0.05, 0.4, 0.48)
+		d.mesh = bm
+		d.material_override = par
+		d.position = Vector3(cx, y - 0.2, z)
+		deg.add_child(d)
+	# --- Sala A (casa de força): x 14..36, z -58..-48 ---
+	_sala_fundo(raiz, Sub2.SALA_A, par, piso, teto)
+	_parede_fundo(raiz, 13.5, x0, -48.5, -48.0, par)           # sul, com passagem da escada
+	_parede_fundo(raiz, x1, 36.5, -48.5, -48.0, par)
+	_parede_fundo(raiz, 13.5, 14.0, -58.5, -53.0, par)         # oeste, passagem z -53..-51
+	_parede_fundo(raiz, 13.5, 14.0, -51.0, -48.0, par)
+	_parede_fundo(raiz, 36.0, 36.5, -58.5, -53.0, par)         # leste, passagem z -53..-51
+	_parede_fundo(raiz, 36.0, 36.5, -51.0, -48.0, par)
+	_parede_fundo(raiz, 13.5, x0, -58.5, -58.0, par)           # norte, passagem x 24..26 (para a sala D)
+	_parede_fundo(raiz, x1, 36.5, -58.5, -58.0, par)
+	# --- Sala B (oeste): x 1..13.5, z -64..-48 ---
+	_sala_fundo(raiz, Sub2.SALA_B, par_b, piso, teto)
+	_parede_fundo(raiz, 0.5, 13.5, -48.5, -48.0, par_b)
+	_parede_fundo(raiz, 0.5, 13.5, -64.5, -64.0, par_b)
+	_parede_fundo(raiz, 0.5, 1.0, -64.5, -48.0, par_b)
+	# --- Sala C (leste): x 36.5..49.5, z -64..-48 ---
+	_sala_fundo(raiz, Sub2.SALA_C, par_c, piso, teto)
+	_parede_fundo(raiz, 36.5, 50.0, -48.5, -48.0, par_c)
+	_parede_fundo(raiz, 36.5, 50.0, -64.5, -64.0, par_c)
+	_parede_fundo(raiz, 49.5, 50.0, -64.5, -48.0, par_c)
+	# --- Sala D (norte): x 16..34, z -78..-58.5; cela do cofre ao fundo ---
+	_sala_fundo(raiz, Sub2.SALA_D, par_d, piso, teto)
+	_parede_fundo(raiz, 15.5, 16.0, -78.5, -58.0, par_d)
+	_parede_fundo(raiz, 34.0, 34.5, -78.5, -58.0, par_d)
+	_parede_fundo(raiz, 15.5, 34.5, -78.5, -78.0, par_d)
+	_parede_fundo(raiz, 21.5, 22.0, -78.0, -72.0, par_d)       # cela: oeste, leste, sul (com a porta em x 24..26)
+	_parede_fundo(raiz, 28.0, 28.5, -78.0, -72.0, par_d)
+	_parede_fundo(raiz, 22.0, 24.0, -72.5, -72.0, par_d)
+	_parede_fundo(raiz, 26.0, 28.0, -72.5, -72.0, par_d)
+	# Caixotes e pilares só para quebrar a vista (sem bilhete, longe das passagens)
+	var madeira := _mat("madeira", 1.0, Color(0.9, 0.85, 0.8))
+	var pedra := _mat("pedra", 2.0, Color(0.5, 0.5, 0.54))
+	for c in [[16.0, -50.5, 0.9, 0.2], [34.5, -56.5, 0.8, -0.3], [3.0, -62.0, 0.9, 0.1], [11.5, -50.0, 0.7, 0.4], [47.5, -62.0, 0.9, -0.2], [38.5, -50.0, 0.8, 0.3],
+			[18.0, -76.0, 0.8, 0.0], [32.0, -61.0, 0.7, 0.5]]:
+		var t: float = c[2]
+		var cxx := _caixa(raiz, Vector3(c[0], Sub2.Y + t / 2.0, c[1]), Vector3(t, t, t), madeira)
+		cxx.rotation.y = c[3]
+	for pz in [-63.0, -70.0]:
+		for px in [19.0, 31.0]:
+			_caixa(raiz, Vector3(px, Sub2.Y + 1.5, pz), Vector3(0.7, 3.0, 0.7), pedra)
+	_caixa(raiz, Vector3(7.0, Sub2.Y + 0.5, -56.0), Vector3(2.0, 1.0, 2.0), pedra)     # pedestal (sala B)
+	_caixa(raiz, Vector3(43.0, Sub2.Y + 0.5, -56.0), Vector3(2.0, 1.0, 2.0), pedra)    # pedestal (sala C)
+	# Pontos de patrulha do padre lá embaixo
+	for k in range(Sub2.PATRULHA.size()):
+		var m := Marker3D.new()
+		m.name = "PatrulhaFundo%d" % k
+		m.position = Sub2.PATRULHA[k]
+		m.add_to_group("patrol_points")
+		add_child(m)
 
 # Props simples do subsolo (só visual + colisão nos caixotes). Longe dos bilhetes
 # (s_sub_* em historia.gd) e das passagens.
@@ -1187,6 +1305,8 @@ func _marcar_subsolo(n: Node) -> void:
 		var p: Vector3 = g.global_position
 		if p.y < -0.9 and p.x > 7.0 and p.x < 30.0 and p.z > -39.0 and p.z < -12.0:
 			g.layers = CAMADA_SUBSOLO
+		elif p.y < -3.9 and p.x > -1.0 and p.x < 51.0 and p.z > -80.0 and p.z < -37.0:
+			g.layers = CAMADA_SUBSOLO      # 2º subsolo
 	for c in n.get_children():
 		_marcar_subsolo(c)
 

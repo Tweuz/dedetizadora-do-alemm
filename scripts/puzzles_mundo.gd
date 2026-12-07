@@ -9,6 +9,7 @@ extends Node3D
 
 const Texturas := preload("res://scripts/texturas.gd")
 const Casas := preload("res://scripts/casas.gd")
+const Sub2 := preload("res://scripts/subsolo2.gd")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const SoundBank := preload("res://scripts/sound_bank.gd")
 
@@ -57,6 +58,7 @@ func _ready() -> void:
 	_luz_subsolo()
 	_construir_armarios()
 	_construir_selos()
+	_construir_subsolo_fundo()
 
 func _process(_d: float) -> void:
 	if _h == null:
@@ -591,6 +593,66 @@ func _construir_alavancas() -> void:
 		_alavancas[ids[k]] = pivo
 		_interagivel(self, ids[k], "Puxar a alavanca", Vector3(19.3 + ALAV_DX, -2.4, zs[k]), Vector3(0.9, 1.1, 1.1))
 
+# ---------------------------------------------------------------------------
+# 2º SUBSOLO: painel de fusíveis (sala A) e porta da cela do fundo (sala D)
+# ---------------------------------------------------------------------------
+var _fus_pivos: Array = []
+var _fus_leds: Array = []
+var _porta_fundo: Node3D = null
+var _led_painel: MeshInstance3D = null
+
+func _construir_subsolo_fundo() -> void:
+	var ferro := _ferro(Color(0.22, 0.23, 0.26), 0.5)
+	# luzes (lampiões pendurados no teto, y -4)
+	for lp in [Vector3(25, -5.4, -53), Vector3(7, -5.4, -56), Vector3(43, -5.4, -56), Vector3(25, -5.4, -64), Vector3(25, -5.4, -74), Vector3(25, -5.2, -43)]:
+		_lampiao(lp, 0.75, 9.0, -4.0)
+	# painel de força na parede norte da sala A
+	var base := Sub2.fus_pos(2)
+	_caixa(self, Vector3(base.x, -5.7, -57.85), Vector3(6.4, 1.6, 0.2), ferro)
+	_rebites(Vector3(base.x, -5.7, -57.74), 6.2, 1.4, Vector3(0, 0, 1), _ferro(Color(0.3, 0.3, 0.33), 0.4))
+	_rotulo(self, "FORÇA", Vector3(base.x, -4.95, -57.72), 0.0, 36, Color(0.85, 0.8, 0.5))
+	_led_painel = _luz_indicador(self, Vector3(base.x + 2.7, -4.95, -57.72))
+	for i in range(5):
+		var pos: Vector3 = Sub2.fus_pos(i)
+		_caixa(self, Vector3(pos.x, pos.y, -57.75), Vector3(0.26, 0.5, 0.06), _cor(Color(0.05, 0.05, 0.06)))   # fenda
+		var pivo := Node3D.new()
+		pivo.position = Vector3(pos.x, pos.y, -57.65)
+		pivo.rotation.x = 0.7      # desligado: para baixo
+		add_child(pivo)
+		_caixa(pivo, Vector3(0, 0.0, 0.0), Vector3(0.06, 0.06, 0.06), ferro)
+		_caixa(pivo, Vector3(0, 0.17, 0.0), Vector3(0.05, 0.34, 0.05), _tex("madeira", Color(0.6, 0.45, 0.35), 0.4))
+		var bola := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.12
+		bola.mesh = sm
+		bola.material_override = _cor(Color(0.75, 0.12, 0.1), 0.5)
+		bola.position = Vector3(0, 0.36, 0)
+		pivo.add_child(bola)
+		_fus_pivos.append(pivo)
+		var led := _luz_indicador(self, Vector3(pos.x, pos.y + 0.55, -57.72))
+		_fus_leds.append(led)
+		_interagivel(self, "fus_%d" % i, "Mexer no interruptor", Vector3(pos.x, pos.y, -57.4), Vector3(0.8, 1.0, 0.9))
+	# porta da cela (desce do teto até o chão; sobe quando a energia volta)
+	_porta_fundo = _caixa(self, Sub2.PORTA_COFRE_POS, Vector3(2.1, 2.8, 0.18), _ferro(Color(0.2, 0.2, 0.22), 0.45), true)
+	_rotulo(_porta_fundo, "SEM ENERGIA", Vector3(0, 0.3, 0.12), 0.0, 30, Color(0.9, 0.3, 0.25))
+
+func _fusivel_visual(i: int, ligado: bool) -> void:
+	if i < 0 or i >= _fus_pivos.size():
+		return
+	var tw := create_tween()
+	tw.tween_property(_fus_pivos[i], "rotation:x", -0.7 if ligado else 0.7, 0.2)
+	(_fus_leds[i] as MeshInstance3D).material_override = _cor(Color(0.9, 0.7, 0.1), 2.5) if ligado else _cor(Color(0.2, 0.05, 0.05), 0.2)
+	_efeito("disco", Sub2.fus_pos(i), -2.0)
+
+func _abrir_porta_fundo() -> void:
+	if _led_painel:
+		_led_painel.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
+	if _porta_fundo:
+		var tw := create_tween()
+		tw.tween_property(_porta_fundo, "position:y", Sub2.PORTA_COFRE_POS.y + 3.0, 2.5)
+	_som("pancada", Sub2.PORTA_COFRE_POS, 0.0)
+
 func _alavanca_visual(id: String, ligada: bool) -> void:
 	var pivo: Node3D = _alavancas.get(id)
 	if pivo == null:
@@ -664,9 +726,8 @@ func _luz_subsolo() -> void:
 	_lampiao(Vector3(27.6, -1.25, -24.0), 0.8, 5.0)    # alavancas e armário
 	_lampiao(Vector3(25.0, -1.25, -33.0), 1.4, 9.0)    # sala do pentagrama
 
-func _lampiao(pos: Vector3, energia: float, alcance: float) -> void:
+func _lampiao(pos: Vector3, energia: float, alcance: float, teto_y: float = -0.6) -> void:
 	var ferro := _cor(Color(0.1, 0.1, 0.11), 0.0, 0.6)
-	var teto_y: float = -0.6
 	var raiz := Node3D.new()
 	raiz.position = pos
 	add_child(raiz)
@@ -1015,6 +1076,11 @@ func _on_mudou(id: String, valor) -> void:
 			var on: bool = valor == true
 			(_pecas[ch]["mat"] as StandardMaterial3D).emission_energy_multiplier = 2.5 if on else 0.0
 			_efeito("vela_acende" if on else "vela_apaga", _pecas[ch]["pos"] + Vector3(0, 1.0, 0), 0.0)
+	elif id.begins_with("fus_"):
+		_fusivel_visual(id.get_slice("_", 1).to_int(), valor == true)
+	elif id == "fusiveis_ok":
+		if valor == true:
+			_abrir_porta_fundo()
 	elif id.begins_with("selo_"):
 		_selo_visual(id.get_slice("_", 1).to_int(), valor == true)
 		if valor == true:
