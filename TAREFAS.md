@@ -603,3 +603,23 @@ zip novo no fim.
 - [x] 3. Textura e luz: túmulos do Graveyard Kit (Kenney) eram cor chapada, lisos -> shader em `mapa_expansao.gd`
   (`SHADER_KENNEY`): cor do kit x reboco gasto em triplanar + sujeira escura perto do chão (vale para os túmulos novos e os
   antigos trocados). Parte nova estava no breu: 10 postes novos em `_postes_novos` (só posições). Muro, chão e árvores já tinham textura.
+
+### RODADA 6, parte 2 (2º subsolo, casas longe, selos, fusíveis, som, FPS, 2 jogadores) [Claude Code]
+- [x] Testes headless (todos menos mp_*): passam. subsolo2 16, casas_longe 7, mapa_grande 8, escadaria 8, subsolo_salas 9,
+  jaulas 19, padre_observa 4 OK. Velhos/só com tela: arvores_entrada, som_ui, pausa_voltar_menu (checagem do mouse).
+- [x] Som (00bdee5): rampa de 2 ms em 11 efeitos que começavam no pico (estalo), 1 ms nos sliders da UI; DC tirado de grito_1/2;
+  grito_susto_3 e grito_captura_03 passavam de 0 dBFS -> -1. Loop do motor da van sem emenda.
+- [x] 2º subsolo (46cd023, 806ac9d): texturas CC0 por sala, 2 buracos sem chão fechados (vão B/D e C/D), teto e parede no poço da
+  escada. O teto baixo desligava o 2º subsolo do navmesh (padre não descia): virou placa fina em y -1,07. Conferido: o padre desce.
+- [x] Casas/selos (60be0ea): piso dentro das 3 casas (era grama), sarcófago com textura, decalques do chão mais escuros, pórtico e
+  placa com o nome em cada selo, travessa dos sinos, mureta do poço, moldura dos espelhos; lampiões do 2º subsolo mais fortes.
+- [x] Fluxo inteiro por script (velas -> ... -> final), solo e com padre: 0 falhas; 78/78 interagíveis e 25/25 itens alcançáveis a pé.
+- [x] Padre: barulho na sala A do 2º subsolo -> chega em 59 s; lá embaixo vê e persegue; patrulha de 240 s passou 27 s no 2º subsolo,
+  44 s no 1º, nunca ficou parado > 1 s fora da espera.
+- [x] 2 jogadores (host + cliente + 3º entrando atrasado, 127.0.0.1): fusíveis divididos entre os dois abrem a cela; alavanca errada
+  aparece no cliente; porta sobe no cliente; cliente pega o pertence 5 (servidor confirma); quem entra depois vê porta aberta e as
+  5 alavancas certas, sem som de batida.
+- [ ] Para o Mateus ouvir: vela_acende (RMS -33) bem mais baixo que vela_apaga (-20); ui_a_desmarca baixo (-30,6); timbre dos gritos
+  e dos sussurros do padre; se a pancada da porta da cela assusta demais.
+- [ ] Para o Claude do navegador (lógica/texto, não mexi): ver o relatório da rodada (bilhete dos selos fala das "ruínas", bilhete
+  dos fusíveis "preso no painel" mas nasce no 1º subsolo, tests/subsolo2.gd só compara x/z, erro de navmesh no teste das jaulas).
