@@ -244,9 +244,9 @@ func _jogador(peer: int) -> Node:
 func _id_valido(id: String) -> bool:
 	var sufixo: String = id.get_slice("_", 1) if id.contains("_") else ""
 	if id.begins_with("vela_"):
-		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
+		return id.split("_").size() == 2 and sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
 	if id.begins_with("retrato_") or id.begins_with("jaula_"):
-		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 4
+		return id.split("_").size() == 2 and sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 4
 	if id.begins_with("alavanca_"):
 		return _alavanca_ms.has(id)
 	if id.begins_with("seq_"):
@@ -254,7 +254,7 @@ func _id_valido(id: String) -> bool:
 		return partes.size() == 3 and partes[1].is_valid_int() and partes[2].is_valid_int() \
 			and partes[1].to_int() >= 0 and partes[1].to_int() < 4 and partes[2].to_int() >= 0 and partes[2].to_int() < 4
 	if id.begins_with("fus_"):
-		return sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
+		return id.split("_").size() == 2 and sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
 	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
 		var n: String = id.substr(7)
 		return n.is_valid_int() and n.to_int() >= 0 and n.to_int() < 6
@@ -683,7 +683,10 @@ func _pedido_jaula(i: int, peer: int, jogador: Node) -> void:
 
 # Quebrar o cadeado com o pé de cabra leva uns 5 segundos e faz um barulho enorme
 func _arrombar_jaula(i: int, peer: int, jogador: Node) -> void:
-	_arrombando[i] = true
+	for k in _arrombando:
+		if _arrombando[k] == jogador:
+			return        # uma pessoa só quebra um cadeado por vez (um pé de cabra = uma jaula)
+	_arrombando[i] = jogador
 	_avisar_peer(peer, "Quebrando o cadeado... isso faz MUITO barulho!")
 	var jm: Node = _jaulas_mundo()
 	var pos: Vector3 = jm.ponto_frente(i)
@@ -694,6 +697,14 @@ func _arrombar_jaula(i: int, peer: int, jogador: Node) -> void:
 			f.alertar(pos, null)
 		await get_tree().create_timer(0.5).timeout
 		if not is_inside_tree():
+			return
+		# Parou (morreu, foi capturado, se afastou ou perdeu o pé de cabra): o cadeado não quebra
+		if not is_instance_valid(jogador) or jogador.get("is_dead") == true or jogador.get("_em_captura") == true \
+				or not jogador.has_method("tem_item") or not jogador.tem_item("pe_de_cabra") \
+				or (jogador as Node3D).global_position.distance_to(pos) > 7.0:
+			_arrombando.erase(i)
+			if is_instance_valid(jogador):
+				_avisar_peer(peer, "Você parou de quebrar o cadeado.")
 			return
 	_arrombando.erase(i)
 	if is_instance_valid(jogador) and jogador.has_method("server_remove_item"):

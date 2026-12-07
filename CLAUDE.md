@@ -54,7 +54,7 @@ voz do sistema via `rpc_falar` (TTS, se existir) e sussurro 3D. Grito ao começa
 `scripts/jaulas_mundo.gd`: 4 jaulas (2 no cemitério, 2 no subsolo; `LUGARES`). Estado no Historia: `jaula_N_porta` (true = aberta) e
 `jaula_N_cadeado` (ausente = com cadeado). 1ª captura: o padre joga o jogador e TRANCA com cadeado; só abre com pé de cabra (5 s, barulho, o
 pé de cabra some; são 4: 2 sorteados em cima, 2 fixos no subsolo em `PES_DE_CABRA_SUBSOLO`) ou chave da cela. 2ª captura: só encosta a
-porta (sem cadeado); um amigo abre. Quem está preso nunca abre. Sem amigo livre por 30 s, o preso é solto. Sem jaula livre: jeito antigo
+porta (sem cadeado); um amigo abre. Quem está preso nunca abre. Sem amigo livre por 30 s (20 s no solo), o preso é solto. Sem jaula livre: jeito antigo
 (`captured_spots`). Mensagem sem item: "Está trancada com um cadeado. Procure algo para quebrá-lo." Teste: `tests/jaulas.gd`.
 Visual/som das jaulas (Claude Code): barras num mesh só por jaula, sons em `audio/jaula/` (grade, pé de cabra, cadeado quebra/abre).
 

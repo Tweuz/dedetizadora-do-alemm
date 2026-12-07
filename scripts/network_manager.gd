@@ -172,6 +172,10 @@ func _on_peer_disconnected(id: int) -> void:
 			if player_node.has_method("server_soltar_inventario"):
 				player_node.server_soltar_inventario()
 			player_node.queue_free()
+			# Se o padre estava levando/assustando esse jogador, solta o padre
+			var padre: Node = get_tree().get_first_node_in_group("ghost")
+			if padre and padre.get("_script_lock") == true and padre.has_method("liberar_trava"):
+				padre.liberar_trava()
 			_checar_todos_mortos(str(id))
 
 # Se quem saiu era o último vivo, a partida acaba (senão ninguém recebia a tela de fim)

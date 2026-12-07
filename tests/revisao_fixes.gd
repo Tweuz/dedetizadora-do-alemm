@@ -1,0 +1,26 @@
+extends SceneTree
+# Correções da revisão: destrava do padre, ids com formato exato, arrombar com um pé de cabra só.
+var main: Node
+var frames := 0
+func ok(c: bool, m: String) -> void: print(("OK   " if c else "FALHA ") + m)
+func _initialize() -> void:
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main); current_scene = main
+func _process(_d: float) -> bool:
+	frames += 1
+	if frames == 5: main._on_host_requested("T", 1)
+	if frames == 200: _roda()
+	return false
+func _roda() -> void:
+	var g = get_first_node_in_group("ghost")
+	var h: Node = root.find_child("Historia", true, false)
+	g._script_lock = true
+	g.liberar_trava()
+	ok(g._script_lock == false, "liberar_trava solta o padre")
+	g._script_lock = true
+	g.current_phase = g.Phase.ACTIVE
+	g._lock_t = 61.0
+	g._physics_process(0.016)
+	ok(g._script_lock == false, "watchdog solta o padre depois de 60 s")
+	ok(not h._id_valido("vela_1_x") and not h._id_valido("jaula_2_x") and not h._id_valido("fus_1_9") and h._id_valido("vela_4") and h._id_valido("jaula_3"), "ids com formato exato")
+	quit()

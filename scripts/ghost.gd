@@ -168,6 +168,7 @@ var _last_stuck_check_pos: Vector3 = Vector3.ZERO
 var _patrol_points: Array[Node] = []
 var _current_patrol_marker: Marker3D = null
 var _is_waiting_at_point: bool = false
+var _lock_t: float = 0.0   # há quanto tempo o _script_lock está ligado (watchdog)
 var _wait_timer: float = 0.0
 var _scan_time: float = 0.0
 var _scan_base_yaw: float = 0.0
@@ -689,7 +690,12 @@ func _physics_process(delta: float) -> void:
 
 	if _script_lock:
 		velocity = Vector3.ZERO
+		# Segurança: se algo travou o padre (jogador capturado desconectou no meio, corrotina morta), solta depois de 60 s
+		_lock_t += delta
+		if _lock_t > 60.0:
+			liberar_trava()
 		return
+	_lock_t = 0.0
 
 	_vigiar_olhares(delta)
 	_vigiar_voz(delta)
@@ -1054,6 +1060,8 @@ func _is_player_in_safe_spot(player: CharacterBody3D) -> bool:
 # ==============================================================================
 
 func _enter_chase(player: CharacterBody3D) -> void:
+	if is_instance_valid(player) and _is_player_in_safe_spot(player):
+		return
 	if current_state != State.CHASE and current_phase == Phase.ACTIVE and _grito_cd <= 0.0:
 		_grito_cd = 14.0
 		_grito_chase.rpc()
@@ -1153,7 +1161,7 @@ func _vigiar_olhares(delta: float) -> void:
 		_olhado_t.clear()
 		return
 	for p in get_tree().get_nodes_in_group("players"):
-		if not is_instance_valid(p) or not (p is CharacterBody3D) or p.get("is_dead") == true:
+		if not is_instance_valid(p) or not (p is CharacterBody3D) or p.get("is_dead") == true or _is_player_in_safe_spot(p):
 			continue
 		if _jogador_encara_padre(p):
 			_olhado_t[p] = float(_olhado_t.get(p, 0.0)) + delta
@@ -1295,6 +1303,15 @@ func levar_ate(player: CharacterBody3D, destino: Vector3, velocidade: float = 4.
 	if is_instance_valid(player):
 		player.rpc_carregar.rpc(NodePath())
 
+# Destrava o padre à força (jogador capturado saiu da partida, watchdog)
+func liberar_trava() -> void:
+	_lock_t = 0.0
+	_script_lock = false
+	_current_target_player = null
+	if current_state == State.CHASE or current_state == State.SEARCH:
+		current_state = State.PATROL
+	_pick_distant_patrol_point()
+
 func terminar_levada() -> void:
 	_script_lock = false
 	current_state = State.PATROL
@@ -1399,7 +1416,7 @@ func _observar(alvo: CharacterBody3D) -> void:
 
 func _obs_terminar(perseguir: Node, atacar: bool) -> void:
 	_script_lock = false
-	if atacar and perseguir is CharacterBody3D:
+	if atacar and perseguir is CharacterBody3D and not _is_player_in_safe_spot(perseguir):
 		_chase_cooldown_timer = 0.0
 		_enter_chase(perseguir)
 	else:
@@ -1416,6 +1433,7 @@ func prender_na_jaula(player: CharacterBody3D, indice: int, trancar: bool) -> vo
 	var hist: Node = get_tree().root.find_child("Historia", true, false)
 	var jm: Node = get_tree().root.find_child("JaulasMundo", true, false)
 	if hist == null or jm == null or indice < 0 or indice >= jm.quantidade():
+		_script_lock = false
 		return
 	var dentro: Vector3 = jm.ponto_dentro(indice)
 	var frente: Vector3 = jm.ponto_frente(indice)
