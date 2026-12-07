@@ -950,11 +950,17 @@ func _postes_novos() -> void:
 	var posicoes: Array = [
 		Vector3(-12.0, 0, -45.0), Vector3(12.0, 0, -45.0),
 		Vector3(-12.0, 0, -62.0), Vector3(12.0, 0, -62.0),
-		Vector3(-36.0, 0, -50.0), Vector3(36.0, 0, -50.0),
+		Vector3(-36.0, 0, -50.0), Vector3(33.5, 0, -50.0),
 		Vector3(-38.0, 0, -15.0), Vector3(38.0, 0, -15.0),
 		Vector3(-38.0, 0, 15.0), Vector3(38.0, 0, 15.0),
 		Vector3(0.0, 0, -90.0), Vector3(-30.0, 0, -80.0), Vector3(30.0, 0, -80.0),
 		Vector3(-3.0, 0, -65.6),   # entrada das ruínas (vão na parede norte, x -2 a 2,5)
+		# parte nova do cemitério (x ±76, z até -150): sem estes ficava breu total
+		Vector3(-62.0, 0, 12.0), Vector3(62.0, 0, 12.0),
+		Vector3(-60.0, 0, -35.0), Vector3(60.0, 0, -35.0),
+		Vector3(-58.0, 0, -84.0), Vector3(58.0, 0, -80.0),
+		Vector3(-45.0, 0, -120.0), Vector3(45.0, 0, -120.0),
+		Vector3(-12.0, 0, -118.0), Vector3(17.0, 0, -137.0),
 	]
 	var n: int = 1
 	for p in posicoes:
@@ -1158,7 +1164,36 @@ const LAPIDES: Array[String] = ["gravestone-round", "gravestone-bevel", "gravest
 	"gravestone-wide", "gravestone-cross", "gravestone-broken", "gravestone-cross-large"]
 const CRUZES: Array[String] = ["cross-wood", "cross", "cross-wood"]
 var _cenas_modelo: Dictionary = {}
-var _mat_kenney: StandardMaterial3D = null
+var _mat_kenney: ShaderMaterial = null
+# Cor do kit (colormap chapado) x pedra gasta em triplanar no mundo: o túmulo não fica liso.
+const SHADER_KENNEY := """
+shader_type spatial;
+render_mode specular_disabled;
+uniform sampler2D cor : source_color, filter_nearest;
+uniform sampler2D pedra : source_color, filter_nearest_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color = vec4(0.78, 0.78, 0.8, 1.0);
+uniform float escala = 0.9;
+uniform float media = 0.586;
+uniform float forca = 0.9;
+varying vec3 wpos;
+varying vec3 wnor;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 b = pow(abs(wnor), vec3(4.0));
+	b /= (b.x + b.y + b.z);
+	vec3 p = wpos * escala;
+	float l = dot(texture(pedra, p.zy).rgb, vec3(0.333)) * b.x
+		+ dot(texture(pedra, p.xz).rgb, vec3(0.333)) * b.y
+		+ dot(texture(pedra, p.xy).rgb, vec3(0.333)) * b.z;
+	// sujeira escorrendo: mais escuro perto do chão
+	float base = mix(0.62, 1.0, smoothstep(0.0, 0.7, wpos.y));
+	ALBEDO = texture(cor, UV).rgb * tint.rgb * mix(1.0, l / media, forca) * base;
+	ROUGHNESS = 1.0;
+}
+"""
 
 # Põe um modelo do kit (com a paleta escurecida, filtro nearest). Sem colisão.
 # Retorna null se o arquivo não existe (quem chamou usa as caixas antigas).
@@ -1170,11 +1205,12 @@ func _modelo(pai: Node3D, nome: String, pos: Vector3, escala: float) -> Node3D:
 	if cena == null:
 		return null
 	if _mat_kenney == null:
-		_mat_kenney = StandardMaterial3D.new()
-		_mat_kenney.albedo_texture = load(PASTA_KENNEY + "Textures/colormap.png")
-		_mat_kenney.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		_mat_kenney.roughness = 1.0
-		_mat_kenney.albedo_color = Color(0.78, 0.78, 0.8)  # pedra mais escura, no tom das outras
+		var sh := Shader.new()
+		sh.code = SHADER_KENNEY
+		_mat_kenney = ShaderMaterial.new()
+		_mat_kenney.shader = sh
+		_mat_kenney.set_shader_parameter("cor", load(PASTA_KENNEY + "Textures/colormap.png"))
+		_mat_kenney.set_shader_parameter("pedra", Texturas.textura("reboco_interno"))
 	var n := cena.instantiate() as Node3D
 	n.position = pos
 	n.scale = Vector3.ONE * escala

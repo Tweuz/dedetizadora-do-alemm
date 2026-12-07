@@ -593,3 +593,13 @@ zip novo no fim.
 - [x] 6. Testes: escadaria 8, subsolo_salas 9, navegacao 11, menu_ui 9, padre_olha 1, padre_voz 4, padre_observa 4, pausa 6,
   rede_itens 8, portao_entrada_tarde 2, jaulas 19, olhos_espiando 13 OK, 0 falhas; padre_alcanca sem falha; mp_host OK.
   mp_client: mesmas falhas do teste velho (ver rodada 4, item 5d) - não é do jogo.
+
+### RODADA 6 (pedido de 06/12: conferir o cemitério maior x ±76, z -150..35) [Claude Code]
+- [x] 1. Bordas oeste/leste/norte percorridas (dia e noite, de perto e de cima): chão inteiro até o muro, muro completo nos três
+  lados com pilares e cumeeira, nada atravessando o muro. Checagem automática (260 túmulos, 100 árvores, 41 postes): nenhum
+  túmulo dentro de árvore; 1 árvore dentro de poste já existente (LampPost_Novo6 em x 36, z -50) -> poste para x 33,5.
+- [x] 2. FPS (vsync off, 1280x720, GPU integrada) no mapa novo: vista antiga Baixo 92 / Médio 65 / Alto 48 (antes 108/72/53,
+  com os 10 postes novos); parte nova oeste 94/76/58; canto norte 84/67/55. Queda de 10-15%, não precisou cortar túmulo/árvore.
+- [x] 3. Textura e luz: túmulos do Graveyard Kit (Kenney) eram cor chapada, lisos -> shader em `mapa_expansao.gd`
+  (`SHADER_KENNEY`): cor do kit x reboco gasto em triplanar + sujeira escura perto do chão (vale para os túmulos novos e os
+  antigos trocados). Parte nova estava no breu: 10 postes novos em `_postes_novos` (só posições). Muro, chão e árvores já tinham textura.
