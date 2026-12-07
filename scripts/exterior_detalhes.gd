@@ -127,6 +127,11 @@ func _casas() -> void:
 			[Vector3(12.73, 1.7, 16.0) + DGV, Vector3(-1, 0, 0)]]:
 		_janela(j[0], j[1], madeira)
 
+	# Piso por dentro (antes o chão de dentro era a grama do cemitério): tábuas, terra batida, laje de pedra
+	mapa._caixa(self, Vector3(-18, 0.02, 16) + DCV, Vector3(9.5, 0.04, 6.0), mapa._mat("madeira", 1.2, Color(0.62, 0.55, 0.5)), false)
+	mapa._caixa(self, Vector3(18, 0.02, 16) + DGV, Vector3(9.5, 0.04, 6.0), mapa._mat("cascalho", 2.0, Color(0.5, 0.46, 0.42)), false)
+	mapa._caixa(self, Vector3(-18, 0.02, -24) + DRV, Vector3(9.5, 0.04, 6.0), mapa._mat("piso_capela", 2.0, Color(0.62, 0.62, 0.66)), false)
+
 	# Cripta: frontão sobre a porta (sul), duas colunas e cruz no alto
 	var pedra_clara: Material = mapa._mat("pedra", 1.0, Color(0.9, 0.9, 0.92))
 	for dx in [-1.65, 1.65]:
@@ -417,8 +422,8 @@ func _chao() -> void:
 			texs.append(load(c))
 	if texs.is_empty():
 		return
-	var cores := [Color(0.75, 0.62, 0.48), Color(0.75, 0.62, 0.48), Color(0.3, 0.27, 0.24), Color(0.3, 0.27, 0.24),
-		Color(0.55, 0.52, 0.32), Color(0.55, 0.52, 0.32)]
+	var cores := [Color(0.34, 0.29, 0.23), Color(0.34, 0.29, 0.23), Color(0.22, 0.2, 0.18), Color(0.22, 0.2, 0.18),
+		Color(0.27, 0.27, 0.17), Color(0.27, 0.27, 0.17)]
 	var feitos: int = 0
 	var tent: int = 0
 	while feitos < 90 and tent < 2000:

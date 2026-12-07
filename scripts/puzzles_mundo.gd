@@ -347,8 +347,8 @@ func _construir_cripta() -> void:
 	_porta_cripta = grade
 	_interagivel(grade, "porta_cripta", "Abrir a grade da cripta", Vector3(0, -0.4, 0.9), Vector3(2.4, 2.8, 1.6))
 
-	# Sarcófago onde fica o primeiro pertence
-	var pedra := _tex("pedra", Color(0.45, 0.45, 0.48), 1.0)
+	# Sarcófago onde fica o primeiro pertence (reboco gasto: a textura "pedra" é lisa demais de perto)
+	var pedra := _tex("reboco_interno", Color(0.5, 0.5, 0.53), 0.8)
 	_caixa(predios, Vector3(-18.0, 0.4, -25.5) + DR, Vector3(2.2, 0.8, 1.0), pedra, true)
 	_caixa(predios, Vector3(-18.0, 0.85, -25.5) + DR, Vector3(2.4, 0.1, 1.2), pedra, false)
 	_caixa(predios, Vector3(-18.0, 0.06, -25.5) + DR, Vector3(2.35, 0.12, 1.15), pedra, false)            # rodapé
@@ -600,12 +600,13 @@ var _fus_pivos: Array = []
 var _fus_leds: Array = []
 var _porta_fundo: Node3D = null
 var _led_painel: MeshInstance3D = null
+var _fus_tweens: Dictionary = {}
 
 func _construir_subsolo_fundo() -> void:
 	var ferro := _ferro(Color(0.22, 0.23, 0.26), 0.5)
 	# luzes (lampiões pendurados no teto, y -4)
 	for lp in [Vector3(25, -5.4, -53), Vector3(7, -5.4, -56), Vector3(43, -5.4, -56), Vector3(25, -5.4, -64), Vector3(25, -5.4, -74), Vector3(25, -5.2, -43)]:
-		_lampiao(lp, 0.75, 9.0, -4.0)
+		_lampiao(lp, 1.5, 12.0, -4.0)    # 0,75/9 m deixava a sala A (22 m) quase preta
 	# painel de força na parede norte da sala A
 	var base := Sub2.fus_pos(2)
 	_caixa(self, Vector3(base.x, -5.7, -57.85), Vector3(6.4, 1.6, 0.2), ferro)
@@ -640,7 +641,12 @@ func _construir_subsolo_fundo() -> void:
 func _fusivel_visual(i: int, ligado: bool) -> void:
 	if i < 0 or i >= _fus_pivos.size():
 		return
+	# um Tween só por alavanca (cliques rápidos não brigam pela mesma rotação)
+	var velho: Tween = _fus_tweens.get(i)
+	if velho and velho.is_valid():
+		velho.kill()
 	var tw := create_tween()
+	_fus_tweens[i] = tw
 	tw.tween_property(_fus_pivos[i], "rotation:x", -0.7 if ligado else 0.7, 0.2)
 	(_fus_leds[i] as MeshInstance3D).material_override = _cor(Color(0.9, 0.7, 0.1), 2.5) if ligado else _cor(Color(0.2, 0.05, 0.05), 0.2)
 	_efeito("disco", Sub2.fus_pos(i), -2.0)
@@ -651,7 +657,8 @@ func _abrir_porta_fundo() -> void:
 	if _porta_fundo:
 		var tw := create_tween()
 		tw.tween_property(_porta_fundo, "position:y", Sub2.PORTA_COFRE_POS.y + 3.0, 2.5)
-	_som("pancada", Sub2.PORTA_COFRE_POS, 0.0)
+	if _pronto:
+		_som("pancada", Sub2.PORTA_COFRE_POS, 0.0)
 
 func _alavanca_visual(id: String, ligada: bool) -> void:
 	var pivo: Node3D = _alavancas.get(id)
@@ -956,7 +963,7 @@ var _selo_mat: Array = []      # por selo: material do símbolo no chão
 var _selo_luz: Array = []
 
 func _construir_selos() -> void:
-	var pedra := _tex("pedra", Color(0.34, 0.34, 0.38), 1.5)
+	var pedra := _tex("sub_salao_parede", Color(0.62, 0.6, 0.6), 1.5)   # pedra bruta (a "pedra" lisa sumia de longe)
 	var escuro := _cor(Color(0.1, 0.1, 0.12), 0.0, 0.8)
 	for k in range(4):
 		var c: Vector3 = _h_seq_pos(k)
@@ -971,6 +978,7 @@ func _construir_selos() -> void:
 				_caixa(raiz, Vector3(sx, 1.6, sz), Vector3(0.7, 3.2, 0.7), pedra, true)
 		# viga de pedra ligando os pilares do fundo (parece uma ruína)
 		_caixa(raiz, Vector3(0, 3.3, -5.0), Vector3(10.7, 0.5, 0.8), pedra)
+		_ornamentos_selo(raiz, k, pedra, escuro)
 		# símbolo no chão (acende com o selo)
 		var sm := _cor(Color(0.25, 0.04, 0.04), 0.0, 0.6)
 		sm.emission_enabled = true
@@ -998,7 +1006,7 @@ func _construir_selos() -> void:
 		for i in range(4):
 			var x: float = -3.6 + i * 2.4
 			var pos := Vector3(x, 0, 3.0)
-			var mat := _cor(Color(0.2, 0.2, 0.22), 0.0, 0.7)
+			var mat := _mat_peca(k, i)
 			mat.emission_enabled = true
 			mat.emission = Color(1.0, 0.6, 0.2)
 			mat.emission_energy_multiplier = 0.0
@@ -1043,6 +1051,67 @@ func _construir_selos() -> void:
 			_interagivel(raiz, "seq_%d_%d" % [k, i], "Tocar: %s" % _h_seq_nome(k, i), pos + Vector3(0, 1.0, 0.9), Vector3(1.6, 2.2, 1.6))
 			_pecas["%d_%d" % [k, i]] = {"mat": mat, "pos": c + pos}
 
+# Visual dos selos (Claude Code): cada peça com a cor/material que o nome diz; a emissão (acende) continua no mesmo material
+const COR_PEDRA_SELO: Array[Color] = [Color(0.5, 0.1, 0.08), Color(0.12, 0.17, 0.45), Color(0.8, 0.8, 0.76), Color(0.07, 0.07, 0.08)]
+const COR_ESPELHO: Array[Color] = [Color(0.55, 0.58, 0.6), Color(0.75, 0.78, 0.8), Color(0.8, 0.62, 0.25), Color(0.05, 0.05, 0.07)]
+
+func _mat_peca(k: int, i: int) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.85
+	match k:
+		0:   # sino de bronze (a corda é a haste fina)
+			m.albedo_color = Color(0.5, 0.38, 0.2)
+			m.metallic = 0.6
+			m.roughness = 0.45
+			if Texturas.aplicar(m, "ferro", 0.6):
+				m.albedo_color = Color(0.9, 0.65, 0.35)
+		1:
+			m.albedo_color = COR_PEDRA_SELO[i]
+			if Texturas.aplicar(m, "reboco_interno", 0.8):
+				m.albedo_color = COR_PEDRA_SELO[i] * 1.4
+		2:
+			m.albedo_color = Color(0.5, 0.5, 0.52)
+			if Texturas.aplicar(m, "reboco_interno", 0.7):
+				m.albedo_color = Color(0.6, 0.6, 0.63)
+		_:
+			m.albedo_color = COR_ESPELHO[i]
+			m.metallic = 0.9
+			m.roughness = 0.6 if i == 1 else (0.35 if i == 0 else 0.15)
+	return m
+
+func _ornamentos_selo(raiz: Node3D, k: int, pedra: Material, escuro: Material) -> void:
+	var madeira := _tex("madeira", Color(0.55, 0.42, 0.32), 0.8)
+	# capitel e base de cada pilar, viga da frente (vira um pórtico) e placa com o nome no fundo
+	for sx in [-5.0, 5.0]:
+		for sz in [-5.0, 5.0]:
+			_caixa(raiz, Vector3(sx, 3.15, sz), Vector3(0.95, 0.22, 0.95), pedra)
+			_caixa(raiz, Vector3(sx, 0.32, sz), Vector3(0.95, 0.25, 0.95), pedra)
+	_caixa(raiz, Vector3(0, 3.3, 5.0), Vector3(10.7, 0.4, 0.7), pedra)
+	_caixa(raiz, Vector3(0, 3.62, -5.0), Vector3(2.6, 0.5, 0.2), pedra)
+	_caixa(raiz, Vector3(0, 3.62, -4.88), Vector3(2.3, 0.36, 0.05), escuro)
+	var titulo: String = preload("res://scripts/historia.gd").SEQ_TITULO[k]
+	_rotulo(raiz, titulo.to_upper(), Vector3(0, 3.62, -4.84), 0.0, 22, Color(0.75, 0.7, 0.6))
+	match k:
+		0:   # torre dos sinos: travessa de madeira onde as cordas ficam penduradas
+			_caixa(raiz, Vector3(0, 3.1, 3.0), Vector3(8.6, 0.18, 0.18), madeira)
+			for sx in [-4.4, 4.4]:
+				_caixa(raiz, Vector3(sx, 1.6, 3.0), Vector3(0.18, 3.0, 0.18), madeira)
+		1:   # poço seco: mureta de pedras em volta do símbolo do chão
+			for q in range(12):
+				var a: float = TAU * q / 12.0
+				var b := _caixa(raiz, Vector3(cos(a) * 2.0, 0.45, -1.0 + sin(a) * 2.0), Vector3(1.05, 0.5, 0.35), pedra, true)
+				b.rotation.y = -a + PI / 2.0
+		2:   # jardim das lápides: montinho de terra na frente de cada lápide
+			for q in range(4):
+				_caixa(raiz, Vector3(-3.6 + q * 2.4, 0.26, 3.9), Vector3(0.9, 0.12, 1.4), _tex("terra", Color(0.4, 0.33, 0.25), 1.0))
+		_:   # sala dos espelhos: moldura de madeira em cada espelho
+			for q in range(4):
+				var x: float = -3.6 + q * 2.4
+				_caixa(raiz, Vector3(x, 2.0, 2.97), Vector3(1.05, 0.1, 0.12), madeira)
+				_caixa(raiz, Vector3(x, 0.22 + 0.025, 2.97), Vector3(1.05, 0.05, 0.12), madeira)
+				for sx in [-0.5, 0.5]:
+					_caixa(raiz, Vector3(x + sx, 1.12, 2.97), Vector3(0.08, 1.8, 0.12), madeira)
+
 func _h_seq_pos(k: int) -> Vector3:
 	return preload("res://scripts/historia.gd").SEQ_POS[k]
 
@@ -1085,7 +1154,7 @@ func _on_mudou(id: String, valor) -> void:
 		_selo_visual(id.get_slice("_", 1).to_int(), valor == true)
 		if valor == true:
 			var sk: int = id.get_slice("_", 1).to_int()
-			if sk >= 0 and sk < 4:
+			if sk >= 0 and sk < 4 and _pronto:
 				_som("pancada", _h_seq_pos(sk), 0.0)
 	elif id.begins_with("vela_"):
 		var i: int = id.get_slice("_", 1).to_int()
