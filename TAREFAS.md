@@ -623,3 +623,18 @@ zip novo no fim.
   e dos sussurros do padre; se a pancada da porta da cela assusta demais.
 - [ ] Para o Claude do navegador (lógica/texto, não mexi): ver o relatório da rodada (bilhete dos selos fala das "ruínas", bilhete
   dos fusíveis "preso no painel" mas nasce no 1º subsolo, tests/subsolo2.gd só compara x/z, erro de navmesh no teste das jaulas).
+
+### RODADA 7 (bateria de partidas, 07/12) [Claude Code]
+- [x] Testes headless (menos mp_*, arvores_entrada, som_ui, pausa_voltar_menu) + varias_sementes: todos passam.
+- [x] Bateria por robô (anda de verdade pela malha, divide os passos entre os jogadores, foge, solta amigos presos; vidas
+  infinitas só no teste, a morte foi testada à parte): 3 dificuldades x solo/2/3 jogadores x 6 sementes = 54 partidas,
+  53 terminaram. A que não terminou (dif 2, 3 jogadores, sementes 7236 e 7237) é o bug 1 abaixo. 6 partidas com tela
+  (Baixo/Médio/Alto, sombras on/off, escala 0,5/0,8/1,0) terminaram. Padre: nenhuma trava (parado máx. 23 s, 1 vez).
+- [x] Capturas: solo 1ª (cadeado) e 2ª soltas sozinhas em 20 s, 3ª = fim de jogo. Grupo: pé de cabra (some), porta
+  encostada, chave da cela (some), morte do host com o cliente seguindo, preso sem amigo vivo solto em 30 s.
+- [x] Saída no meio (livre e carregado pelo padre): jogo segue, padre destrava. Entrada atrasada depois das velas e dos
+  selos: estado, itens, portas e jaulas iguais ao host.
+- [x] FPS sem queda; casas leste/oeste/cripta > 90 fps no Alto.
+- [x] Corrigido: som de "pegar item" tocando ~25 vezes quando a conexão cai (item_pickup.gd).
+- [ ] Para o Claude do navegador (lógica/rede, não mexi): ver relatório da rodada 7 (cliente nasce em (0,0,0); jaula do
+  subsolo com a grade fechada; _vigiar_jaulas quebra quando um jogador que já foi preso sai; ghost.gd:1833).
