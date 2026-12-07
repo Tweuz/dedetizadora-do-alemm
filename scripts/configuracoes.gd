@@ -45,7 +45,7 @@ static func carregar() -> void:
 	if cfg.load(ARQUIVO) != OK:
 		aplicar_preset(_preset_inicial())
 		return
-	qualidade = int(cfg.get_value("video", "qualidade", 1))
+	qualidade = clampi(int(cfg.get_value("video", "qualidade", 1)), 0, 2)
 	tela_cheia = bool(cfg.get_value("video", "tela_cheia", true))
 	vsync = bool(cfg.get_value("video", "vsync", true))
 	escala_3d = clampf(float(cfg.get_value("video", "escala_3d", 0.8)), 0.5, 1.0)

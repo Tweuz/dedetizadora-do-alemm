@@ -47,12 +47,12 @@ const SPOTS: Dictionary = {
 	"s_cima_9": ["cripta", Vector3(-31.0, 0.0, -100.0), "poste_s"],
 	"s_cima_10": ["livre", Vector3(12.0, 0.0, -62.0), "poste_s"],
 	"s_cima_11": ["livre", Vector3(-36.0, 0.0, -50.0), "poste_e"],
-	"s_cima_12": ["livre", Vector3(36.0, 0.0, -50.0), "poste_w"],
+	"s_cima_12": ["livre", Vector3(33.5, 0.0, -50.0), "poste_w"],
 	"s_cima_13": ["livre", Vector3(-30.0, 0.0, -80.0), "poste_e"],
 	"s_cima_14": ["livre", Vector3(30.0, 0.0, -80.0), "poste_w"],
 	"s_sub_1": ["subsolo", Vector3(17.5, -3.47, -16.0), ""],
 	"s_sub_2": ["subsolo", Vector3(13.2, -3.47, -21.6), ""],
-	"s_sub_3": ["subsolo", Vector3(11.0, -3.47, -26.8), ""],
+	"s_sub_3": ["subsolo", Vector3(15.5, -3.47, -24.0), ""],
 	"s_sub_4": ["subsolo", Vector3(23.5, -3.47, -21.0), ""],
 	"s_sub_5": ["subsolo", Vector3(22.0, -3.47, -35.5), ""],
 	"s_sub_6": ["fundo", Vector3(33.5, -6.97, -50.0), ""],
@@ -196,6 +196,7 @@ func _sortear_notas(r: RandomNumberGenerator) -> Dictionary:
 				break
 		if deu_certo:
 			return mapa
+	push_error("Sorteio de bilhetes falhou 40 vezes: só os bilhetes fixos foram colocados")
 	return SPOTS_FIXOS.duplicate()
 
 func _embaralhar(a: Array, r: RandomNumberGenerator) -> void:
@@ -241,23 +242,25 @@ func _jogador(peer: int) -> Node:
 	return null
 
 # Ids com número só valem dentro do intervalo (cliente malicioso/erro não cria estado novo)
+# Inteiro escrito do jeito exato ("1", não "01" nem "+1") dentro de [0, limite)
+func _int_exato(t: String, limite: int) -> bool:
+	return t.is_valid_int() and str(t.to_int()) == t and t.to_int() >= 0 and t.to_int() < limite
+
 func _id_valido(id: String) -> bool:
 	var sufixo: String = id.get_slice("_", 1) if id.contains("_") else ""
 	if id.begins_with("vela_"):
-		return id.split("_").size() == 2 and sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
+		return id.split("_").size() == 2 and _int_exato(sufixo, 5)
 	if id.begins_with("retrato_") or id.begins_with("jaula_"):
-		return id.split("_").size() == 2 and sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 4
+		return id.split("_").size() == 2 and _int_exato(sufixo, 4)
 	if id.begins_with("alavanca_"):
 		return _alavanca_ms.has(id)
 	if id.begins_with("seq_"):
 		var partes: PackedStringArray = id.split("_")
-		return partes.size() == 3 and partes[1].is_valid_int() and partes[2].is_valid_int() \
-			and partes[1].to_int() >= 0 and partes[1].to_int() < 4 and partes[2].to_int() >= 0 and partes[2].to_int() < 4
+		return partes.size() == 3 and _int_exato(partes[1], 4) and _int_exato(partes[2], 4)
 	if id.begins_with("fus_"):
-		return id.split("_").size() == 2 and sufixo.is_valid_int() and sufixo.to_int() >= 0 and sufixo.to_int() < 5
+		return id.split("_").size() == 2 and _int_exato(sufixo, 5)
 	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
-		var n: String = id.substr(7)
-		return n.is_valid_int() and n.to_int() >= 0 and n.to_int() < 6
+		return _int_exato(id.substr(7), 6)
 	return true
 
 func _servidor_processa(id: String, remetente: int) -> void:
@@ -306,7 +309,8 @@ func _perto_do_objeto(id: String, jogador: Node) -> bool:
 	for n in get_tree().get_nodes_in_group("interactables"):
 		if n is Node3D and n.get("id") == alvo_id:
 			return (jogador as Node3D).global_position.distance_to((n as Node3D).global_position) <= ALCANCE_INTERACAO
-	return true
+	# Sem nó com esse id: só passa quem não tem objeto no mundo (ids de puzzle sem nó são recusados)
+	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
 
 func _definir(id: String, valor) -> void:
 	estado[id] = valor
@@ -391,7 +395,7 @@ func _resolver_altar(jogador: Node) -> void:
 	var t := get_tree().create_timer(atraso)
 	t.timeout.connect(func():
 		var f: Node = get_tree().get_first_node_in_group("ghost")
-		if f and f.has_method("provoke"):
+		if f and f.has_method("provoke") and is_instance_valid(jogador):
 			f.provoke(jogador, "primeiro puzzle (velas)")
 			if onde != Vector3.ZERO:
 				f._last_seen_player_pos = onde)
@@ -457,7 +461,7 @@ func _pedido_confirmar(prefixo: String, peer: int, jogador: Node) -> void:
 		_definir(prefixo + "_travado", false))
 
 func _pedido_retrato(id: String) -> void:
-	if tem("retratos_ok") or tem(id):
+	if tem("retratos_ok") or tem(id) or _resetando_retratos:
 		return
 	var idx: int = id.get_slice("_", 1).to_int()
 	var ordem: Array = dados.get("ordem_retratos", [])
@@ -472,8 +476,10 @@ func _pedido_retrato(id: String) -> void:
 	else:
 		_prog_retratos.clear()
 		_barulho_em(Vector3(15, -3, -24), 20.0)
+		_resetando_retratos = true
 		var t := get_tree().create_timer(0.8)
 		t.timeout.connect(func():
+			_resetando_retratos = false
 			for i in range(4):
 				if tem("retrato_%d" % i):
 					_definir("retrato_%d" % i, false))
@@ -481,12 +487,15 @@ func _pedido_retrato(id: String) -> void:
 # ---------------- SELOS (4 puzzles de sequência nas pontas do mapa) ----------------
 var _prog_seq: Dictionary = {}   # k -> Array[int] das peças já tocadas na ordem certa
 
+var _resetando_retratos: bool = false
+var _resetando_seq: Dictionary = {}
+
 func _pedido_seq(id: String) -> void:
 	var partes: PackedStringArray = id.split("_")
 	var k: int = partes[1].to_int()
 	var i: int = partes[2].to_int()
 	var seqs: Array = dados.get("ordem_seq", [])
-	if seqs.is_empty() or tem("selo_%d" % k) or tem(id):
+	if seqs.is_empty() or tem("selo_%d" % k) or tem(id) or _resetando_seq.get(k, false):
 		return
 	var ordem: Array = seqs[k]
 	var feitos: Array = _prog_seq.get(k, [])
@@ -500,8 +509,10 @@ func _pedido_seq(id: String) -> void:
 	else:
 		_prog_seq[k] = []
 		_barulho_em(SEQ_POS[k], 45.0)
+		_resetando_seq[k] = true
 		var t := get_tree().create_timer(0.8)
 		t.timeout.connect(func():
+			_resetando_seq[k] = false
 			for j in range(4):
 				if tem("seq_%d_%d" % [k, j]):
 					_definir("seq_%d_%d" % [k, j], false))
@@ -544,7 +555,7 @@ func _checar_cofre_fundo() -> void:
 	_spawn_pertence(5, Sub2.PERTENCE_POS)
 
 func _pedido_alavanca(id: String) -> void:
-	if tem("alavancas_ok") or not _alavanca_ms.has(id):
+	if tem("alavancas_ok") or tem(id) or not _alavanca_ms.has(id):
 		return
 	_alavanca_ms[id] = Time.get_ticks_msec()
 	_definir(id, true)
@@ -579,8 +590,11 @@ func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 # ---------------- JAULAS (4 lugares de prender; ver jaulas_mundo.gd) ----------------
 var _arrombando: Dictionary = {}   # índice da jaula -> true enquanto forçam o cadeado
 
+var _jm_cache: Node = null
 func _jaulas_mundo() -> Node:
-	return get_tree().root.find_child("JaulasMundo", true, false)
+	if not is_instance_valid(_jm_cache):
+		_jm_cache = get_tree().root.find_child("JaulasMundo", true, false)
+	return _jm_cache
 
 # Sem ninguém livre para ajudar, o preso é solto depois de 30 s (evita partida travada)
 var _sem_ajuda: Dictionary = {}

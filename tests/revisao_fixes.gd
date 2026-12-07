@@ -23,4 +23,6 @@ func _roda() -> void:
 	g._physics_process(0.016)
 	ok(g._script_lock == false, "watchdog solta o padre depois de 60 s")
 	ok(not h._id_valido("vela_1_x") and not h._id_valido("jaula_2_x") and not h._id_valido("fus_1_9") and h._id_valido("vela_4") and h._id_valido("jaula_3"), "ids com formato exato")
+	ok(not h._id_valido("vela_01") and not h._id_valido("seq_0_+1") and not h._id_valido("fus_01") and not h._id_valido("jaula_00") and h._id_valido("seq_3_2"), "ids com zero à esquerda/sinal recusados")
+	ok(h.SPOTS["s_cima_12"][1].x == 33.5, "bilhete s_cima_12 fica no poste (33,5)")
 	quit()

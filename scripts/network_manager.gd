@@ -120,6 +120,8 @@ func _on_host_requested(p_name: String, p_dificuldade: int = 1, p_solo: bool = f
 		return
 
 	multiplayer.multiplayer_peer = peer
+	if p_solo:
+		peer.refuse_new_connections = true   # solo é solo: ninguém entra no meio
 	menu.visible = false
 	print("[MULTIPLAYER] Servidor criado com sucesso na porta %d. Máximo de %d jogadores." % [PORT, MAX_PLAYERS])
 

@@ -68,7 +68,8 @@ func _process(_d: float) -> void:
 			# Se já aconteceu alguma coisa antes de eu existir, aplica agora
 			for k in _h.estado:
 				_on_mudou(k, _h.estado[k])
-			_pronto = true
+			# só liga os sons depois da sincronização inicial (quem entra no meio da partida não ouve tudo de uma vez)
+			get_tree().create_timer(1.5).timeout.connect(func(): _pronto = true)
 		return
 
 # ==============================================================================
@@ -660,11 +661,16 @@ func _abrir_porta_fundo() -> void:
 	if _pronto:
 		_som("pancada", Sub2.PORTA_COFRE_POS, 0.0)
 
+var _alav_tw: Dictionary = {}
+
 func _alavanca_visual(id: String, ligada: bool) -> void:
 	var pivo: Node3D = _alavancas.get(id)
 	if pivo == null:
 		return
+	if _alav_tw.has(id) and (_alav_tw[id] as Tween).is_valid():
+		(_alav_tw[id] as Tween).kill()
 	var tw := create_tween()
+	_alav_tw[id] = tw
 	tw.tween_property(pivo, "rotation:z", -0.7 if ligada else 0.7, 0.25)
 	if ligada:
 		_som("pancada", pivo.global_position, -6.0)
@@ -1185,7 +1191,7 @@ func _on_mudou(id: String, valor) -> void:
 		_atualizar_tentativas("caixa")
 		if valor == true and _caixa_led:
 			_caixa_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
-			_som("pancada", Vector3(15, -3, -21), -2.0)
+			_som("pancada", _h._pos_cofre("caixa") if _h else Vector3(15, -3, -14), -2.0)
 	elif id.begins_with("retrato_"):
 		var j: int = id.get_slice("_", 1).to_int()
 		if j >= 0 and j < _retratos.size():
