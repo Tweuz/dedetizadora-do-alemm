@@ -2,8 +2,13 @@ extends RefCounted
 # ==============================================================================
 # FORMA DE MONSTRO DO PADRE (o ghost.gd chama daqui: montar, animar e a transição)
 # ==============================================================================
-# Três conceitos; para trocar, mude só FORMA:
-#   "esticado"   = (APLICADO) alto demais, magro, curvado; braços até os joelhos com dedos
+# Conceitos; para trocar, mude só FORMA:
+#   "queimado"   = (APLICADO, rodada 9) o Padre Eugênio queimado no incêndio: modelo 3D com esqueleto
+#                  (assets/padre_queimado/padre_queimado.glb, base "Charred Spirit" de Vasian-Digital3D,
+#                  CC BY 4.0) com pele de carvão e brasa, batina rasgada e olhos em brasa (feito no
+#                  Blender; fonte em assets/padre_queimado/fonte). Clipes: parado, andar, correr,
+#                  atacar, atordoado. Se o .glb faltar, monta o "esticado" (plano B).
+#   "esticado"   = (plano B) alto demais, magro, curvado; braços até os joelhos com dedos
 #                  compridos; rosto de porcelana trincada com órbitas fundas e um ponto
 #                  vermelho fosco lá dentro; cabeça deitada de lado num pescoço comprido.
 #                  O queixo de porcelana se solta e abre devagar. Batina queimada e rasgada.
@@ -24,7 +29,7 @@ extends RefCounted
 #   dente = material com cor (0.82, 0.78, 0.6) (padre_textura pinta)
 #   meta "porcelana" e "manter" = padre_textura não troca o material
 
-const FORMA := "esticado"
+const FORMA := "queimado"
 static var forma: String = FORMA        # (os prints de comparação trocam antes de criar)
 
 const TRANSICAO := 1.1                  # segundos da troca padre -> bicho (sem "pop")
@@ -44,6 +49,10 @@ static func construir(g: Node, manto: Material, pele: Material) -> void:
 	g._creature_root = raiz
 	g._creature_limbs.clear()
 	match forma:
+		"queimado":
+			if not _queimado(g, raiz):
+				forma = "esticado"
+				_esticado(g, raiz, manto, pele)
 		"sem_rosto":
 			_sem_rosto(g, raiz, manto, pele)
 		"rastejante":
@@ -114,6 +123,95 @@ static func vestir_em_pe(g: Node, manto: Material, pele: Material) -> void:
 				var a := TAU * i / 6.0
 				var mm := _caixa(barra, queimado, Vector3(0.16, 0.22, 0.02), Vector3(sin(a) * 0.4, 0.5 + 0.25 * sin(i * 1.3), cos(a) * 0.4))
 				mm.rotation.y = a
+
+# --- 0. QUEIMADO (modelo do Blender) -------------------------------------------
+const CENA_QUEIMADO := "res://assets/padre_queimado/padre_queimado.glb"
+const ESCALA_QUEIMADO := 0.85          # cabeça a ~2,2 m (passa nas portas do subsolo)
+const CLIPES_LOOP := ["parado", "andar", "correr"]
+const VEL_ANDAR := 2.4                 # m/s em que o clipe "andar" casa com o passo
+const VEL_CORRER := 3.6
+const OSSO_CABECA := "head_jnt_093"
+
+static func _queimado(g: Node, raiz: Node3D) -> bool:
+	var cena = load(CENA_QUEIMADO) if ResourceLoader.exists(CENA_QUEIMADO) else null
+	if not (cena is PackedScene):
+		return false
+	var m := (cena as PackedScene).instantiate() as Node3D
+	m.name = "PadreQueimado"
+	m.rotation.y = PI   # o modelo olha para +Z; a frente do padre é -Z
+	raiz.add_child(m)
+	raiz.scale = Vector3.ONE * ESCALA_QUEIMADO
+	# carvão não brilha: sem reflexo branco da lanterna (deixava a pele e a batina cinza-claras)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var mt = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if mt is StandardMaterial3D and not String(mi.name).begins_with("Olho"):
+			var s := mt as StandardMaterial3D
+			s.metallic_specular = 0.12
+			s.roughness = 1.0
+			s.albedo_color = Color(0.7, 0.66, 0.64)
+			if mi.name == "Batina":
+				s.emission_energy_multiplier = 1.2
+	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap:
+		for n in CLIPES_LOOP:
+			if ap.has_animation(n):
+				ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		ap.play("parado")
+		raiz.set_meta("anim", ap)
+	# cabeça: segue o osso (o resto do jogo lê g._creature_head / g._head)
+	var esqs := m.find_children("*", "Skeleton3D", true, false)
+	if not esqs.is_empty():
+		var cab := BoneAttachment3D.new()
+		cab.name = "CabecaQueimado"
+		cab.bone_name = OSSO_CABECA
+		(esqs[0] as Skeleton3D).add_child(cab)
+		g._creature_head = cab
+	else:
+		g._creature_head = _no(raiz, Vector3(0, 2.1, -0.2))
+	g._creature_jaw = null
+	return true
+
+# Escolhe o clipe pelo que o padre está fazendo (roda em todos os PCs: só usa o que todos sabem)
+static func _animar_queimado(g: Node, cb: float) -> void:
+	var raiz: Node3D = g._creature_root
+	g._visual.position.y = 0.0
+	g._visual.rotation = Vector3.ZERO
+	g._visual.scale = Vector3.ONE
+	# chegando da troca: começa esticado e fino, assenta no tamanho certo
+	var k := clampf((cb - 0.5) * 2.0, 0.0, 1.0)
+	var esc: Vector3 = raiz.get_meta("escala", Vector3.ONE)
+	raiz.scale = esc * Vector3(0.7, 1.45, 0.7).lerp(Vector3.ONE, k * k * (3.0 - 2.0 * k))
+	var ap = raiz.get_meta("anim", null)
+	if ap is AnimationPlayer:
+		var vel: float = g._anim_speed
+		var quer := "parado"
+		var ritmo := 1.0
+		if g._stun_vis > 0.0:
+			quer = "atordoado"
+		elif g._grin_t > 0.0:
+			quer = "atacar"
+		elif vel > 3.3:
+			quer = "correr"
+			ritmo = clampf(vel / VEL_CORRER, 0.8, 1.8)
+		elif vel > 0.35:
+			quer = "andar"
+			ritmo = clampf(vel / VEL_ANDAR, 0.5, 1.5)
+		var a := ap as AnimationPlayer
+		var uma_vez: String = raiz.get_meta("uma_vez", "")
+		if quer in CLIPES_LOOP:
+			raiz.set_meta("uma_vez", "")
+			if a.current_animation != quer:
+				a.play(quer, 0.25)
+			a.speed_scale = ritmo
+		elif uma_vez != quer:
+			# atacar/atordoado tocam uma vez e ficam no último quadro até mudar de estado
+			raiz.set_meta("uma_vez", quer)
+			a.play(quer, 0.15)
+			a.speed_scale = 1.0
+	var cab: Node3D = g._creature_head
+	if g._head and cab:
+		g._head.position = g._visual.to_local(cab.global_position)
+		g._head.rotation = Vector3.ZERO
 
 # --- 1. ESTICADO --------------------------------------------------------------
 static func _esticado(g: Node, raiz: Node3D, manto: Material, pele: Material) -> void:
@@ -332,6 +430,9 @@ static func esticar(g: Node, cb: float) -> void:
 	g._visual.rotation.z += sin(g._anim_t * 37.0) * 0.06 * k
 
 static func animar(g: Node, delta: float, anda: float, cb: float) -> void:
+	if forma == "queimado":
+		_animar_queimado(g, cb)
+		return
 	var raiz: Node3D = g._creature_root
 	var t: float = g._anim_t
 	g._visual.position.y = 0.0
