@@ -152,3 +152,11 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
   Teste: tests/padre_humano.gd. Download original fora do git (`corrupted_fallen_priest_-_dark_fantasy/`, com .gdignore).
 - Cápsula do padre: 1,8 m (era 2,4 m; com o padre 0,5 m acima do chão ela batia na laje do subsolo e ele travava na saída da escada).
   Teste: tests/padre_desce.gd (desce andando até o 2º subsolo).
+
+## Stamina, esconderijos, "Vou te pegar" (rodada 11, lógica)
+- Stamina do jogador (`player.gd`): correr 12 s seguidos, recupera em ~9 s depois de 1,2 s de espera; zerou = cansado (anda 85%) até 25%. HUD `ui/stamina_hud.gd`.
+  Padre (`ghost._fator_cansaco`): ~22 s perseguindo e cansa (x0,68 de velocidade, menor que o jogador andando) até recuperar 50%. Teste: tests/stamina.gd.
+- Padre fala "Vou te pegar, %s" ao começar a perseguição e a cada 9-14 s (`FalasPadre.VOU_PEGAR`).
+- Esconderijos: `scripts/esconderijos_mundo.gd` acha lugares por física (parede atrás, frente livre, cercado), ids `esc_N`; `Historia._pedido_esc`/`esc_sair`;
+  `player.rpc_esconder` (invisível, travado, colisor desligado); `ghost.State.ESCONDERIJO` (viu/perseguia = vai direto; patrulha sente a 16 m, busca a 35 m; debocha 2x
+  com `FalasPadre.ESCONDERIJO`, abre aos 4,8 s e captura normal). Não dá pra sair com ele na porta. Teste: tests/esconderijo.gd.
