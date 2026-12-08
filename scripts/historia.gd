@@ -888,6 +888,11 @@ func _rodar_final() -> void:
 		for f in get_tree().get_nodes_in_group("ghost"):
 			if is_instance_valid(f):
 				f.queue_free()
+	# Cutscene da sala do pentagrama, créditos e as opções (ui/tela_fim.gd)
+	var tf := get_tree().get_first_node_in_group("tela_fim")
+	if tf and tf.has_method("final"):
+		tf.final()
+		return
 	if _fade == null:
 		return
 	_fade.visible = true
