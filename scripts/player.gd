@@ -900,6 +900,35 @@ var _bat_envio: float = 0.0
 
 func _process(delta: float) -> void:
 	_bateria_servidor(delta)
+	_dica_lanterna(delta)
+
+# Dica (uma vez por partida, só pra quem joga nesta máquina): a primeira vez que chega perto
+# do padre caçando com a lanterna ligada, explica que a luz firme nele o atordoa.
+const DICA_LANTERNA_DIST := 14.0
+var dica_lanterna_vista: bool = false
+var _dica_t: float = 0.0
+
+func _dica_lanterna(delta: float) -> void:
+	if dica_lanterna_vista or is_dead or flashlight == null or not flashlight.visible:
+		return
+	_dica_t -= delta
+	if _dica_t > 0.0:
+		return
+	_dica_t = 0.25
+	if not is_multiplayer_authority():
+		return
+	var padre := get_tree().get_first_node_in_group("ghost") as Node3D
+	if padre == null or int(padre.get("current_phase")) != 2 or float(padre.get("_wake_timer_visual")) > 0.0:
+		return
+	if global_position.distance_to(padre.global_position) > DICA_LANTERNA_DIST:
+		return
+	dica_lanterna_vista = true
+	var hist := get_tree().current_scene.find_child("Historia", true, false) if get_tree().current_scene else null
+	if hist and hist.has_method("mostrar_aviso"):
+		hist.mostrar_aviso("Aponte a luz pro padre e segure firme: ele fica atordoado.
+(Gasta pilha.)", 6.0)
+	else:
+		_aviso("Aponte a luz pro padre e segure firme: ele fica atordoado.")
 
 # Roda só no servidor, para todos os jogadores (a luz ligada/desligada chega a todos por rpc)
 func _bateria_servidor(delta: float) -> void:
