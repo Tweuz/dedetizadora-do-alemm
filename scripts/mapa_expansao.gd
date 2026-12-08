@@ -372,10 +372,17 @@ func _escadaria() -> void:
 	var larg: float = ESC_X1 - ESC_X0
 	var cx: float = (ESC_X0 + ESC_X1) / 2.0
 	var prof: float = ESC_PROF
-	# Paredes da vala (de y -3.5 a 0)
-	_caixa(_buildings, Vector3(ESC_X0 - 0.15, -prof / 2.0 + 0.05, (ESC_Z_TOPO + ESC_Z_FUNDO) / 2.0), Vector3(0.3, prof + 0.1, ESC_Z_TOPO - ESC_Z_FUNDO), pedra)
-	_caixa(_buildings, Vector3(ESC_X1 + 0.15, -prof / 2.0 + 0.05, ESC_Z_TOPO - 4.0), Vector3(0.3, prof + 0.1, 8.0), pedra)
-	_caixa(_buildings, Vector3(cx, -prof / 2.0 + 0.05, ESC_Z_FUNDO - 0.15), Vector3(larg + 0.6, prof + 0.1, 0.3), pedra)
+	# Paredes da vala (de y -3.5 a 0). Rodada 11: a face de dentro fica 2 cm PARA DENTRO do buraco.
+	# Antes ela caía no mesmo plano da borda da laje do chão (1 m de terra com folhas, y -1..0):
+	# as duas brigavam (z-fighting) e aparecia uma faixa verde "musgosa" esticada na parede.
+	var dentro: float = 0.02
+	_caixa(_buildings, Vector3(ESC_X0 - 0.15 + dentro, -prof / 2.0 + 0.05, (ESC_Z_TOPO + ESC_Z_FUNDO) / 2.0), Vector3(0.3, prof + 0.1, ESC_Z_TOPO - ESC_Z_FUNDO), pedra)
+	_caixa(_buildings, Vector3(ESC_X1 + 0.15 - dentro, -prof / 2.0 + 0.05, ESC_Z_TOPO - 4.0), Vector3(0.3, prof + 0.1, 8.0), pedra)
+	_caixa(_buildings, Vector3(cx, -prof / 2.0 + 0.05, ESC_Z_FUNDO - 0.15 + dentro), Vector3(larg + 0.6, prof + 0.1, 0.3), pedra)
+	# Faixa de pedra em cima da porta do salão (x 10, z -26..-20, y -1.05..0.05; porta fica com 2,45 m): tapa a ponta do teto
+	# antigo do subsolo (CSG "Roof", material cinza sem textura = o "bloco cinza na porta") e a borda
+	# da laje de terra. Só visual.
+	_caixa(_buildings, Vector3(ESC_X1 - 0.135, -0.5, ESC_Z_FUNDO + 3.0), Vector3(0.27, 1.1, 6.0), pedra, false)
 	# Mureta em volta da vala (oeste, leste e norte): acabamento e impede pular
 	# lá dentro pelo lado sem abrir a grade (a grade fica no lado sul, z -12.4)
 	var mureta := _mat("pedra", 2.0, Color(0.75, 0.75, 0.8))
