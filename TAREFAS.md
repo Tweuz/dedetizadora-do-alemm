@@ -638,3 +638,20 @@ zip novo no fim.
 - [x] Corrigido: som de "pegar item" tocando ~25 vezes quando a conexão cai (item_pickup.gd).
 - [ ] Para o Claude do navegador (lógica/rede, não mexi): ver relatório da rodada 7 (cliente nasce em (0,0,0); jaula do
   subsolo com a grade fechada; _vigiar_jaulas quebra quando um jogador que já foi preso sai; ghost.gd:1833).
+
+### RODADA 8 (jogar com tela e avaliar, 08/12) [Claude Code]
+- [x] 7 partidas com tela (host) + clientes 127.0.0.1, robô andando pela malha e tirando fotos dos momentos:
+  solo dif 0 (terminou, 0 capturas), solo dif 2 (3 capturas = morte aos 400 s), 2 jogadores dif 1 (terminou; outra
+  não terminou por limite do robô), 4 jogadores dif 1 (terminou), entrada atrasada depois das velas (estado igual
+  ao host, nasceu dentro do portão), 3 jogadores com 1 saindo carregado pelo padre (jogo segue, padre solta).
+- [x] Corrigido: selos acesos brilham na própria cor (a Pedra Vermelha ficava amarela; peças brancas estouravam);
+  retrato tocado mostra o rosto avermelhado (era um plano vermelho chapado); lanterna perto da parede não estoura
+  mais num círculo branco (scripts/lanterna_perto.gd); bilhete comprido (fusíveis, diário) cabe na tela em 720p
+  (tests/notas_cabem.gd).
+- [x] FPS no PC fraco (Ryzen 5700U, gráfico integrado; Baixo + escala 0,5 + sem sombras, vsync off): pior lugar é a
+  entrada, média 86 fps e 1% pior 51 fps; cemitério norte 85/68; 2º subsolo 120/91; casas e selos > 180.
+- [ ] Para o Mateus ver: a estrada da entrada nos 2 primeiros minutos é muito escura (só a lanterna); a "Dica" de
+  4 linhas fica em cima da tela por 9 s; o inventário aparece por cima do papel do bilhete.
+- [ ] Para o Claude do navegador (rede, não mexi): quem SAI no meio (cliente) ainda solta "The multiplayer instance
+  isn't currently active" em historia.gd:603 (_vigiar_jaulas), abertura.gd:104 e portao.gd:57, uma vez cada, ao
+  desconectar (semente 8007, dif 1, 3 jogadores, cliente sai carregado pelo padre).
