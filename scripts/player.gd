@@ -337,13 +337,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	var current_speed: float = WALK_SPEED
-	if Input.is_action_pressed("sprint"):
-		current_speed = SPRINT_SPEED
-
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if cutscene_lock:
 		input_dir = Vector2.ZERO
+	var current_speed: float = _velocidade_com_stamina(delta, input_dir)
 	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
 	if direction != Vector3.ZERO:
@@ -788,6 +785,36 @@ func set_player_name(p_name: String) -> void:
 	if multiplayer.get_remote_sender_id() not in [0, 1]:
 		return
 	player_name = p_name
+
+# ------------------------------------------------------------------------------
+# STAMINA: correr gasta (12 s seguidos), parado/andando recupera (~9 s depois de uma espera curta).
+# Zerou: fica cansado, anda um pouco mais devagar e só volta a correr com 25%.
+# O padre também cansa (ghost.gd), só que um pouco antes: com pouca stamina o jogador provavelmente é pego.
+# ------------------------------------------------------------------------------
+const STAMINA_MAX := 100.0
+const STAMINA_DRENO := 100.0 / 12.0
+const STAMINA_RECUPERA := 100.0 / 9.0
+const STAMINA_ESPERA := 1.2
+const STAMINA_VOLTA := 25.0
+var stamina: float = STAMINA_MAX
+var cansado: bool = false
+var _stamina_espera_t: float = 0.0
+
+func _velocidade_com_stamina(delta: float, input_dir: Vector2) -> float:
+	var quer_correr: bool = Input.is_action_pressed("sprint") and input_dir != Vector2.ZERO
+	if quer_correr and not cansado and stamina > 0.0:
+		stamina = maxf(0.0, stamina - STAMINA_DRENO * delta)
+		_stamina_espera_t = STAMINA_ESPERA
+		if stamina <= 0.0:
+			cansado = true
+		return SPRINT_SPEED
+	if _stamina_espera_t > 0.0:
+		_stamina_espera_t -= delta
+	else:
+		stamina = minf(STAMINA_MAX, stamina + STAMINA_RECUPERA * delta)
+		if cansado and stamina >= STAMINA_VOLTA:
+			cansado = false
+	return WALK_SPEED * 0.85 if cansado else WALK_SPEED
 
 func toggle_flashlight() -> void:
 	# Sem pilha não liga (o servidor também confere em _bateria_servidor)

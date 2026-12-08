@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://ui/susto_hud.gd" id="5_susto"]
 [ext_resource type="Script" path="res://scripts/lanterna_perto.gd" id="6_lanterna"]
 [ext_resource type="Script" path="res://ui/pilha_hud.gd" id="7_pilha"]
+[ext_resource type="Script" path="res://ui/stamina_hud.gd" id="8_stam"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -144,6 +145,9 @@ text = "Inventário cheio"
 
 [node name="PilhaHUD" type="Control" parent="HUD"]
 script = ExtResource("7_pilha")
+
+[node name="StaminaHUD" type="Control" parent="HUD"]
+script = ExtResource("8_stam")
 
 [node name="DebugPanel" type="PanelContainer" parent="HUD"]
 visible = false

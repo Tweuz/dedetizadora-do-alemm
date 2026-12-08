@@ -38,6 +38,24 @@ const PERSEGUINDO: Array[String] = [
 	"Não adianta correr, %s!",
 ]
 
+# Começo da perseguição (sempre uma destas, com o nome)
+const VOU_PEGAR: Array[String] = [
+	"Vou te pegar, %s.",
+	"Vou te pegar, %s... eu sempre pego.",
+	"Vou te pegar, %s!",
+	"Corre, %s. Eu gosto quando corre. Vou te pegar.",
+]
+
+# Ele sabe (ou desconfia) que o jogador se escondeu num armário e debocha antes de abrir
+const ESCONDERIJO: Array[String] = [
+	"Nossa... onde será que o %s se escondeu?",
+	"Não tem ninguém aqui, né, %s?",
+	"Aqui dentro está tão quietinho, %s.",
+	"Eu ouvi a madeira ranger, %s. Só a madeira, claro.",
+	"Será que é aqui, %s? Ou será que é aqui?",
+	"Eu espero, %s. Eu tenho a eternidade.",
+]
+
 # Ele fica de longe olhando enquanto o jogador mexe num puzzle (sussurro)
 const OBSERVANDO: Array[String] = [
 	"Continue, %s. Eu gosto de assistir.",

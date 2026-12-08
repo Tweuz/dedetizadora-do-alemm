@@ -1143,14 +1143,36 @@ func _is_player_in_safe_spot(player: CharacterBody3D) -> bool:
 # ESTADO 2: PERSEGUIÇÃO
 # ==============================================================================
 
+# ------------------------------------------------------------------------------
+# STAMINA DO PADRE: perseguir gasta (acaba em ~22 s seguidos); cansado ele fica mais lento que
+# o jogador andando e só volta ao normal depois de descansar. Fora da perseguição recupera.
+# Jogador (12 s correndo, 9 s para encher) tem fôlego "um pouco maior" por ritmo.
+# ------------------------------------------------------------------------------
+const STAMINA_DUR := 22.0
+const STAMINA_DESCANSO := 5.0
+var stamina: float = 100.0
+var cansado: bool = false
+var _vou_pegar_t: float = 0.0
+
+func _fator_cansaco(delta: float) -> float:
+	if cansado:
+		stamina = minf(100.0, stamina + (100.0 / STAMINA_DESCANSO) * 0.5 * delta)
+		if stamina >= 50.0:
+			cansado = false
+		return 0.68
+	stamina = maxf(0.0, stamina - (100.0 / STAMINA_DUR) * delta)
+	if stamina <= 0.0:
+		cansado = true
+	return 1.0
+
 func _enter_chase(player: CharacterBody3D) -> void:
 	if is_instance_valid(player) and _is_player_in_safe_spot(player):
 		return
 	if current_state != State.CHASE and current_phase == Phase.ACTIVE and _grito_cd <= 0.0:
 		_grito_cd = 14.0
 		_grito_chase.rpc()
-		if randf() < 0.6:
-			_falar_para(player, FalasPadre.PERSEGUINDO, 0.0)
+		_falar_para(player, FalasPadre.VOU_PEGAR, 0.6)
+		_vou_pegar_t = randf_range(9.0, 14.0)
 	current_state = State.CHASE
 	_current_target_player = player
 	_last_seen_player_pos = player.global_position
@@ -1204,7 +1226,11 @@ func _state_chase_process(delta: float) -> void:
 	if _repath_t <= 0.0 or nav_agent.is_navigation_finished():
 		_repath_t = 0.2
 		nav_agent.target_position = _current_target_player.global_position
-	_move_along_path(chase_speed * _rage_mult(), delta)
+	_move_along_path(chase_speed * _rage_mult() * _fator_cansaco(delta), delta)
+	_vou_pegar_t -= delta
+	if _vou_pegar_t <= 0.0:
+		_vou_pegar_t = randf_range(9.0, 14.0)
+		_falar_para(_current_target_player, FalasPadre.VOU_PEGAR, 0.0)
 
 	# Rede de segurança: se o caminho acabou e ele continua longe (jogador num lugar que a
 	# navegação não alcança), não fica colado na parede: desiste e ignora esse jogador um tempo.
