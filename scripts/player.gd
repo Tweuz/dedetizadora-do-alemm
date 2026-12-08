@@ -336,6 +336,14 @@ func _physics_process(delta: float) -> void:
 		_physics_process_spectator(delta)
 		return
 
+	# Escondido no armário: parado lá dentro. (Sem isto a gravidade puxava o jogador, que está sem colisão,
+	# através do chão; ele caía no vazio e a segurança da abertura.gd o mandava para a entrada, ainda "escondido".)
+	if escondido_em >= 0:
+		velocity = Vector3.ZERO
+		if esc_dentro != Vector3.ZERO:
+			global_position = esc_dentro
+		return
+
 	# Checagem contínua de interação para itens à frente
 	_update_interact_ray()
 

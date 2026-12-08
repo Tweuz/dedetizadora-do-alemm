@@ -1853,6 +1853,14 @@ var _esc_t: float = 0.0
 var _esc_frente_pos: Vector3 = Vector3.ZERO
 var _esc_fala2: bool = false
 var _esc_vigia_t: float = 0.0
+var _esc_abriu: bool = false
+
+# Todos veem a porta do armário abrir (só visual/som; quem manda continua o servidor)
+@rpc("authority", "call_local", "reliable")
+func _rpc_arrancar_porta(k: int) -> void:
+	var em := get_tree().current_scene.find_child("EsconderijosMundo", true, false) if get_tree().current_scene else null
+	if em and em.has_method("arrancar_porta"):
+		em.arrancar_porta(k)
 
 func jogador_escondeu(p: CharacterBody3D, visto: bool) -> void:
 	if not multiplayer.is_server() or current_phase != Phase.ACTIVE:
@@ -1868,6 +1876,7 @@ func _iniciar_esconderijo(p: CharacterBody3D) -> void:
 	_esc_fase = 0
 	_esc_t = 0.0
 	_esc_fala2 = false
+	_esc_abriu = false
 	_esc_frente_pos = p.get("esc_frente")
 	_current_target_player = null
 	nav_agent.target_position = _esc_frente_pos
@@ -1909,6 +1918,10 @@ func _state_esconderijo_process(delta: float) -> void:
 			_falar_para(p, FalasPadre.ESCONDERIJO, 0.0)
 		return
 	velocity = Vector3.ZERO
+	# (visual, Claude Code rodada 11) a porta abre de verdade um pouco antes de pegar
+	if _esc_t >= 4.3 and not _esc_abriu:
+		_esc_abriu = true
+		_rpc_arrancar_porta.rpc(int(p.get("escondido_em")))
 	if _esc_t >= 2.4 and not _esc_fala2:
 		_esc_fala2 = true
 		_falar_para(p, FalasPadre.ESCONDERIJO, 0.0)

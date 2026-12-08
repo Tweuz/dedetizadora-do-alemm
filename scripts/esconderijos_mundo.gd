@@ -30,11 +30,17 @@ var _porta_mat: StandardMaterial3D
 func _ready() -> void:
 	name = "EsconderijosMundo"
 	_madeira = StandardMaterial3D.new()
-	_madeira.albedo_color = Color(0.22, 0.15, 0.1)
+	_madeira.albedo_color = Color(0.42, 0.3, 0.22)
 	_madeira.roughness = 0.9
 	_porta_mat = StandardMaterial3D.new()
-	_porta_mat.albedo_color = Color(0.3, 0.2, 0.13)
+	_porta_mat.albedo_color = Color(0.5, 0.36, 0.26)
 	_porta_mat.roughness = 0.9
+	# madeira velha do jogo, presa no objeto (a porta gira sem a textura "nadar")
+	for m in [_madeira, _porta_mat]:
+		if load("res://scripts/texturas.gd").aplicar(m, "madeira", 1.2):
+			m.uv1_triplanar = false
+			m.uv1_world_triplanar = false
+			m.uv1_scale = Vector3(0.8, 0.8, 1.0)
 	for c in CAMADAS_Y:
 		_cand.append([])
 
@@ -43,6 +49,9 @@ func _process(dt: float) -> void:
 		_t -= dt
 		if _t <= 0.0:
 			_fase = 1
+		return
+	if _fase == 2:
+		_process_visual(dt)
 		return
 	if _fase != 1:
 		return
@@ -65,7 +74,6 @@ func _process(dt: float) -> void:
 	if _camada >= CAMADAS_Y.size():
 		_escolher()
 		_fase = 2
-		set_process(false)
 
 func _raio(espaco: PhysicsDirectSpaceState3D, de: Vector3, para: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(de, para, 1)
@@ -170,37 +178,41 @@ func _construir(l: Dictionary) -> void:
 	var corpo := StaticBody3D.new()
 	corpo.collision_layer = 1
 	raiz.add_child(corpo)
-	# costas (z +), laterais e teto (sem colisor na frente nem no piso)
-	var partes: Array = [
-		[Vector3(0, 1.0, 0.42), Vector3(1.0, 2.0, 0.08)],
-		[Vector3(-0.5, 1.0, 0.0), Vector3(0.08, 2.0, 0.9)],
-		[Vector3(0.5, 1.0, 0.0), Vector3(0.08, 2.0, 0.9)],
-		[Vector3(0, 2.0, 0.0), Vector3(1.08, 0.08, 0.92)],
-	]
-	for pt in partes:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = pt[1]
-		mi.mesh = bm
-		mi.material_override = _madeira
-		mi.position = pt[0]
-		raiz.add_child(mi)
+	# colisor: costas (z +), laterais e teto (sem colisor na frente nem no piso)
+	for pt in [[Vector3(0, 1.0, 0.42), Vector3(1.0, 2.0, 0.08)], [Vector3(-0.5, 1.0, 0.0), Vector3(0.08, 2.0, 0.9)],
+			[Vector3(0.5, 1.0, 0.0), Vector3(0.08, 2.0, 0.9)], [Vector3(0, 2.0, 0.0), Vector3(1.08, 0.08, 0.92)]]:
 		var cs := CollisionShape3D.new()
 		var sh := BoxShape3D.new()
 		sh.size = pt[1]
 		cs.shape = sh
 		cs.position = pt[0]
 		corpo.add_child(cs)
-	# porta (visual de um lado só: de dentro dá pra ver pra fora)
-	var porta := MeshInstance3D.new()
-	var pq := QuadMesh.new()
-	pq.size = Vector2(0.98, 1.92)
-	porta.mesh = pq
-	porta.material_override = _porta_mat
-	porta.position = Vector3(0, 1.0, -0.43)
-	porta.rotation.y = PI   # quad olha pra +Z; vira pra -Z (fora)
-	raiz.add_child(porta)
-	# frestas: duas tábuas finas escuras
+	# guarda-roupa velho (Claude Code, rodada 11): corpo numa malha só + 2 portas de veneziana
+	var mi := MeshInstance3D.new()
+	mi.name = "Armario"
+	mi.mesh = _malha_corpo()
+	mi.material_override = _madeira
+	raiz.add_child(mi)
+	var portas: Array = []
+	for lado in [-1.0, 1.0]:
+		var piv := Node3D.new()
+		piv.name = "PortaE" if lado < 0 else "PortaD"
+		piv.position = Vector3(lado * 0.465, 0.0, -0.425)
+		raiz.add_child(piv)
+		var pm := MeshInstance3D.new()
+		pm.mesh = _malha_porta(-lado)
+		pm.material_override = _porta_mat
+		piv.add_child(pm)
+		portas.append(piv)
+	raiz.set_meta("portas", portas)
+	var som := AudioStreamPlayer3D.new()
+	som.name = "SomPorta"
+	som.unit_size = 4.0
+	som.max_distance = 28.0
+	som.position = Vector3(0, 1.0, -0.45)
+	raiz.add_child(som)
+	raiz.set_meta("som", som)
+	_raizes.append(raiz)
 	var inter: Node3D = Interagivel.new()
 	inter.set("id", l.id)
 	inter.set("prompt_text", "Esconder-se")
@@ -210,3 +222,183 @@ func _construir(l: Dictionary) -> void:
 	inter.set_meta("frente_pos", (l.pos as Vector3) + (l.frente as Vector3) * 1.1)
 	inter.set_meta("yaw", l.yaw)
 	raiz.add_child(inter)
+
+# ------------------------------------------------------------------------------
+# MALHAS (uma por armário para o corpo; a porta é igual em todos, feita uma vez)
+# ------------------------------------------------------------------------------
+static var _corpo_cache: ArrayMesh
+static var _porta_cache: Dictionary = {}
+
+static func _caixa(st: SurfaceTool, c: Vector3, t: Vector3, rx: float = 0.0) -> void:
+	var b := Basis(Vector3.RIGHT, rx)
+	var h := t * 0.5
+	# [normal, eixo u, eixo v, meio-tamanho u, meio-tamanho v, meio-tamanho na normal]
+	var faces := [[Vector3.RIGHT, Vector3.BACK, Vector3.UP, h.z, h.y, h.x], [Vector3.LEFT, Vector3.FORWARD, Vector3.UP, h.z, h.y, h.x],
+		[Vector3.UP, Vector3.RIGHT, Vector3.BACK, h.x, h.z, h.y], [Vector3.DOWN, Vector3.RIGHT, Vector3.FORWARD, h.x, h.z, h.y],
+		[Vector3.BACK, Vector3.LEFT, Vector3.UP, h.x, h.y, h.z], [Vector3.FORWARD, Vector3.RIGHT, Vector3.UP, h.x, h.y, h.z]]
+	for f in faces:
+		var n: Vector3 = f[0]
+		var u: Vector3 = f[1] * float(f[3])
+		var v: Vector3 = f[2] * float(f[4])
+		var o: Vector3 = n * float(f[5])
+		var p := [o - u - v, o + u - v, o + u + v, o - u + v]
+		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		var esc := Vector2(float(f[3]) * 2.0, float(f[4]) * 2.0)
+		for k in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(b * n)
+			st.set_uv(uv[k] * esc)
+			st.add_vertex(c + b * (p[k] as Vector3))
+
+static func _malha_corpo() -> ArrayMesh:
+	if _corpo_cache:
+		return _corpo_cache
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_caixa(st, Vector3(0, 1.04, 0.42), Vector3(0.96, 1.9, 0.04))          # costas
+	for sx in [-1.0, 1.0]:
+		_caixa(st, Vector3(sx * 0.49, 1.04, 0.0), Vector3(0.04, 1.9, 0.88))  # laterais
+		_caixa(st, Vector3(sx * 0.46, 0.05, -0.38), Vector3(0.07, 0.1, 0.07))  # pés da frente
+		_caixa(st, Vector3(sx * 0.46, 0.05, 0.38), Vector3(0.07, 0.1, 0.07))
+	_caixa(st, Vector3(0, 0.1, 0.0), Vector3(1.0, 0.04, 0.88))             # piso
+	_caixa(st, Vector3(0, 1.99, 0.0), Vector3(1.0, 0.04, 0.88))            # teto
+	_caixa(st, Vector3(0, 2.05, -0.02), Vector3(1.1, 0.08, 0.96))          # cornija
+	_caixa(st, Vector3(0, 2.11, -0.02), Vector3(1.04, 0.04, 0.9))
+	_caixa(st, Vector3(0, 0.14, -0.43), Vector3(0.98, 0.08, 0.03))         # rodapé da frente
+	_caixa(st, Vector3(0, 1.95, -0.43), Vector3(0.98, 0.06, 0.03))         # travessa de cima
+	_caixa(st, Vector3(0, 1.05, -0.425), Vector3(0.03, 1.84, 0.03))        # batente do meio
+	_caixa(st, Vector3(0, 1.74, 0.2), Vector3(0.9, 0.025, 0.03))           # cabideiro
+	st.generate_tangents()
+	_corpo_cache = st.commit()
+	return _corpo_cache
+
+# Porta de veneziana: moldura, almofada embaixo e ripas inclinadas em cima (frestas na altura dos olhos).
+# dir = +1: a folha vai do eixo (dobradiça) para +X; -1: para -X.
+static func _malha_porta(dir: float) -> ArrayMesh:
+	if _porta_cache.has(dir):
+		return _porta_cache[dir]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var L := 0.455
+	var cx := dir * L * 0.5
+	_caixa(st, Vector3(dir * 0.03, 1.05, 0), Vector3(0.06, 1.8, 0.025))           # montante da dobradiça
+	_caixa(st, Vector3(dir * (L - 0.03), 1.05, 0), Vector3(0.06, 1.8, 0.025))     # montante de fora
+	_caixa(st, Vector3(cx, 0.2, 0), Vector3(L, 0.08, 0.025))                      # travessa de baixo
+	_caixa(st, Vector3(cx, 1.91, 0), Vector3(L, 0.08, 0.025))                     # travessa de cima
+	_caixa(st, Vector3(cx, 1.0, 0), Vector3(L, 0.07, 0.025))                      # travessa do meio
+	_caixa(st, Vector3(cx, 0.6, 0.003), Vector3(L - 0.1, 0.74, 0.018))            # almofada de baixo (fechada)
+	var y := 1.08
+	while y < 1.84:                                                               # ripas: 0,045 de tábua, fresta de 0,028
+		_caixa(st, Vector3(cx, y + 0.022, 0), Vector3(L - 0.1, 0.045, 0.012), -0.5)
+		y += 0.073
+	_caixa(st, Vector3(dir * (L - 0.07), 1.0, -0.025), Vector3(0.02, 0.1, 0.025))  # puxador
+	st.generate_tangents()
+	var m := st.commit()
+	_porta_cache[dir] = m
+	return m
+
+# ------------------------------------------------------------------------------
+# PORTAS, SONS E O QUE QUEM ESTÁ ESCONDIDO OUVE (só visual/som, todas as máquinas)
+# ------------------------------------------------------------------------------
+const SOM_PORTA := preload("res://audio/esconderijo/porta_armario.ogg")
+const SOM_ARRANCADA := preload("res://audio/esconderijo/porta_arrancada.ogg")
+const SOM_RESPIRA := preload("res://audio/esconderijo/respira_abafada.ogg")
+const SOM_CORACAO := preload("res://audio/esconderijo/coracao.ogg")
+var _raizes: Array[Node3D] = []
+var _antes: Dictionary = {}          # jogador -> escondido_em do quadro anterior
+var _tw: Dictionary = {}             # raiz -> Tween das portas
+var _arrancada: Dictionary = {}      # índice -> true (o padre abriu: fica aberta até o jogador sair)
+var _respira: AudioStreamPlayer
+var _coracao: AudioStreamPlayer
+var _coracao_t := 0.0
+
+func _raiz(k: int) -> Node3D:
+	return _raizes[k] if k >= 0 and k < _raizes.size() else null
+
+func _portas(k: int, ang: float, dur: float, volta_depois: float = -1.0) -> void:
+	var r := _raiz(k)
+	if r == null:
+		return
+	if _tw.has(r) and is_instance_valid(_tw[r]):
+		(_tw[r] as Tween).kill()
+	var ps: Array = r.get_meta("portas")
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(ps[0], "rotation:y", ang, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ps[1], "rotation:y", -ang, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if volta_depois >= 0.0:
+		tw.chain().tween_interval(volta_depois)
+		tw.chain().set_parallel(true)
+		tw.tween_property(ps[0], "rotation:y", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(ps[1], "rotation:y", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+	_tw[r] = tw
+
+func _tocar(k: int, st: AudioStream, vol: float) -> void:
+	var r := _raiz(k)
+	if r == null:
+		return
+	var p: AudioStreamPlayer3D = r.get_meta("som")
+	p.stream = st
+	p.volume_db = vol
+	p.pitch_scale = randf_range(0.92, 1.06)
+	p.play()
+
+# O padre abre na hora do susto (ghost.gd chama em todas as máquinas um pouco antes de pegar)
+func arrancar_porta(k: int) -> void:
+	_arrancada[k] = true
+	_portas(k, 1.9, 0.18)
+	_tocar(k, SOM_ARRANCADA, 4.0)
+
+func _process_visual(dt: float) -> void:
+	var local: Node = null
+	for p in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(p):
+			continue
+		var k: int = int(p.get("escondido_em"))
+		var a: int = int(_antes.get(p, -1))
+		if k != a:
+			if k >= 0:
+				_portas(k, 1.1, 0.35, 0.25)           # abre, entra, fecha
+				_tocar(k, SOM_PORTA, -2.0)
+			elif a >= 0:
+				if _arrancada.get(a, false):
+					_arrancada.erase(a)
+					_portas(a, 1.9, 0.1, 2.5)         # já aberta pelo padre: fecha devagar depois
+				else:
+					_portas(a, 1.1, 0.3, 0.35)
+					_tocar(a, SOM_PORTA, -2.0)
+			_antes[p] = k
+		if p.is_multiplayer_authority():
+			local = p
+	_som_de_dentro(local, dt)
+
+func _som_de_dentro(p: Node, dt: float) -> void:
+	var dentro: bool = p != null and int(p.get("escondido_em")) >= 0 and p.get("is_dead") != true
+	if _respira == null:
+		_respira = AudioStreamPlayer.new()
+		_respira.stream = SOM_RESPIRA
+		_respira.volume_db = -80.0
+		add_child(_respira)
+		_coracao = AudioStreamPlayer.new()
+		_coracao.stream = SOM_CORACAO
+		add_child(_coracao)
+	if not dentro:
+		if _respira.playing:
+			_respira.volume_db = move_toward(_respira.volume_db, -60.0, dt * 40.0)
+			if _respira.volume_db <= -59.0:
+				_respira.stop()
+		return
+	# respiração abafada sempre; coração mais forte e rápido com o padre perto
+	if not _respira.playing:
+		_respira.play()
+		(_respira.stream as AudioStreamOggVorbis).loop = true
+	var dist := 99.0
+	var g := get_tree().get_first_node_in_group("ghost") as Node3D
+	if g and g.visible:
+		dist = g.global_position.distance_to((p as Node3D).global_position)
+	var perto: float = clampf(1.0 - (dist - 2.0) / 18.0, 0.0, 1.0)   # 0 a 20 m, 1 a 2 m
+	_respira.volume_db = move_toward(_respira.volume_db, lerpf(-14.0, -8.0, perto), dt * 30.0)
+	_respira.pitch_scale = lerpf(0.95, 1.2, perto)
+	_coracao_t -= dt
+	if perto > 0.05 and _coracao_t <= 0.0:
+		_coracao_t = lerpf(1.1, 0.45, perto)
+		_coracao.volume_db = lerpf(-16.0, 0.0, perto)
+		_coracao.play()
