@@ -31,4 +31,4 @@ func _physics_process(dt: float) -> void:
 		var d: float = de.distance_to(r["position"])
 		alvo = lerpf(FRACAO_MIN, 1.0, clampf((d - PERTO) / (LONGE - PERTO), 0.0, 1.0))
 	_atual = lerpf(_atual, alvo, clampf(dt * 10.0, 0.0, 1.0))
-	light_energy = _cheia * _atual
+	light_energy = _cheia * _atual * float(get_meta("bateria_fator", 1.0))

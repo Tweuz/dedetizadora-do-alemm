@@ -124,3 +124,10 @@ Scripts em `tests/` (rodam com Godot, SceneTree, sem tela: `--headless --path . 
 Os de rede: abrir DOIS terminais, um com `tests/mp_host.gd` e outro com `tests/mp_client.gd`.
 Os testes esperam `main._on_host_requested("Nome", 1)` e `main._on_join_requested("127.0.0.1", "Nome")`.
 Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais confiáveis com tela.
+
+
+## Lanterna com pilha (rodada 9)
+- Servidor manda: `player.bateria` (0..100). `_bateria_servidor` gasta enquanto a luz está acesa e envia `rpc_bateria` a cada 0,5 s. Em zero apaga e não liga.
+- Item `pilha` (historia.gd `_spawn_pilhas`, sorteio próprio por `dados["semente_pilhas"]`, quantidade por dificuldade) recarrega 50 na hora e não vai ao inventário (item_pickup.gd).
+- Padre: `ghost._vigiar_lanterna` — luz firme por 0,9 s a até 16 m atordoa (`_stun_dur` por dificuldade) e gasta 20 de pilha; depois tem espera. Teste: tests/lanterna.gd.
+- Guarda de rede: abertura.gd, portao.gd e historia._vigiar_jaulas conferem o status da conexão antes de `multiplayer.is_server()` (evitava o erro "multiplayer instance isn't currently active" de quem sai no meio).

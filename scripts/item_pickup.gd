@@ -139,6 +139,13 @@ func _server_process_pickup(player: Node) -> void:
 		return
 	if (player as Node3D).global_position.distance_to(global_position) > 4.5:
 		return
+	# Pilha não vai para o inventário: recarrega a lanterna na hora
+	if item_id == "pilha" and player.has_method("server_recarregar"):
+		if player.server_recarregar():
+			_taken = true
+			picked_up.emit(player)
+			queue_free()
+		return
 	if player.has_method("server_try_add_item"):
 		var added = player.server_try_add_item(item_id, display_name, item_color)
 		if added:

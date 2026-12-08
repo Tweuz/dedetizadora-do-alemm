@@ -54,7 +54,7 @@ func _on_inside_area_body_exited(body: Node) -> void:
 
 func _physics_process(_delta: float) -> void:
 	# Somente o servidor avalia distâncias e coordena a abertura/fechamento por RPC
-	if not multiplayer.is_server() or is_locked or _is_closing_sequence:
+	if (multiplayer.multiplayer_peer == null or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED or not multiplayer.is_server()) or is_locked or _is_closing_sequence:
 		return
 
 	var players = get_tree().get_nodes_in_group("players")

@@ -167,6 +167,7 @@ func _gerar_dados(semente: int) -> void:
 		fus[idx[q]] = true
 	dados = {"fusiveis": fus, "ordem_velas": velas, "ordem_retratos": retr, "cofre": cofre, "caixa": caixa, "ordem_seq": seqs}
 	dados["notas"] = _sortear_notas(r)
+	dados["semente_pilhas"] = semente + 777
 
 # Sorteia onde cada bilhete fica. Devolve {spot_id: nota_id}
 func _sortear_notas(r: RandomNumberGenerator) -> Dictionary:
@@ -212,6 +213,23 @@ func spawn_fixos() -> void:
 		return
 	_fixos_criados = true
 	_spawn_pertence(1, Vector3(-32.0, 1.15, -106.5))
+	_spawn_pilhas()
+
+# Pilhas da lanterna: ficam no chão ao lado de lugares de bilhete (mesma semente = mesmos lugares).
+# Casual tem mais, Pesadelo menos. Gerador próprio para não mexer nos sorteios dos puzzles.
+const PILHAS_POR_DIF: Array[int] = [7, 5, 3]
+func _spawn_pilhas() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(dados.get("semente_pilhas", 1))
+	var lugares: Array = SPOTS.keys()
+	lugares.sort()
+	_embaralhar(lugares, r)
+	var n: int = PILHAS_POR_DIF[clampi(dificuldade(), 0, 2)]
+	for i in range(mini(n, lugares.size())):
+		var p: Vector3 = SPOTS[lugares[i]][1]
+		# ao lado do bilhete (não em cima do poste), no chão
+		var y: float = p.y + 0.3
+		_spawn_item("pilha", "Pilha", Vector3(p.x + 0.8, y, p.z + 0.5), Color(0.2, 0.7, 0.3))
 
 func _spawn_pertence(n: int, pos: Vector3) -> void:
 	_spawn_item("pertence_%d" % n, NOMES_PERTENCES[n - 1], pos, Color(0.95, 0.8, 0.35))
@@ -600,7 +618,7 @@ func _jaulas_mundo() -> Node:
 var _sem_ajuda: Dictionary = {}
 
 func _vigiar_jaulas(delta: float) -> void:
-	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+	if multiplayer.multiplayer_peer == null or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED or not multiplayer.is_server():
 		return
 	var jm: Node = _jaulas_mundo()
 	if jm == null:

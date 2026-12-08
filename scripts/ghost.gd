@@ -184,6 +184,7 @@ func _aplicar_dificuldade() -> void:
 	if h and h.has_method("dificuldade"):
 		d = h.dificuldade()
 	print("[FANTASMA] Dificuldade: ", ["Casual", "Médio", "Pesadelo"][d])
+	_stun_dur = [5.0, 4.0, 2.5][clampi(d, 0, 2)]
 	if d == 0:
 		patrol_speed *= 0.8
 		chase_speed *= 0.82
@@ -697,6 +698,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_lock_t = 0.0
 
+	# Atordoado pela lanterna: fica parado
+	if _stun_t > 0.0:
+		_stun_t -= delta
+		velocity = Vector3.ZERO
+		if _stun_t <= 0.0 and current_state == State.CHASE:
+			_enter_search()
+		return
+	_vigiar_lanterna(delta)
+
 	_vigiar_olhares(delta)
 	_vigiar_voz(delta)
 
@@ -1153,6 +1163,62 @@ func _sorrir() -> void:
 # sorri e fala o nome do jogador. Acordado, em seguida ele parte pra cima.
 var _olhado_t: Dictionary = {}
 var _fala_cd: float = 8.0
+
+# ------------------------------------------------------------------------------
+# LANTERNA NA CARA: luz firme no padre por ~1 s o atordoa (gasta pilha de quem acendeu).
+# Depois há um tempo em que ele não pode ser atordoado de novo.
+# ------------------------------------------------------------------------------
+const LUZ_TEMPO := 0.9
+const LUZ_ALCANCE := 16.0
+const LUZ_COS := 0.93
+var _stun_t: float = 0.0
+var _stun_cd: float = 0.0
+var _stun_dur: float = 4.0
+var _luz_t: Dictionary = {}
+const LUZ_CUSTO := 20.0
+
+func atordoado() -> bool:
+	return _stun_t > 0.0
+
+func _luz_no_padre(p: CharacterBody3D) -> bool:
+	var luz = p.get("flashlight")
+	if luz == null or not luz.visible or float(p.get("bateria")) <= 0.0:
+		return false
+	var cam := p.get_node_or_null("Head/Camera3D") as Camera3D
+	if cam == null:
+		return false
+	var ate_ele: Vector3 = (global_position + Vector3(0, 1.2, 0)) - cam.global_position
+	if ate_ele.length() > LUZ_ALCANCE:
+		return false
+	if (-cam.global_transform.basis.z).dot(ate_ele.normalized()) < LUZ_COS:
+		return false
+	return _line_of_sight_reason(p) == "enxerga"
+
+func _vigiar_lanterna(delta: float) -> void:
+	if _stun_cd > 0.0:
+		_stun_cd -= delta
+		_luz_t.clear()
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(p) or not (p is CharacterBody3D) or p.get("is_dead") == true:
+			continue
+		if _luz_no_padre(p):
+			_luz_t[p] = float(_luz_t.get(p, 0.0)) + delta
+			if float(_luz_t[p]) >= LUZ_TEMPO:
+				_atordoar_com_luz(p)
+				return
+		else:
+			_luz_t[p] = maxf(0.0, float(_luz_t.get(p, 0.0)) - delta * 2.0)
+
+func _atordoar_com_luz(p: CharacterBody3D) -> void:
+	_luz_t.clear()
+	_stun_t = _stun_dur
+	_stun_cd = _stun_dur + 10.0
+	velocity = Vector3.ZERO
+	if p.has_method("server_gastar_bateria"):
+		p.server_gastar_bateria(LUZ_CUSTO)
+	print("[FANTASMA] Atordoado pela lanterna por %.1f s" % _stun_dur)
+	_grito_chase.rpc()
 
 func _vigiar_olhares(delta: float) -> void:
 	if _fala_cd > 0.0:

@@ -101,7 +101,7 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	# Somente o servidor executa a verificação e coordena o teleporte seguro
-	if not multiplayer.is_server():
+	if multiplayer.multiplayer_peer == null or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED or not multiplayer.is_server():
 		return
 
 	var players = get_tree().get_nodes_in_group("players")

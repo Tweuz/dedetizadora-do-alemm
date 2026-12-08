@@ -790,7 +790,88 @@ func set_player_name(p_name: String) -> void:
 	player_name = p_name
 
 func toggle_flashlight() -> void:
+	# Sem pilha não liga (o servidor também confere em _bateria_servidor)
+	if not flashlight.visible and bateria <= 0.0:
+		_aviso("Lanterna sem pilha")
+		return
 	set_flashlight_state.rpc(not flashlight.visible)
+
+# ------------------------------------------------------------------------------
+# PILHA DA LANTERNA (o servidor manda: gasta enquanto acesa, gasta mais ao
+# espantar o padre, e a pilha achada no mapa recarrega)
+# ------------------------------------------------------------------------------
+const BATERIA_MAX := 100.0
+const BATERIA_DRENO := 100.0 / 480.0   # por segundo ligada: ~8 min de luz contínua
+const BATERIA_PILHA := 50.0            # quanto uma pilha recarrega
+const BATERIA_FRACA := 20.0            # abaixo disso a luz enfraquece
+var bateria: float = BATERIA_MAX
+var _bat_envio: float = 0.0
+
+func _process(delta: float) -> void:
+	_bateria_servidor(delta)
+
+# Roda só no servidor, para todos os jogadores (a luz ligada/desligada chega a todos por rpc)
+func _bateria_servidor(delta: float) -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	if is_dead or flashlight == null or not flashlight.visible:
+		return
+	bateria = maxf(0.0, bateria - BATERIA_DRENO * delta)
+	_bat_envio -= delta
+	if bateria <= 0.0:
+		_enviar_bateria()
+		set_flashlight_state.rpc(false)
+		rpc_aviso.rpc_id(name.to_int(), "A pilha acabou. Procure uma pilha")
+	elif _bat_envio <= 0.0:
+		_enviar_bateria()
+
+func _enviar_bateria() -> void:
+	_bat_envio = 0.5
+	rpc_bateria.rpc(bateria)
+
+@rpc("any_peer", "call_local", "unreliable")
+func rpc_bateria(valor: float) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	bateria = clampf(valor, 0.0, BATERIA_MAX)
+	# lanterna_perto.gd lê isto: pilha fraca = luz mais fraca
+	if flashlight:
+		var f: float = 1.0
+		if bateria < BATERIA_FRACA:
+			f = lerpf(0.3, 1.0, bateria / BATERIA_FRACA)
+		flashlight.set_meta("bateria_fator", f)
+
+func server_gastar_bateria(qtd: float) -> void:
+	if not multiplayer.is_server():
+		return
+	bateria = maxf(0.0, bateria - qtd)
+	_enviar_bateria()
+	if bateria <= 0.0 and flashlight and flashlight.visible:
+		set_flashlight_state.rpc(false)
+
+# Chamado pelo item "pilha": devolve false se a pilha já está cheia (não gasta o item)
+func server_recarregar(qtd: float = BATERIA_PILHA) -> bool:
+	if not multiplayer.is_server() or is_dead:
+		return false
+	if bateria >= BATERIA_MAX - 0.5:
+		rpc_aviso.rpc_id(name.to_int(), "A lanterna já está carregada")
+		return false
+	bateria = minf(BATERIA_MAX, bateria + qtd)
+	_enviar_bateria()
+	rpc_aviso.rpc_id(name.to_int(), "Pilha nova na lanterna (%d%%)" % int(bateria))
+	return true
+
+func _aviso(txt: String) -> void:
+	if inventory_status_label:
+		inventory_status_label.text = txt
+		inventory_status_label.visible = true
+		_status_clear_timer = 2.0
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_aviso(txt: String) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1] or not is_multiplayer_authority():
+		return
+	_aviso(txt)
 
 @rpc("call_local", "reliable")
 func set_flashlight_state(is_on: bool) -> void:

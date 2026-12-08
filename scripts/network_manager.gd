@@ -444,6 +444,7 @@ func spawn_item_in_world(item_id: String, display_name: String, pos: Vector3, cu
 			"arma": final_color = Color(0.15, 0.15, 0.2)
 			"bala": final_color = Color(0.95, 0.7, 0.1)
 			"seringa": final_color = Color(0.4, 0.95, 0.5)
+			"pilha": final_color = Color(0.2, 0.7, 0.3)
 			_:
 				if item_id.begins_with("item_pentagrama"):
 					final_color = Color(0.9, 0.1, 0.3)

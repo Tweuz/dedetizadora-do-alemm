@@ -38,6 +38,7 @@ static func construir(item_id: String, cor: Color = Color(0.6, 0.6, 0.6)) -> Nod
 			"bala": _balas(n)
 			"seringa": _seringa(n)
 			"livro": _livro(n)
+			"pilha": _pilha(n)
 			"extra": _quebrado(n)
 			"pertence_1": _alianca(n)
 			"pertence_2": _chapeu(n)
@@ -234,6 +235,13 @@ static func _seringa(n: Node3D) -> void:
 	_cil(r, Vector3(0, 0.155, 0), 0.025, 0.025, 0.01, metal, Vector3.ZERO, 6)
 	_box(r, Vector3(0, -0.08, 0), Vector3(0.06, 0.008, 0.02), metal)              # aba
 	_cil(r, Vector3(0, -0.13, 0), 0.002, 0.002, 0.08, metal, Vector3.ZERO, 3)     # agulha
+
+static func _pilha(n: Node3D) -> void:
+	# duas pilhas AA deitadas: corpo verde com a ponta de metal
+	for k in range(2):
+		var z: float = -0.035 + 0.07 * k
+		_cil(n, Vector3(0, 0.03, z), 0.028, 0.028, 0.16, _cor(Color(0.15, 0.55, 0.2), 0.5, 0.2, 0.0), Vector3(0, 0, PI / 2.0))
+		_cil(n, Vector3(0.085, 0.03, z), 0.012, 0.012, 0.025, _ferro(Color(0.8, 0.8, 0.82)), Vector3(0, 0, PI / 2.0))
 
 static func _livro(n: Node3D) -> void:
 	var capa := _cor(Color(0.35, 0.16, 0.06))
