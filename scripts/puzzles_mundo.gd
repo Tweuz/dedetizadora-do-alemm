@@ -710,7 +710,7 @@ func _construir_subsolo_fundo() -> void:
 		_interagivel(self, "fus_%d" % i, "Mexer no interruptor", Vector3(pos.x, pos.y, -57.4), Vector3(0.8, 1.0, 0.9))
 	# porta da cela (desce do teto até o chão; sobe quando a energia volta)
 	_porta_fundo = _caixa(self, Sub2.PORTA_COFRE_POS, Vector3(2.1, 2.8, 0.18), _ferro(Color(0.2, 0.2, 0.22), 0.45), true)
-	_rotulo(_porta_fundo, "SEM ENERGIA", Vector3(0, 0.3, 0.12), 0.0, 30, Color(0.9, 0.3, 0.25))
+	_rotulo(_porta_fundo, "SEM ENERGIA\nLigue os fusíveis\nna casa de força", Vector3(0, 0.3, 0.12), 0.0, 24, Color(0.9, 0.3, 0.25))
 
 func _fusivel_visual(i: int, ligado: bool) -> void:
 	if i < 0 or i >= _fus_pivos.size():
@@ -779,7 +779,7 @@ func _armario(nome: String, centro: Vector3, de_frente: Vector3) -> void:
 	_caixa(raiz, Vector3(-0.5, 0, 0), Vector3(0.06, 1.9, 0.7), m, true)       # lado
 	_caixa(raiz, Vector3(0.5, 0, 0), Vector3(0.06, 1.9, 0.7), m, true)        # lado
 	_caixa(raiz, Vector3(0, 0.95, 0), Vector3(1.06, 0.06, 0.7), m, true)      # topo
-	_caixa(raiz, Vector3(0, -0.78, 0), Vector3(0.94, 0.05, 0.64), m, false)    # prateleira (o pertence fica nela)
+	_caixa(raiz, Vector3(0, -0.78, 0), Vector3(0.94, 0.05, 0.64), m, true)    # prateleira (o pertence fica nela; COM colisão: o item se assenta nela e não no chão, embaixo dela)
 	var porta := Node3D.new()
 	porta.position = Vector3(-0.5, 0, 0.36)   # dobradiça no lado esquerdo
 	raiz.add_child(porta)
