@@ -32,10 +32,8 @@ func _process(_d: float) -> bool:
 	if step == 2 and t - get_meta("t2") > 2.0:
 		step = 3
 	if step >= 3 and is_instance_valid(eu):
-		var al = main.find_child("AlcapaoFerro", true, false)
-		if al and not visto_alcapao:
-			for c in al.get_children():
-				if c.get("id") == "corda_descer": visto_alcapao = true; print("CLIENTE OK alçapão aberto sincronizou (corda criada)")
+		if not visto_alcapao and h and h.tem("porta_subsolo_aberta"):
+			visto_alcapao = true; print("CLIENTE OK grade do subsolo aberta sincronizou")
 		if eu.get("_carregado_por") != null:
 			carregou += 1
 			if eu.global_position.distance_to(g.global_position) < 2.5: perto += 1

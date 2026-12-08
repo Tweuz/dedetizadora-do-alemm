@@ -756,5 +756,5 @@ zip novo no fim.
     da árvore (fim de partida) -> erro "is_server on a null value".
   - tests/mp_client.gd: abria o bilhete durante a cena da abertura (jogador já travado) e mexia na cena velha depois que o
     host fechava; agora testa o leitor depois de solto e para quando o host sai.
-  - [ ] tests/mp_host.gd está velho: espera o padre perseguir o cliente parado logo depois da cena do portão, mas o padre
-    ainda está travado na cena e depois sai andando (o cliente fica atrás dele). Também procura a "corda" que foi removida.
+  - [x] tests/mp_host.gd + mp_client.gd atualizados: a captura vem logo depois do teleporte e a jaula fica perto, então o
+    host conta a carga desde o teleporte (antes começava tarde e dava 0); a "corda" virou a grade do subsolo. 3 rodadas OK.
