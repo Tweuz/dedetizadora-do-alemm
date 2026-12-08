@@ -668,7 +668,15 @@ zip novo no fim.
 - [x] Rede: o servidor não conseguia apagar a lanterna de um cliente sem pilha (RPC "authority"); corrigido (dono ou
   servidor). Teste de 2 terminais: tests/mp_lanterna.gd (pilha do cliente gasta e chega, ícone, luz fraca do outro).
 - [x] Parte C: faróis da van acesos (estrada), Dica no rodapé e mais curta, inventário some com o bilhete aberto.
-- [ ] Parte B (monstro): Blender conectado (porta 9876). 4 candidatos CC BY em docs/rodada9_candidatos_monstro.jpg;
-  esperando o Mateus escolher. FPS "antes" medido (Baixo/Alto) para comparar.
+- [x] Parte B (monstro): o Mateus trocou o Wendigo pelo PADRE QUEIMADO (Padre Eugênio, morto no incêndio). Candidatos em
+  docs/rodada9_candidatos_padre_queimado.jpg; escolhido "Charred Spirit" (Vasian-Digital3D, CC BY 4.0, 21 mil triângulos,
+  esqueleto de 139 ossos). No Blender: pele de carvão com brasa, batina rasgada presa no esqueleto, olhos em brasa; a
+  animação de 30 s virou 5 clipes (parado, andar, correr, atacar, atordoado), sem andar sozinho e virados para a frente
+  (não precisou de Mixamo). `assets/padre_queimado/padre_queimado.glb` (3,7 MB); .blend em fonte/.
+  `padre_monstro.FORMA = "queimado"`; o "esticado" é o plano B (e entra sozinho se o .glb faltar). Clipe pelo estado:
+  atordoado (lanterna), atacar (quando encara/sorri), correr/andar pela velocidade, parado. Teste: tests/padre_queimado.gd.
+  FPS com ele na frente da câmera: igual ao antigo (Fraco ~73-74, Baixo ~73, Alto ~37 nos dois, nessa vista pesada).
+- [ ] Falta conferir jogando: parado ele fica curvado de cabeça baixa (os olhos só aparecem correndo/atacando); as
+  transições entre clipes são cortes de 0,25 s; a cena do padre carregando o jogador usa o clipe "andar".
 - [ ] Para o Claude do navegador: atordoar com a lanterna sempre termina a perseguição (o padre entra em busca e perde o
   jogador no Casual/Médio); talvez no Pesadelo ele devesse voltar a perseguir se ainda vê o jogador.
