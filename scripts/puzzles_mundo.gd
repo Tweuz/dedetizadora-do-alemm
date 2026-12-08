@@ -40,7 +40,6 @@ var _pent_marcas: Array[Node3D] = []   # modelo do pertence em cada ponta (apare
 var _diario: Node3D = null
 var _diario_inter: Node3D = null
 var _cofre_led: MeshInstance3D = null
-var _caixa_led: MeshInstance3D = null
 var _tentativas: Dictionary = {}   # "cofre"/"caixa" -> Label3D
 var _alcapao_tampa: Node3D
 var _notas_criadas: bool = false
@@ -79,7 +78,6 @@ func _process(_d: float) -> void:
 # Visual provisório (caixas e cilindros): o Claude Code troca por modelos de verdade.
 # ==============================================================================
 var _espelhos: Array = []
-var _espelho_luzes: Array = []
 var _vela_ritual: Node3D = null
 
 func _construir_novos() -> void:
@@ -89,28 +87,10 @@ func _construir_novos() -> void:
 	# torneado pendurado num cabeçote, corda que desce do braço. Balança a cada toque (`_balancar_sino`).
 	# Fica a oeste do altar, longe do candelabro (-2,6) e dos bancos (z -39).
 	_construir_sino(madeira)
-	# ESPELHOS na sala sul (3 de pé, giram de 45 em 45 graus)
-	var xs: Array[float] = [12.6, 15.0, 17.4]
-	for i in range(3):
-		var raiz := Node3D.new()
-		raiz.position = Vector3(xs[i], Y_SUBSOLO, -17.0)
-		add_child(raiz)
-		_caixa(raiz, Vector3(0, 0.05, 0), Vector3(0.7, 0.1, 0.5), madeira)
-		var esp := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.9, 1.7, 0.05)
-		esp.mesh = bm
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.7, 0.8, 0.85)
-		m.metallic = 1.0
-		m.roughness = 0.08
-		esp.material_override = m
-		esp.position = Vector3(0, 1.0, 0)
-		raiz.add_child(esp)
-		_espelhos.append(raiz)
-		var luz := _luz_indicador(self, Vector3(xs[i], Y_SUBSOLO + 2.1, -17.0))
-		_espelho_luzes.append(luz)
-		_interagivel(self, "espelho_%d" % i, "Girar o espelho", Vector3(xs[i], Y_SUBSOLO + 1.0, -16.3), Vector3(1.3, 1.8, 1.0))
+	# ESPELHOS na sala sul (rodada 12, Claude Code): base de ferro fixa, forquilha e espelho com moldura que
+	# giram juntos (de 45 em 45 graus, animado). O feixe de luz sai da pedra da parede oeste e vai de espelho
+	# em espelho até o olho de vidro da caixa de ferro, só até `espelhos_alcance` (ver `_feixe_alcance`).
+	_construir_espelhos(madeira)
 	# VELA DO RITUAL (altar da capela, do outro lado do sino)
 	_vela_ritual = Node3D.new()
 	_vela_ritual.position = Vector3(4.0, 0.2, -41.4)
@@ -222,6 +202,181 @@ func _balancar_sino(forca: float) -> void:
 		ang *= 0.62
 		dur *= 0.94
 	_sino_tw.tween_property(_sino_pivo, "rotation:x", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+
+# ------------------------------------------------------------------------------
+# ESPELHOS E LUZ (sala sul): modelo, giro suave e o feixe
+# ------------------------------------------------------------------------------
+const ESP_XS: Array[float] = [12.6, 15.0, 17.4]
+const ESP_Z := -17.0
+const ESP_Y := Y_SUBSOLO + 1.05                 # altura do centro do espelho (e do feixe)
+const FEIXE_FONTE := Vector3(11.3, ESP_Y, ESP_Z)     # pedra com a luz, na parede oeste
+const FEIXE_OLHO := Vector3(16.15, ESP_Y, -13.63)    # olho de vidro na frente da caixa de ferro
+var _esp_tw: Dictionary = {}
+var _feixes: Array = []          # 4 trechos: fonte->0, 0->1, 1->2, 2->olho
+var _esp_brilho: Array = []      # mancha de luz no centro de cada espelho
+var _feixe_mat_forte: StandardMaterial3D
+var _feixe_mat_fraco: StandardMaterial3D
+var _olho_mat: StandardMaterial3D
+var _olho_luz: OmniLight3D
+
+func _mat_feixe(energia: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.75, 0.86, 1.0, energia)
+	return m
+
+# Cilindro fino de `a` até `b` (o feixe); um tubo de dentro forte e um halo largo fraco.
+func _trecho_feixe(a: Vector3, b: Vector3) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = (a + b) / 2.0
+	var d: Vector3 = b - a
+	var y_eixo := d.normalized()
+	var x_eixo := y_eixo.cross(Vector3.UP if absf(y_eixo.y) < 0.9 else Vector3.RIGHT).normalized()
+	n.basis = Basis(x_eixo, y_eixo, x_eixo.cross(y_eixo).normalized())
+	for r in [0.011, 0.034]:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = r
+		cm.bottom_radius = r
+		cm.height = d.length()
+		cm.radial_segments = 8
+		cm.rings = 0
+		mi.mesh = cm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("halo", r > 0.03)
+		n.add_child(mi)
+	return n
+
+func _construir_espelhos(madeira: Material) -> void:
+	var ferro := _ferro(Color(0.16, 0.15, 0.15), 0.5)
+	var vidro := StandardMaterial3D.new()
+	vidro.albedo_color = Color(0.62, 0.68, 0.72)
+	vidro.metallic = 1.0
+	vidro.roughness = 0.06
+	vidro.emission_enabled = true
+	vidro.emission = Color(0.55, 0.65, 0.8)
+	vidro.emission_energy_multiplier = 0.08   # um reflexo fraco: no escuro o espelho não some
+	_feixe_mat_forte = _mat_feixe(0.6)
+	_feixe_mat_fraco = _mat_feixe(0.16)
+	for i in range(3):
+		var base := Node3D.new()
+		base.position = Vector3(ESP_XS[i], Y_SUBSOLO, ESP_Z)
+		add_child(base)
+		_cilindro(base, Vector3(0, 0.05, 0), 0.3, 0.34, 0.1, ferro, 12)
+		_cilindro(base, Vector3(0, 0.17, 0), 0.12, 0.2, 0.14, ferro, 10)
+		_cilindro(base, Vector3(0, 0.32, 0), 0.04, 0.04, 0.2, ferro, 8)
+		# parte que gira: forquilha + espelho com moldura
+		var giro := Node3D.new()
+		giro.name = "Espelho_%d" % i
+		giro.position = Vector3(0, 0.42, 0)
+		base.add_child(giro)
+		_caixa(giro, Vector3(0, 0.0, 0), Vector3(1.1, 0.06, 0.08), ferro)
+		for lado in [-1.0, 1.0]:
+			_caixa(giro, Vector3(lado * 0.53, 0.62, 0), Vector3(0.05, 1.26, 0.07), ferro)
+			var pino := _cilindro(giro, Vector3(lado * 0.5, ESP_Y - Y_SUBSOLO - 0.42, 0), 0.03, 0.03, 0.06, ferro, 8)
+			pino.rotation.z = PI / 2.0
+		var placa := Node3D.new()
+		placa.position = Vector3(0, ESP_Y - Y_SUBSOLO - 0.42, 0)
+		placa.rotation.x = deg_to_rad(-4.0)   # levemente inclinado, como espelho de pé
+		giro.add_child(placa)
+		var vm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.84, 1.08, 0.02)
+		vm.mesh = bm
+		vm.material_override = vidro
+		placa.add_child(vm)
+		_caixa(placa, Vector3(0, 0, -0.025), Vector3(0.9, 1.14, 0.03), madeira)          # costas
+		for b in [[Vector3(0, 0.57, 0), Vector3(0.96, 0.07, 0.06)], [Vector3(0, -0.57, 0), Vector3(0.96, 0.07, 0.06)],
+				[Vector3(-0.46, 0, 0), Vector3(0.07, 1.2, 0.06)], [Vector3(0.46, 0, 0), Vector3(0.07, 1.2, 0.06)]]:
+			_caixa(placa, b[0], b[1], madeira)
+		# mancha de luz onde o feixe bate
+		var mancha := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.05
+		sm.height = 0.1
+		sm.radial_segments = 10
+		sm.rings = 5
+		mancha.mesh = sm
+		mancha.material_override = _feixe_mat_forte
+		mancha.position = Vector3(0, ESP_Y - Y_SUBSOLO - 0.42, 0)
+		mancha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mancha.visible = false
+		giro.add_child(mancha)
+		_esp_brilho.append(mancha)
+		_espelhos.append(giro)
+		_interagivel(self, "espelho_%d" % i, "Girar o espelho", Vector3(ESP_XS[i], Y_SUBSOLO + 1.0, -16.3), Vector3(1.3, 1.8, 1.0))
+	# a fonte: pedra redonda na parede oeste com um cristal aceso
+	var pedra := _tex("pedra", Color(0.45, 0.45, 0.42), 0.8)
+	var fonte := _cilindro(self, FEIXE_FONTE + Vector3(-0.02, 0, 0), 0.26, 0.26, 0.08, pedra, 14)
+	fonte.rotation.z = PI / 2.0
+	var cristal := MeshInstance3D.new()
+	var cs := SphereMesh.new()
+	cs.radius = 0.07
+	cs.height = 0.14
+	cs.radial_segments = 8
+	cs.rings = 4
+	cristal.mesh = cs
+	cristal.material_override = _cor(Color(0.7, 0.85, 1.0), 4.0)
+	cristal.position = FEIXE_FONTE + Vector3(0.06, 0, 0)
+	add_child(cristal)
+	var luz_fonte := OmniLight3D.new()
+	luz_fonte.light_color = Color(0.7, 0.82, 1.0)
+	luz_fonte.light_energy = 0.6
+	luz_fonte.omni_range = 2.2
+	luz_fonte.shadow_enabled = false
+	luz_fonte.position = FEIXE_FONTE + Vector3(0.3, 0, 0)
+	add_child(luz_fonte)
+	# trechos do feixe
+	var pts: Array = [FEIXE_FONTE + Vector3(0.1, 0, 0)]
+	for i in range(3):
+		pts.append(Vector3(ESP_XS[i], ESP_Y, ESP_Z))
+	pts.append(FEIXE_OLHO)
+	for k in range(4):
+		_feixes.append(_trecho_feixe(pts[k], pts[k + 1]))
+	_feixe_alcance(0)
+
+func _feixe_alcance(alcance: int) -> void:
+	for k in range(_feixes.size()):
+		var n: Node3D = _feixes[k]
+		# o 1º trecho (fonte -> espelho 0) sempre aparece: fraco enquanto o espelho 0 está errado
+		n.visible = k == 0 or alcance >= k
+		var forte: bool = alcance >= k + 1 or (k == 3 and alcance >= 3)
+		for mi in n.get_children():
+			var halo: bool = mi.get_meta("halo", false)
+			mi.material_override = (_feixe_mat_forte if forte else _feixe_mat_fraco) if not halo else (_feixe_mat_fraco if forte else null)
+			mi.visible = not halo or forte
+	for i in range(_esp_brilho.size()):
+		(_esp_brilho[i] as MeshInstance3D).visible = alcance >= i
+		(_esp_brilho[i] as MeshInstance3D).material_override = _feixe_mat_forte if alcance > i else _feixe_mat_fraco
+	if _olho_mat:
+		_olho_mat.emission_energy_multiplier = 4.0 if alcance >= 3 else 0.15
+	if _olho_luz:
+		_olho_luz.visible = alcance >= 3
+
+# Pose "certa" de cada espelho (o vidro, +z local, de frente para o feixe): o 0 e o 1 viram o vidro para o
+# feixe (oeste) e para a entrada (norte), dá pra ver o feixe bater; o 2 reflete de verdade para o olho da caixa.
+# O que aparece é a pose certa + (valor - certo) * 45 graus: no ângulo certo o espelho sempre "faz sentido".
+const ESP_POSE: Array[float] = [-150.0, -150.0, -55.0]
+func _girar_espelho(q: int, valor: int, animar: bool = true) -> void:
+	var g: Node3D = _espelhos[q]
+	var certos: Array = _h.dados.get("espelhos", [0, 0, 0]) if _h else [0, 0, 0]
+	var certo: int = int(certos[q]) if q < certos.size() else 0
+	var alvo: float = deg_to_rad(ESP_POSE[q] + (valor - certo) * 45.0)
+	var delta: float = wrapf(alvo - g.rotation.y, -PI, PI)
+	var tw_velho: Tween = _esp_tw.get(q)
+	if tw_velho and tw_velho.is_valid():
+		tw_velho.kill()
+	if not _pronto or not animar:
+		g.rotation.y = alvo
+		return
+	var tw := create_tween()
+	tw.tween_property(g, "rotation:y", g.rotation.y + delta, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_esp_tw[q] = tw
+	_efeito("disco", g.global_position + Vector3(0, 0.6, 0), 0.0)
 
 var _sino_gen: int = 0
 func _tocar_sino() -> void:
@@ -1016,17 +1171,72 @@ func _alavanca_visual(id: String, ligada: bool) -> void:
 # ==============================================================================
 
 func _construir_caixa_ferro() -> void:
+	# Rodada 12: sem discos nem botão (o puzzle virou o dos espelhos). A caixa é um cofre com porta que abre
+	# em `caixa_aberto`; o olho de vidro à direita acende quando o feixe chega.
 	var ferro := _ferro(Color(0.14, 0.14, 0.16), 0.45)
+	var zf: float = -20.9 + CAIXA_DZ   # frente da caixa
 	_caixa(self, Vector3(15.0, Y_SUBSOLO + 0.65, -20.6 + CAIXA_DZ), Vector3(2.9, 1.3, 0.6), ferro, true)
-	_rebites(Vector3(15.0, Y_SUBSOLO + 0.65, -20.9 + CAIXA_DZ), 2.8, 1.2, Vector3(0, 0, -1), _ferro(Color(0.2, 0.2, 0.22), 0.4))
+	_rebites(Vector3(15.0, Y_SUBSOLO + 0.65, zf), 2.8, 1.2, Vector3(0, 0, -1), _ferro(Color(0.2, 0.2, 0.22), 0.4))
 	_caixa(self, Vector3(15.0, Y_SUBSOLO + 1.33, -20.6 + CAIXA_DZ), Vector3(3.0, 0.06, 0.66), ferro)
 	for cx in [13.65, 16.35]:
 		_caixa(self, Vector3(cx, Y_SUBSOLO + 0.03, -20.6 + CAIXA_DZ), Vector3(0.2, 0.06, 0.66), ferro)   # sapatas
-	_caixa_led = _luz_indicador(self, Vector3(16.2, Y_SUBSOLO + 1.05, -20.92 + CAIXA_DZ))
-	for i in range(6):
-		_disco(self, "caixa_d%d" % i, Vector3(15.75 - i * 0.3, Y_SUBSOLO + 0.7, -20.9 + CAIXA_DZ), PI, "Girar o disco", 0.26)
-	_botao_ok(self, "caixa_ok", Vector3(13.85, Y_SUBSOLO + 0.7, -20.9 + CAIXA_DZ), PI)
-	_tentativas["caixa"] = _rotulo(self, "Tentativas: 2", Vector3(15.0, Y_SUBSOLO + 1.1, -20.92 + CAIXA_DZ), PI, 30, Color(0.7, 0.9, 0.7))
+	# buraco escuro atrás da porta e a porta (dobradiça à esquerda de quem olha)
+	_caixa(self, Vector3(14.9, Y_SUBSOLO + 0.62, zf - 0.006), Vector3(1.0, 0.82, 0.01), _cor(Color(0.02, 0.02, 0.02)))
+	_caixa_porta = Node3D.new()
+	_caixa_porta.position = Vector3(15.45, Y_SUBSOLO + 0.62, zf - 0.03)
+	add_child(_caixa_porta)
+	var porta_mat := _ferro(Color(0.2, 0.19, 0.19), 0.4)
+	_caixa(_caixa_porta, Vector3(-0.55, 0, 0), Vector3(1.1, 0.9, 0.04), porta_mat)
+	for y in [-0.3, 0.3]:
+		_caixa(_caixa_porta, Vector3(-0.02, y, -0.01), Vector3(0.08, 0.14, 0.06), ferro)   # dobradiças
+	var roda := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.1
+	tm.outer_radius = 0.13
+	tm.rings = 12
+	tm.ring_segments = 6
+	roda.mesh = tm
+	roda.material_override = _cor(Color(0.45, 0.36, 0.16), 0.0, 0.35)
+	roda.rotation.x = PI / 2.0
+	roda.position = Vector3(-0.55, 0, -0.05)
+	_caixa_porta.add_child(roda)
+	for k in range(3):
+		var raio := _caixa(_caixa_porta, Vector3(-0.55, 0, -0.05), Vector3(0.24, 0.02, 0.02), roda.material_override)
+		raio.rotation.z = k * PI / 3.0
+	# olho de vidro (recebe o feixe) com aro de latão
+	var aro := _cilindro(self, FEIXE_OLHO + Vector3(0, 0, 0.02), 0.11, 0.11, 0.04, _cor(Color(0.45, 0.36, 0.16), 0.0, 0.35), 12)
+	aro.rotation.x = PI / 2.0
+	_olho_mat = StandardMaterial3D.new()
+	_olho_mat.albedo_color = Color(0.5, 0.65, 0.9)
+	_olho_mat.roughness = 0.1
+	_olho_mat.emission_enabled = true
+	_olho_mat.emission = Color(0.7, 0.85, 1.0)
+	_olho_mat.emission_energy_multiplier = 0.15
+	var olho := _cilindro(self, FEIXE_OLHO, 0.08, 0.08, 0.03, _olho_mat, 12)
+	olho.rotation.x = PI / 2.0
+	_olho_luz = OmniLight3D.new()
+	_olho_luz.light_color = Color(0.7, 0.82, 1.0)
+	_olho_luz.light_energy = 1.2
+	_olho_luz.omni_range = 3.0
+	_olho_luz.shadow_enabled = false
+	_olho_luz.position = FEIXE_OLHO + Vector3(0, 0, -0.4)
+	_olho_luz.visible = false
+	add_child(_olho_luz)
+
+var _caixa_porta: Node3D = null
+var _caixa_porta_tw: Tween = null
+func _abrir_caixa(animar: bool) -> void:
+	if _caixa_porta == null:
+		return
+	var alvo: float = deg_to_rad(-105.0)   # a porta vai de x 15,45 para -x: ângulo negativo abre para fora
+	if _caixa_porta_tw and _caixa_porta_tw.is_valid():
+		_caixa_porta_tw.kill()
+	if not animar:
+		_caixa_porta.rotation.y = alvo
+		return
+	_caixa_porta_tw = create_tween()
+	_caixa_porta_tw.tween_interval(0.6)
+	_caixa_porta_tw.tween_property(_caixa_porta, "rotation:y", alvo, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 # Armários do subsolo: guardam os pertences 2 e 3 e só abrem quando o puzzle é resolvido
 var _armarios: Dictionary = {}
@@ -1479,18 +1689,19 @@ func _selo_visual(k: int, aceso: bool) -> void:
 func _on_mudou(id: String, valor) -> void:
 	if id == "semente":
 		_construir_notas()
+		# os ângulos certos dos espelhos vêm com a semente: refaz a pose (sem animar)
+		for q in range(_espelhos.size()):
+			_girar_espelho(q, int(_h.estado.get("espelho_%d" % q, 0)) if _h else 0, false)
 	elif id == "sino_toque":
 		_tocar_sino()
 	elif id.begins_with("espelho_") and id != "espelhos_alcance":
 		var q: int = id.get_slice("_", 1).to_int()
 		if q >= 0 and q < _espelhos.size():
-			(_espelhos[q] as Node3D).rotation_degrees.y = int(valor) * 45.0
-			_efeito("disco", (_espelhos[q] as Node3D).global_position, 0.0)
+			_girar_espelho(q, int(valor))
 	elif id == "espelhos_alcance":
-		for q in range(_espelho_luzes.size()):
-			(_espelho_luzes[q] as MeshInstance3D).material_override = _cor(Color(1.0, 0.95, 0.6), 3.0) if int(valor) > q else _cor(Color(0.2, 0.2, 0.2))
-		if int(valor) > 0:
-			_efeito("pentagrama", (_espelhos[0] as Node3D).global_position, -6.0)
+		_feixe_alcance(int(valor))
+		if int(valor) > 0 and _espelhos.size() > 0:
+			_efeito("pentagrama", (_espelhos[mini(int(valor), 3) - 1] as Node3D).global_position, -6.0)
 	elif id == "ritual_vela":
 		if _vela_ritual:
 			_vela_ritual.visible = int(valor) == 0 and not (_h and _h.tem("pentagrama_completo"))
@@ -1548,9 +1759,11 @@ func _on_mudou(id: String, valor) -> void:
 			_som("pancada", Vector3(-58, 1, -9), -2.0)
 	elif id == "caixa_aberto":
 		_atualizar_tentativas("caixa")
-		if valor == true and _caixa_led:
-			_caixa_led.material_override = _cor(Color(0.1, 0.9, 0.2), 2.5)
-			_som("pancada", _h._pos_cofre("caixa") if _h else Vector3(15, -3, -14), -2.0)
+		if valor == true:
+			_feixe_alcance(3)
+			_abrir_caixa(_pronto)
+			if _pronto:
+				_som("pancada", _h._pos_cofre("caixa") if _h else Vector3(15, -3, -14), -2.0)
 	elif id.begins_with("retrato_"):
 		var j: int = id.get_slice("_", 1).to_int()
 		if j >= 0 and j < _retratos.size():
