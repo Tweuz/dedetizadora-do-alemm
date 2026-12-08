@@ -961,10 +961,24 @@ func ler_nota(id: String, pos: Vector3) -> void:
 		_travei_jogador = true
 	_texto.text = texto_nota(id) + "\n\n— Aperte [E] ou [Esc] para fechar e voltar a andar —"
 	_painel.visible = true
-	_painel.reset_size()
-	_painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_ajustar_painel()
 	if id == "diario":
 		pedir.rpc_id(1, "diario_lido")
+
+# Bilhete comprido (fusíveis, "EU ENTENDI TUDO") passava da tela em 720p: alarga o papel
+# e, se ainda não couber, diminui a letra. (Rodada 8, Claude Code; só a UI.)
+func _ajustar_painel() -> void:
+	var alt_tela: float = _painel.get_viewport_rect().size.y if _painel.is_inside_tree() else 720.0
+	var limite: float = alt_tela * 0.9
+	for cfg in [[520, 19], [720, 19], [820, 18], [880, 16], [900, 14]]:
+		_texto.custom_minimum_size = Vector2(cfg[0], 0)
+		_painel.custom_minimum_size = Vector2(cfg[0] + 40, 0)
+		_texto.add_theme_font_size_override("font_size", cfg[1])
+		_texto.size = Vector2(cfg[0], 0)
+		_painel.reset_size()
+		if _painel.get_combined_minimum_size().y <= limite:
+			break
+	_painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
 func fechar_nota() -> void:
 	_nota_aberta = ""
