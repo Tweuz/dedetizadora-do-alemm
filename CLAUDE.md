@@ -141,4 +141,7 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Padre: `ghost._vigiar_lanterna` — luz firme por 0,9 s a até 16 m atordoa (`_stun_dur` por dificuldade) e gasta 20 de pilha; depois tem espera. Teste: tests/lanterna.gd.
 - Guarda de rede: abertura.gd, portao.gd e historia._vigiar_jaulas conferem o status da conexão antes de `multiplayer.is_server()` (evitava o erro "multiplayer instance isn't currently active" de quem sai no meio).
 
-- Padre nos subsolos: com jogador abaixo de y -2 vivo, `ghost._pick_next_patrol_point` vai para perto dele com chance >= 55% (`_jogador_no_fundo`). Antes quase nunca descia (os subsolos são ~7% da malha; só ficam ligados à superfície depois que a grade abre e a navegação é refeita). Grito ambiente: `_vigiar_grito_ambiente` (30-140 s, só fora da perseguição). Teste: tests/padre_fundo.gd.
+- Padre nos subsolos: com jogador abaixo de y -2 vivo, `ghost._pick_next_patrol_point` vai para perto dele com chance >= 55% (`_jogador_no_fundo`). Antes quase nunca descia (os subsolos são ~7% da malha; só ficam ligados à superfície depois que a grade abre e a navegação é refeita). Grito ambiente: `_vigiar_grito_ambiente` (30-140 s, só fora da perseguição); rodada 10: toca sem posição para todos, mais grave,
+  abafado e com eco (bus `GritoLonge`), volume/atraso pela distância. Teste: tests/padre_fundo.gd.
+- Cápsula do padre: 1,8 m (era 2,4 m; com o padre 0,5 m acima do chão ela batia na laje do subsolo e ele travava na saída da escada).
+  Teste: tests/padre_desce.gd (desce andando até o 2º subsolo).

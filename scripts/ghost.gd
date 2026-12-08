@@ -1288,9 +1288,52 @@ func _sortear_grito_amb() -> float:
 	var faixa: Array = [[70.0, 140.0], [45.0, 100.0], [30.0, 70.0]][clampi(d, 0, 2)]
 	return randf_range(faixa[0], faixa[1])
 
+# Grito ambiente (rodada 10): não é o grito da perseguição em 3D (que só se ouvia a até 90 m
+# e, perto, parecia que a caçada tinha começado). Aqui é o mesmo grito, mais grave, abafado e
+# com eco (bus "GritoLonge"), tocado para todos sem posição; o volume cai e o som atrasa com a
+# distância até o padre (velocidade do som), então de perto é alto e de longe é um eco fraco.
+const BUS_GRITO_LONGE := "GritoLonge"
 @rpc("call_local", "reliable")
 func _grito_ambiente() -> void:
-	_tocar_voz("grito_perseguicao", -3.0, "grito")
+	var st: AudioStream = VozesPadre.sortear("grito_perseguicao")
+	if st == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var dist: float = cam.global_position.distance_to(global_position) if cam else 60.0
+	var p := AudioStreamPlayer.new()
+	p.name = "GritoAmbiente"
+	p.stream = st
+	p.bus = _bus_grito_longe()
+	p.pitch_scale = randf_range(0.66, 0.74)
+	p.volume_db = lerpf(-2.0, -15.0, clampf(dist / 140.0, 0.0, 1.0))
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	var atraso: float = minf(dist / 343.0, 0.45)
+	if atraso > 0.02:
+		get_tree().create_timer(atraso).timeout.connect(func() -> void:
+			if is_instance_valid(p): p.play())
+	else:
+		p.play()
+
+static func _bus_grito_longe() -> String:
+	if AudioServer.get_bus_index(BUS_GRITO_LONGE) != -1:
+		return BUS_GRITO_LONGE
+	AudioServer.add_bus()
+	var i: int = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, BUS_GRITO_LONGE)
+	AudioServer.set_bus_send(i, "Master")
+	var lp := AudioEffectLowPassFilter.new()
+	lp.cutoff_hz = 1400.0          # abafado: atravessou árvores e paredes
+	AudioServer.add_bus_effect(i, lp)
+	var rv := AudioEffectReverb.new()
+	rv.room_size = 0.95
+	rv.damping = 0.35
+	rv.spread = 1.0
+	rv.dry = 0.55
+	rv.wet = 0.6
+	rv.predelay_msec = 120.0       # eco que volta das paredes do cemitério
+	AudioServer.add_bus_effect(i, rv)
+	return BUS_GRITO_LONGE
 
 func _atordoar_com_luz(p: CharacterBody3D) -> void:
 	_luz_t.clear()

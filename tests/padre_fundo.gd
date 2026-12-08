@@ -35,6 +35,14 @@ func _roda() -> void:
 	g._grito_amb_t = 0.01
 	g._vigiar_grito_ambiente(0.02)
 	ok(g._grito_amb_t > 20.0, "grito ambiente dispara e sorteia o próximo (%.0f s)" % g._grito_amb_t)
+	# rodada 10: grito de longe (grave, abafado, com eco), ouvido de qualquer distância
+	var gr: AudioStreamPlayer = g.get_node_or_null("GritoAmbiente")
+	ok(gr != null and gr.stream != null, "grito ambiente tem som")
+	if gr:
+		var bi := AudioServer.get_bus_index(gr.bus)
+		ok(gr.bus == "GritoLonge" and bi != -1 and AudioServer.get_bus_effect_count(bi) >= 2, "bus GritoLonge com filtro e eco")
+		ok(gr.pitch_scale < 0.8, "mais grave que o da perseguição (pitch %.2f)" % gr.pitch_scale)
+		ok(gr.volume_db <= -2.0 and gr.volume_db >= -15.0 and not AudioServer.is_bus_mute(bi), "volume audível (%.1f dB)" % gr.volume_db)
 	g.current_state = g.State.CHASE
 	g._grito_amb_t = 0.01
 	g._vigiar_grito_ambiente(0.02)
