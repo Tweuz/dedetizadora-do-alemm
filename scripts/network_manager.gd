@@ -283,6 +283,11 @@ func _ensure_navmesh() -> void:
 	if region.navigation_mesh.get_polygon_count() > 0 and not region.has_meta("rebake"):
 		return
 	var t0: int = Time.get_ticks_msec()
+	# Com o mapa novo, o PuzzlesMundo lê a geometria uma vez e guarda (abrir grade depois não trava)
+	var pm: Node = find_child("PuzzlesMundo", true, false)
+	if pm and pm.has_method("preparar_nav"):
+		pm.preparar_nav(region)
+		return
 	region.bake_navigation_mesh(false)
 	print("[NAV] NavigationMesh gerado na hora (mapa novo): %d polígonos (%d ms)." % [
 		region.navigation_mesh.get_polygon_count(), Time.get_ticks_msec() - t0])

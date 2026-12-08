@@ -225,12 +225,83 @@ func _som(nome: String, pos: Vector3, vol: float = 0.0) -> void:
 	p.finished.connect(p.queue_free)
 	p.play()
 
+# ------------------------------------------------------------------------------
+# NAVEGAÇÃO DO PADRE SEM TRAVAR (rodada 10)
+# Ler a geometria do mapa (parse) custa ~1,4 s e roda na linha principal: era a travada que o Mateus
+# sentiu ao descer a escada (1,6 s depois de abrir a grade). Agora a leitura é feita UMA vez, no começo
+# da partida (network_manager._ensure_navmesh chama preparar_nav), sem as grades; as grades fechadas
+# entram como "obstrução projetada". Abrir uma grade só refaz o cálculo, em outra thread.
+var _nav_fonte: NavigationMeshSourceGeometryData3D = null
+var _nav_assando := false
+var _nav_de_novo := false
+
+# [nó, chave do estado que abre, retângulo XZ no mundo, y do chão]
+func _portas_nav() -> Array:
+	var r: Array = []
+	if _porta_subsolo:
+		r.append([_porta_subsolo, "porta_subsolo_aberta", Rect2(7.5, -12.6, 2.5, 0.4), -1.0])
+	if _porta_cripta:
+		var c: Vector3 = Vector3(-18.0, 0.0, -21.0) + Casas.d("cripta")
+		r.append([_porta_cripta, "porta_cripta_aberta", Rect2(c.x - 1.05, c.z - 0.2, 2.1, 0.4), -0.5])
+	# (a porta da cela do 2º subsolo nunca entrou na malha: fina demais; tests/subsolo2.gd conta com isso)
+	return r
+
+func _aberta(chave: String) -> bool:
+	return _h != null and _h.estado.get(chave) == true
+
+func preparar_nav(regiao: NavigationRegion3D) -> void:
+	var t0: int = Time.get_ticks_msec()
+	var tirados: Array = []
+	for p in _portas_nav():
+		var n: Node = p[0]
+		if n.is_inside_tree():
+			tirados.append([n, n.get_parent(), n.get_index()])
+			n.get_parent().remove_child(n)
+	_nav_fonte = NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(regiao.navigation_mesh, _nav_fonte, regiao)
+	for t in tirados:
+		(t[1] as Node).add_child(t[0])
+		(t[1] as Node).move_child(t[0], t[2])
+	var nm: NavigationMesh = regiao.navigation_mesh.duplicate()
+	NavigationServer3D.bake_from_source_geometry_data(nm, _fonte_com_portas())
+	regiao.navigation_mesh = nm
+	print("[NAV] Malha do padre: %d polígonos (%d ms; geometria guardada para abrir as grades sem travar)." % [nm.get_polygon_count(), Time.get_ticks_msec() - t0])
+
+func _fonte_com_portas() -> NavigationMeshSourceGeometryData3D:
+	var d := NavigationMeshSourceGeometryData3D.new()
+	d.merge(_nav_fonte)
+	for p in _portas_nav():
+		if _aberta(p[1]):
+			continue
+		var r: Rect2 = p[2]
+		var pts := PackedVector3Array([Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, 0, r.position.y),
+			Vector3(r.end.x, 0, r.end.y), Vector3(r.position.x, 0, r.end.y)])
+		d.add_projected_obstruction(pts, p[3], 5.0, false)
+	return d
+
 func _rebake() -> void:
 	if not multiplayer.is_server():
 		return
 	var regiao: NavigationRegion3D = _mapa.get("_region") as NavigationRegion3D
-	if regiao:
+	if regiao == null:
+		return
+	if _nav_fonte == null:
 		regiao.bake_navigation_mesh(true)
+		return
+	if _nav_assando:
+		_nav_de_novo = true
+		return
+	_nav_assando = true
+	var nm: NavigationMesh = regiao.navigation_mesh.duplicate()
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, _fonte_com_portas(), func(): _nav_pronta.call_deferred(regiao, nm))
+
+func _nav_pronta(regiao: NavigationRegion3D, nm: NavigationMesh) -> void:
+	_nav_assando = false
+	if is_instance_valid(regiao):
+		regiao.navigation_mesh = nm
+	if _nav_de_novo:
+		_nav_de_novo = false
+		_rebake()
 
 # ==============================================================================
 # 1) VELAS DO ALTAR
@@ -608,7 +679,7 @@ var _fus_tweens: Dictionary = {}
 func _construir_subsolo_fundo() -> void:
 	var ferro := _ferro(Color(0.22, 0.23, 0.26), 0.5)
 	# luzes (lampiões pendurados no teto, y -4)
-	for lp in [Vector3(25, -5.4, -53), Vector3(7, -5.4, -56), Vector3(43, -5.4, -56), Vector3(25, -5.4, -64), Vector3(25, -5.4, -74), Vector3(25, -5.2, -43)]:
+	for lp in [Vector3(25, -5.4, -53), Vector3(7, -5.4, -56), Vector3(43, -5.4, -56), Vector3(25, -5.4, -64), Vector3(25, -5.4, -74), Vector3(26.7, -5.4, -49.3)]:   # o último ficava no meio da escada (altura dos degraus): agora no pé dela, de lado
 		_lampiao(lp, 1.5, 12.0, -4.0)    # 0,75/9 m deixava a sala A (22 m) quase preta
 	# painel de força na parede norte da sala A
 	var base := Sub2.fus_pos(2)
