@@ -261,6 +261,21 @@ func _frente() -> void:
 		_caixa(Vector3(x, 0.95, -2.46), Vector3(0.36, 0.2, 0.04), _cor("farol", Color(1.0, 0.92, 0.7), 0.2, 0.0, 0.6))
 		_caixa(Vector3(x, 0.95, -2.448), Vector3(0.4, 0.24, 0.03), cromo)
 		_caixa(Vector3(signf(x) * 0.98, 0.95, -2.43), Vector3(0.08, 0.14, 0.05), _cor("pisca", Color(0.9, 0.5, 0.05), 0.4, 0.0, 0.15))
+	# Faróis acesos de verdade (rodada 9, Claude Code): os 2 primeiros minutos na estrada eram escuros
+	# demais. Luz amarelada e fraca, sem sombra (barata), iluminando a estrada até o portão.
+	for x in [-0.78, 0.78]:
+		var sp := SpotLight3D.new()
+		sp.name = "Farol"
+		sp.position = Vector3(x, 0.95, -2.52)
+		sp.rotation.x = -0.035
+		sp.light_color = Color(1.0, 0.86, 0.6)
+		sp.light_energy = 5.0
+		sp.spot_range = 34.0
+		sp.spot_angle = 30.0
+		sp.spot_attenuation = 0.6
+		sp.shadow_enabled = false
+		sp.light_specular = 0.3
+		add_child(sp)
 	# retrovisores
 	for lado in [-1.0, 1.0]:
 		_caixa(Vector3(lado * (MEIO + 0.12), 1.62, -1.55), Vector3(0.05, 0.22, 0.14), _cor("plastico", Color(0.06, 0.06, 0.065), 0.85))
