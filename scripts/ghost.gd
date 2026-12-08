@@ -1497,8 +1497,13 @@ func _vigiar_voz(delta: float) -> void:
 
 func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float, todos: bool = false) -> void:
 	var nome: String = str(p.get("player_name"))
-	var frase: String = FalasPadre.escolher(lista, nome)
-	_voz_sussurro.rpc()
+	var idx: int = randi() % lista.size()
+	var frase: String = lista[idx] % nome if lista[idx].contains("%s") else lista[idx]
+	var clipe: String = FalasPadre.caminho_audio(lista, idx)
+	if clipe != "" and ResourceLoader.exists(clipe):
+		_voz_fala.rpc(clipe)
+	else:
+		_voz_sussurro.rpc()
 	var hist: Node = get_tree().root.find_child("Historia", true, false)
 	# Quem está a até 16 m escuta (e vê a legenda); o alvo sempre
 	for q in get_tree().get_nodes_in_group("players"):
@@ -1512,6 +1517,23 @@ func _falar_para(p: CharacterBody3D, lista: Array[String], _atraso: float, todos
 		if hist and hist.has_method("_avisar_peer"):
 			hist._avisar_peer(peer, "Padre: \"%s\"" % frase)
 	print("[FANTASMA] Falou com %s: %s" % [nome, frase])
+
+# Fala do padre em português (arquivo gerado por IA, sem o nome; legenda leva o nome)
+@rpc("call_local", "reliable")
+func _voz_fala(caminho: String) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1] or not caminho.begins_with("res://audio/voz_padre/fala/"):
+		return
+	var st = load(caminho) as AudioStream
+	if st == null:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = st
+	p.volume_db = 8.0
+	p.unit_size = 10.0
+	p.max_distance = 40.0
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 @rpc("call_local", "reliable")
 func _voz_sussurro() -> void:

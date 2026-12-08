@@ -158,3 +158,10 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
 - Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).
+
+## Voz do padre em português (rodada 12) — CONTEÚDO GERADO POR IA
+- `audio/voz_padre/fala/*.ogg`: frases geradas com **Kokoro-82M** (hexgrad, licença Apache 2.0, uso comercial permitido), voz `pm_alex`,
+  depois processadas (mais grave, eco, filtro). Geradas ANTES do lançamento (pre-generated); o nome do jogador fica só na legenda.
+- **Steam:** declarar no formulário de IA ("Pre-Generated": voz do monstro) e mencionar na página da loja. Não há geração ao vivo.
+- Gerar de novo: `tools/gerar_vozes.py` (pip install kokoro-onnx soundfile; baixar kokoro-v1.0.onnx e voices-v1.0.bin da release
+  model-files-v1.0 do repositório thewh1teagle/kokoro-onnx; precisa de ffmpeg).

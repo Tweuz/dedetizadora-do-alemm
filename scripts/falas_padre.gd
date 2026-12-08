@@ -86,6 +86,22 @@ const CAPTURA_DEIXAR: Array[String] = [
 	"Dessa vez eu só encosto a porta, %s. O medo tranca melhor que ferro.",
 ]
 
+# Voz gravada (IA, Kokoro; ver assets/LICENCAS.md): um arquivo por frase, SEM o nome do jogador
+# (o nome fica só na legenda). audio/voz_padre/fala/<LISTA>_<NN>.ogg
+const LISTAS := ["PERTO", "PROCURANDO", "PERSEGUINDO", "VOU_PEGAR", "ESCONDERIJO", "OBSERVANDO", "CAPTURA_PEGOU", "CAPTURA_DEIXAR"]
+
+static func listas_todas() -> Dictionary:
+	return {"PERTO": PERTO, "PROCURANDO": PROCURANDO, "PERSEGUINDO": PERSEGUINDO, "VOU_PEGAR": VOU_PEGAR,
+		"ESCONDERIJO": ESCONDERIJO, "OBSERVANDO": OBSERVANDO, "CAPTURA_PEGOU": CAPTURA_PEGOU, "CAPTURA_DEIXAR": CAPTURA_DEIXAR}
+
+# Caminho do áudio da frase de índice i dessa lista ("" se a lista não for conhecida)
+static func caminho_audio(lista: Array[String], i: int) -> String:
+	var todas: Dictionary = listas_todas()
+	for k in todas:
+		if todas[k] == lista:
+			return "res://audio/voz_padre/fala/%s_%02d.ogg" % [k, i]
+	return ""
+
 static func escolher(lista: Array[String], nome: String) -> String:
 	var f: String = lista[randi() % lista.size()]
 	return f % nome if f.contains("%s") else f
