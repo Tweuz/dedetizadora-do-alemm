@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3 uid="uid://player_scene_dedetizadora"]
+[gd_scene load_steps=12 format=3 uid="uid://player_scene_dedetizadora"]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://detector_scene_dedetizadora" path="res://scenes/detector.tscn" id="2_detector"]
 [ext_resource type="Script" path="res://scripts/item_na_mao.gd" id="3_mao"]
 [ext_resource type="Script" path="res://scripts/corpo_jogador.gd" id="4_corpo"]
 [ext_resource type="Script" path="res://ui/susto_hud.gd" id="5_susto"]
+[ext_resource type="Script" path="res://scripts/lanterna_perto.gd" id="6_lanterna"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -74,6 +75,7 @@ shadow_enabled = true
 spot_range = 22.0
 spot_angle = 38.0
 spot_attenuation = 1.2
+script = ExtResource("6_lanterna")
 
 [node name="Detector" parent="Head" instance=ExtResource("2_detector")]
 transform = Transform3D(0.984808, 0.0301537, 0.17101, 0, 0.984808, -0.173648, -0.173648, 0.17101, 0.969846, -0.28, -0.22, -0.42)
