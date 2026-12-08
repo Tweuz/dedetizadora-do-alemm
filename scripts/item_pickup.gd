@@ -35,6 +35,7 @@ func _ready() -> void:
 
 const SOM_PEGAR := preload("res://audio/efeitos/item_pegar.ogg")
 const SOM_SOLTAR := preload("res://audio/efeitos/item_soltar.ogg")
+const SOM_RECARGA := preload("res://audio/efeitos/pilha_recarga.ogg")
 static var _ultimo_ready_ms: int = -100000
 
 func _ao_sair() -> void:
@@ -46,7 +47,10 @@ func _ao_sair() -> void:
 	if mp == null or mp is OfflineMultiplayerPeer or mp.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	if is_queued_for_deletion() and arv and arv.current_scene and not arv.current_scene.is_queued_for_deletion():
-		_som_item(SOM_PEGAR, -2.0)
+		if item_id == "pilha":
+			_som_item(SOM_RECARGA, 0.0)   # clique de pôr pilha na lanterna
+		else:
+			_som_item(SOM_PEGAR, -2.0)
 
 func _som_item(s: AudioStream, vol: float) -> void:
 	var cena: Node = get_tree().current_scene if get_tree() else null

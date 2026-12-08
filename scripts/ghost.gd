@@ -438,6 +438,49 @@ func _make_arm(manto: Material, pele: Material, x: float) -> Node3D:
 func _process(delta: float) -> void:
 	if not _visual or delta <= 0.0:
 		return
+	# tremor do atordoamento (Claude Code, rodada 9): tira o deslocamento do quadro anterior,
+	# anima normalmente e põe o novo por cima (sem acumular nos lerps da animação)
+	_visual.position -= _tremor_pos
+	_visual.rotation -= _tremor_rot
+	_tremor_pos = Vector3.ZERO
+	_tremor_rot = Vector3.ZERO
+	_process_visual(delta)
+	if _stun_vis > 0.0 and is_instance_valid(_visual):
+		_stun_vis -= delta
+		_stun_vis_t += delta
+		# recua e se encolhe rápido, treme o tempo todo, volta nos últimos 0,5 s
+		var k: float = clampf(_stun_vis_t / 0.15, 0.0, 1.0) * clampf(_stun_vis / 0.5, 0.0, 1.0)
+		var tt: float = _stun_vis_t
+		_tremor_pos = Vector3(sin(tt * 53.0) * 0.045, sin(tt * 41.0) * 0.02, 0.0) * k
+		_tremor_pos += _visual.basis.z * 0.18 * k   # recua (a frente do padre é -Z)
+		_tremor_rot = Vector3(-0.22 * k + sin(tt * 37.0) * 0.04 * k, 0.0, sin(tt * 47.0) * 0.07 * k)
+		_visual.position += _tremor_pos
+		_visual.rotation += _tremor_rot
+
+var _tremor_pos := Vector3.ZERO
+var _tremor_rot := Vector3.ZERO
+var _stun_vis: float = 0.0
+var _stun_vis_t: float = 0.0
+const SONS_ATORDOADO: Array[AudioStream] = [preload("res://audio/efeitos/padre_atordoado_1.ogg"), preload("res://audio/efeitos/padre_atordoado_2.ogg")]
+
+# Todos veem e ouvem o atordoamento (o tempo de verdade, _stun_t, é só do servidor)
+@rpc("call_local", "reliable")
+func _rpc_atordoado(dur: float) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	_stun_vis = clampf(dur, 0.0, 10.0)
+	_stun_vis_t = 0.0
+	var p := AudioStreamPlayer3D.new()
+	p.stream = SONS_ATORDOADO[randi() % SONS_ATORDOADO.size()]
+	p.volume_db = 1.0
+	p.unit_size = 12.0
+	p.max_distance = 70.0
+	p.pitch_scale = randf_range(0.95, 1.08)
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+func _process_visual(delta: float) -> void:
 	if _wake_timer_visual > 0.0:
 		_wake_timer_visual -= delta
 	var vel: float = (global_position - _prev_pos).length() / delta
@@ -1218,7 +1261,7 @@ func _atordoar_com_luz(p: CharacterBody3D) -> void:
 	if p.has_method("server_gastar_bateria"):
 		p.server_gastar_bateria(LUZ_CUSTO)
 	print("[FANTASMA] Atordoado pela lanterna por %.1f s" % _stun_dur)
-	_grito_chase.rpc()
+	_rpc_atordoado.rpc(_stun_dur)
 
 func _vigiar_olhares(delta: float) -> void:
 	if _fala_cd > 0.0:

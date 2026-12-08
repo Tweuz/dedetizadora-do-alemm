@@ -120,7 +120,9 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 
 ## Efeitos (`audio/efeitos/`)
 - `vela_acende`, `vela_apaga`, `retrato`, `disco`, `erro`, `pentagrama`, `item_pegar`, `item_soltar`, `papel`, `van_motor`,
-  `gota_1..3`: síntese própria do projeto (sem material de terceiros).
+  `gota_1..3`, `pilha_recarga`, `lanterna_falha`: síntese própria do projeto (sem material de terceiros).
+- `padre_atordoado_1..2`: `rosnado_01`/`rosnado_03` ("Monster or beast sounds", **pauliuw**, CC0,
+  https://opengameart.org/content/monster-or-beast-sounds) mais agudos, cortados, com tremor e chiado de síntese própria.
 - Texturas novas no chão da entrada: `leaves_forest_ground` (chão do mato) e `rocks_ground_02` (estrada), Poly Haven, CC0.
 
 ## Lembretes
