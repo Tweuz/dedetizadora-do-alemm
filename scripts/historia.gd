@@ -861,14 +861,19 @@ func _montar_ui() -> void:
 
 	_dica = Label.new()
 	_dica.visible = false
-	_dica.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_dica.position.y += 36
+	# Rodapé, acima das legendas (antes ficava no alto e cobria a cena; rodada 9, Claude Code)
+	_dica.anchor_left = 0.5; _dica.anchor_right = 0.5
+	_dica.anchor_top = 1.0; _dica.anchor_bottom = 1.0
+	_dica.offset_left = -310.0; _dica.offset_right = 310.0
+	_dica.offset_top = -150.0; _dica.offset_bottom = -150.0
 	_dica.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dica.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dica.custom_minimum_size = Vector2(700, 0)
-	_dica.add_theme_font_size_override("font_size", 20)
-	_dica.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
+	_dica.custom_minimum_size = Vector2(620, 0)
+	_dica.add_theme_font_size_override("font_size", 17)
+	_dica.add_theme_color_override("font_color", Color(0.72, 0.9, 0.95, 0.9))
 	_dica.add_theme_color_override("font_outline_color", Color.BLACK)
 	_dica.add_theme_constant_override("outline_size", 6)
 	_camada.add_child(_dica)
@@ -904,21 +909,21 @@ func _montar_ui() -> void:
 # Dicas no topo da tela: Casual a cada ~70 s, Médio a cada ~200 s, Pesadelo nunca
 func _proxima_dica() -> String:
 	if not tem("altar_aberto") and not tem("porta_subsolo_aberta"):
-		return "Dica: a grade de ferro da escadaria, ao lado da capela (lado leste), está trancada. A chave aparece no altar quando as velas são acesas na ordem certa (a ordem está num bilhete colado num poste)."
+		return "Dica: a grade de ferro ao leste da capela está trancada. A chave aparece no altar quando as velas são acesas na ordem do bilhete do poste."
 	if not tem("altar_aberto"):
 		return "Dica: acenda as velas do altar. A ordem das cores está num bilhete fora da capela."
 	if not tem("porta_subsolo_aberta"):
-		return "Dica: pegue a chave que apareceu no altar e abra a grade de ferro ao lado da capela (lado leste) e desça a escada."
+		return "Dica: pegue a chave do altar, abra a grade de ferro ao leste da capela e desça a escada."
 	if not tem("cofre_aberto") and not tem("porta_cripta_aberta"):
 		return "Dica: o cofre do cemitério guarda a chave da cripta. Procure bilhetes com os números."
 	if not tem("retratos_ok"):
 		return "Dica: no subsolo, olhe os retratos. Um bilhete diz a ordem em que as vítimas morreram."
 	if not tem("alavancas_ok"):
-		return "Dica: as alavancas da sala leste do subsolo (pela porta do lado leste do salão) precisam ser puxadas quase juntas."
+		return "Dica: as alavancas da sala leste do subsolo precisam ser puxadas quase juntas."
 	if not tem("selos_ok"):
-		return "Dica: nas pontas do cemitério (noroeste, nordeste e laterais) há quatro construções com peças para tocar numa ordem. Os bilhetes dizem qual. Acesos os quatro selos e religada a energia, o último pertence aparece na cela do fundo do 2º subsolo."
+		return "Dica: há quatro selos nas pontas do cemitério; os bilhetes dizem a ordem das peças. Com os quatro acesos e a energia religada, o último pertence aparece no fundo do 2º subsolo."
 	if not tem("fusiveis_ok"):
-		return "Dica: na sala do pentagrama há uma escada no lado norte que desce ao 2º subsolo. No painel de fusíveis da primeira sala, deixe os interruptores como o bilhete manda."
+		return "Dica: a escada ao norte da sala do pentagrama desce ao 2º subsolo. Ligue os fusíveis como o bilhete manda."
 	if not tem("pentagrama_completo"):
 		return "Dica: leve os 5 pertences das vítimas até o pentagrama do subsolo."
 	return "Dica: leia o diário do padre, no pentagrama."
@@ -938,7 +943,7 @@ func _atualiza_dicas(delta: float) -> void:
 		_dica_tempo = 0.0
 		_dica.text = _proxima_dica()
 		_dica.visible = true
-		_dica_ate = agora + 9.0
+		_dica_ate = agora + 8.0
 
 func _process(_delta: float) -> void:
 	_atualiza_dicas(_delta)
@@ -985,6 +990,7 @@ func ler_nota(id: String, pos: Vector3) -> void:
 	_texto.text = texto_nota(id) + "\n\n— Aperte [E] ou [Esc] para fechar e voltar a andar —"
 	_painel.visible = true
 	_ajustar_painel()
+	_inventario_visivel(false)
 	if id == "diario":
 		pedir.rpc_id(1, "diario_lido")
 
@@ -1003,10 +1009,19 @@ func _ajustar_painel() -> void:
 			break
 	_painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
+# Com o bilhete aberto o inventário (canto de baixo) some; ele aparecia por cima do papel.
+func _inventario_visivel(sim: bool) -> void:
+	var eu: Node = _meu_jogador()
+	if eu:
+		var inv := eu.get_node_or_null("HUD/InventoryMargin") as CanvasItem
+		if inv:
+			inv.visible = sim
+
 func fechar_nota() -> void:
 	_nota_aberta = ""
 	if _painel:
 		_painel.visible = false
+	_inventario_visivel(true)
 	if _travei_jogador:
 		_travei_jogador = false
 		var eu: Node3D = _meu_jogador()

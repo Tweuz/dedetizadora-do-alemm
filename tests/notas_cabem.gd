@@ -1,5 +1,5 @@
 extends SceneTree
-# Todo bilhete aberto cabe na tela (o dos fusíveis passava de 720p e cortava em cima/embaixo).
+# Todo bilhete aberto cabe na tela e o inventário some enquanto ele está aberto (o dos fusíveis passava de 720p e cortava em cima/embaixo).
 var main: Node
 var frames := 0
 var falhas := 0
@@ -25,12 +25,18 @@ func _roda() -> void:
 	var alt: float = root.get_visible_rect().size.y
 	var piores := 0.0
 	var fora: Array = []
+	var inv_aberta := true
+	var inv_fechada := true
 	for id in ids:
 		h.ler_nota(id, Vector3.ZERO)
 		var a: float = h._painel.get_combined_minimum_size().y
 		piores = maxf(piores, a)
 		if a > alt * 0.92: fora.append("%s (%d px)" % [id, int(a)])
+		var inv: CanvasItem = h._meu_jogador().get_node("HUD/InventoryMargin")
+		if inv.visible: inv_aberta = false
 		h.fechar_nota()
+		if not inv.visible: inv_fechada = false
+	ok(inv_aberta and inv_fechada, "inventário some com o bilhete aberto e volta ao fechar")
 	ok(fora.is_empty(), "todos cabem em %d px de altura (maior: %d px) %s" % [int(alt), int(piores), str(fora)])
 	print("FALHAS: %d" % falhas)
 	quit()
