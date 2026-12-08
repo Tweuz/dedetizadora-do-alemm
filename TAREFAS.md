@@ -655,3 +655,20 @@ zip novo no fim.
 - [ ] Para o Claude do navegador (rede, não mexi): quem SAI no meio (cliente) ainda solta "The multiplayer instance
   isn't currently active" em historia.gd:603 (_vigiar_jaulas), abertura.gd:104 e portao.gd:57, uma vez cada, ao
   desconectar (semente 8007, dif 1, 3 jogadores, cliente sai carregado pelo padre).
+
+### RODADA 9 (lanterna/pilhas, monstro, estrada e interface, 08/12) [Claude Code]
+- [x] Pilha na tela: ícone de 5 gomos no canto de baixo à direita (com a lanterna ligada ou < 30%; vermelho piscando < 20%).
+- [x] Pilha no mapa: modelo maior, faixa amarela com brilho leve (de 8 m se vê um pontinho verde sem lanterna).
+  `Historia.pos_pilha(spot)` + tests/pilhas_lugares.gd: os 25 lugares estão no chão, fora de colisor e perto da malha.
+- [x] Sons: recarga (clique), lanterna falhando (pisca e estala abaixo de ~10%), padre atordoado (grito curto).
+  Padre atordoado treme e recua para todos (ghost._rpc_atordoado). Teste: tests/padre_atordoado_visual.gd.
+- [x] Equilíbrio: atordoar custa 25 (era 20). Medido com o padre perseguindo: atordoa em 0,92 s; partindo de 5 m só dá
+  tempo no Casual (no Médio/Pesadelo ele pega antes); cada atordoamento abre 18-39 m e no Casual/Médio o padre perde o
+  jogador (entra em busca). 8 min de luz e 0,9 s ficaram iguais.
+- [x] Rede: o servidor não conseguia apagar a lanterna de um cliente sem pilha (RPC "authority"); corrigido (dono ou
+  servidor). Teste de 2 terminais: tests/mp_lanterna.gd (pilha do cliente gasta e chega, ícone, luz fraca do outro).
+- [x] Parte C: faróis da van acesos (estrada), Dica no rodapé e mais curta, inventário some com o bilhete aberto.
+- [ ] Parte B (monstro): Blender conectado (porta 9876). 4 candidatos CC BY em docs/rodada9_candidatos_monstro.jpg;
+  esperando o Mateus escolher. FPS "antes" medido (Baixo/Alto) para comparar.
+- [ ] Para o Claude do navegador: atordoar com a lanterna sempre termina a perseguição (o padre entra em busca e perde o
+  jogador no Casual/Médio); talvez no Pesadelo ele devesse voltar a perseguir se ainda vê o jogador.
