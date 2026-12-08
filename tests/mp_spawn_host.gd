@@ -12,7 +12,7 @@ func _process(_d: float) -> bool:
 	if step == 0 and t > 1.0:
 		main._on_host_requested("Host", 1); step = 1
 	var ps := get_nodes_in_group("players")
-	if step == 1 and ps.size() >= 2:
+	if step == 1 and ps.size() >= int(OS.get_environment("MP_N") if OS.get_environment("MP_N") != "" else "2"):
 		step = 2; set_meta("t2", t)
 	if step == 2 and t - get_meta("t2") > 5.0:
 		for p in ps:

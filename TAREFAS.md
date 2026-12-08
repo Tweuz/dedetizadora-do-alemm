@@ -747,3 +747,14 @@ zip novo no fim.
   - Espelhos alinhados em x: um reflexo de verdade não leva a luz em linha reta; o visual mostra uma pose que faz sentido no
     ângulo certo (o 2 reflete de verdade para a caixa).
   - Não testado com 2 jogadores: a vela na frente do corpo de quem leva (só vi a do próprio jogador).
+- [x] Partidas em rede de verdade (um processo por jogador), caçando bugs:
+  - Vela do ritual com 2, 3 e 4 jogadores: todos veem a vela na mão de quem leva (host e cliente), apagar e voltar ao
+    castiçal chega a todos, fumaça em todos. tests/mp_vela.gd (`-- --host N` + N-1 vezes `-- --cli`).
+  - Nascimento com 4 jogadores: cada cliente na estrada, lado a lado (MP_N=4 no mp_spawn_host).
+  - Lanterna/pilha em rede e host caindo: OK.
+  - BUG corrigido: `ghost._trigger_single_blackout` chamava `multiplayer.is_server()` depois de um await com o padre já fora
+    da árvore (fim de partida) -> erro "is_server on a null value".
+  - tests/mp_client.gd: abria o bilhete durante a cena da abertura (jogador já travado) e mexia na cena velha depois que o
+    host fechava; agora testa o leitor depois de solto e para quando o host sai.
+  - [ ] tests/mp_host.gd está velho: espera o padre perseguir o cliente parado logo depois da cena do portão, mas o padre
+    ainda está travado na cena e depois sai andando (o cliente fica atrás dele). Também procura a "corda" que foi removida.

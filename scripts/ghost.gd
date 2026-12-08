@@ -2218,7 +2218,8 @@ func _trigger_single_blackout(post_path: NodePath) -> void:
 
 	# Libera para futuros apagões após mais alguns segundos
 	await get_tree().create_timer(5.0).timeout
-	if multiplayer.is_server():
+	# depois do await o padre pode ter saído da árvore (fim de partida/host fechou): multiplayer vira null
+	if is_inside_tree() and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_blackout_active_posts.erase(post.get_instance_id())
 
 func _set_post_light(post: Node, enabled: bool) -> void:
