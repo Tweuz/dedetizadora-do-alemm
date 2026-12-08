@@ -128,8 +128,10 @@ static func vestir_em_pe(g: Node, manto: Material, pele: Material) -> void:
 const CENA_QUEIMADO := "res://assets/padre_queimado/padre_queimado.glb"
 const ESCALA_QUEIMADO := 0.85          # cabeça a ~2,2 m (passa nas portas do subsolo)
 const CLIPES_LOOP := ["parado", "andar", "correr"]
-const VEL_ANDAR := 2.4                 # m/s em que o clipe "andar" casa com o passo
-const VEL_CORRER := 3.6
+# m/s em que cada clipe casa com o chão (medido no pé de apoio, já na escala 0,85; rodada 11).
+# Antes era 2,4 / 3,6 (chutado): na perseguição a 4,2 m/s o pé deslizava o dobro do passo.
+const VEL_ANDAR := 1.9
+const VEL_CORRER := 1.15
 const OSSO_CABECA := "head_jnt_093"
 
 static func _queimado(g: Node, raiz: Node3D) -> bool:
@@ -198,12 +200,11 @@ static func _animar_queimado(g: Node, cb: float) -> void:
 			quer = "atacar"
 		elif vel > 3.3:
 			quer = "correr"
-			ritmo = clampf(vel / VEL_CORRER, 0.8, 1.8)
+			ritmo = clampf(vel / VEL_CORRER, 1.0, 4.0)
 		elif vel > 0.35:
 			quer = "andar"
-			ritmo = clampf(vel / VEL_ANDAR, 0.5, 1.5)
-			# arrastado: o passo acelera e trava (uma perna puxa a outra)
-			ritmo *= 0.7 + 0.45 * absf(sin(g._anim_t * 0.9))
+			# ritmo constante = velocidade / passo do clipe (o "acelera e trava" fazia o pé patinar)
+			ritmo = clampf(vel / VEL_ANDAR, 0.5, 2.0)
 		var a := ap as AnimationPlayer
 		var uma_vez: String = raiz.get_meta("uma_vez", "")
 		if quer in CLIPES_LOOP:
@@ -251,14 +252,15 @@ static func _ajustar_queimado(g: Node, raiz: Node3D, cb: float) -> void:
 	elif g._stun_vis > 0.0:
 		incl = 0.3
 	elif vel > 3.3:
-		inclinar = 0.42
-		baixa = -0.3                               # cabeça erguida para olhar para frente
-		torto = 0.05 * sin(t * 1.7)
+		inclinar = 0.22
+		baixa = -0.18                              # cabeça erguida para olhar para frente
+		torto = 0.02 * sin(t * 1.7)
 	elif vel > 0.35:
-		torto = 0.13 + 0.05 * sin(t * 1.1)          # sempre caído para um lado
-		incl = 0.22 + 0.06 * sin(t * 0.6)
-		giro = 0.18 * sin(t * 0.35)
-		inclinar = 0.12
+		# rodada 11: bem menos torto (antes 0,13 de lado + cabeça deitada 0,22 parecia quebrado)
+		torto = 0.035 + 0.015 * sin(t * 1.1)
+		incl = 0.07 + 0.03 * sin(t * 0.6)
+		giro = 0.08 * sin(t * 0.35)
+		inclinar = 0.08
 	else:
 		# parado escutando: a cabeça vira aos trancos para um ponto e fica lá
 		var prox: float = raiz.get_meta("giro_t", 0.0) - dt
