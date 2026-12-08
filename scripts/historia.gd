@@ -168,6 +168,13 @@ func _gerar_dados(semente: int) -> void:
 	dados = {"fusiveis": fus, "ordem_velas": velas, "ordem_retratos": retr, "cofre": cofre, "caixa": caixa, "ordem_seq": seqs}
 	dados["notas"] = _sortear_notas(r)
 	dados["semente_pilhas"] = semente + 777
+	# Espelhos (3): ângulo certo de cada um, em passos de 45 graus (1..7; todos começam em 0)
+	var esp: Array = []
+	var rr := RandomNumberGenerator.new()
+	rr.seed = semente + 4242
+	for q in range(3):
+		esp.append(rr.randi_range(1, 7))
+	dados["espelhos"] = esp
 
 # Sorteia onde cada bilhete fica. Devolve {spot_id: nota_id}
 func _sortear_notas(r: RandomNumberGenerator) -> Dictionary:
@@ -328,6 +335,8 @@ func _id_valido(id: String) -> bool:
 		return partes.size() == 3 and _int_exato(partes[1], 4) and _int_exato(partes[2], 4)
 	if id.begins_with("fus_") or id.begins_with("pent_"):
 		return id.split("_").size() == 2 and _int_exato(sufixo, 5)
+	if id.begins_with("espelho_"):
+		return id.split("_").size() == 2 and _int_exato(sufixo, 3)
 	if id.begins_with("esc_"):
 		return id == "esc_sair" or (id.split("_").size() == 2 and _int_exato(sufixo, 16))
 	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
@@ -369,6 +378,12 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		_pedido_jaula(id.get_slice("_", 1).to_int(), remetente, jogador)
 	elif id.begins_with("esc_"):
 		_pedido_esc(id, jogador)
+	elif id == "sino":
+		_pedido_sino()
+	elif id.begins_with("espelho_"):
+		_pedido_espelho(id.get_slice("_", 1).to_int(), remetente)
+	elif id == "ritual_vela":
+		_pedido_ritual(remetente, jogador)
 	elif id.begins_with("pent_"):
 		_pedido_pent(id.get_slice("_", 1).to_int(), remetente, jogador)
 	elif id == "pentagrama":
@@ -388,7 +403,7 @@ func _perto_do_objeto(id: String, jogador: Node) -> bool:
 		if n is Node3D and n.get("id") == alvo_id:
 			return (jogador as Node3D).global_position.distance_to((n as Node3D).global_position) <= ALCANCE_INTERACAO
 	# Sem nó com esse id: só passa quem não tem objeto no mundo (ids de puzzle sem nó são recusados)
-	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("pent_") or id.begins_with("esc_") or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
+	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("pent_") or id.begins_with("esc_") or id.begins_with("espelho_") or id == "sino" or id == "ritual_vela" or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
 
 func _definir(id: String, valor) -> void:
 	estado[id] = valor
@@ -662,7 +677,7 @@ func _pedido_pent(k: int, peer: int, jogador: Node) -> void:
 	var colocados: int = int(estado.get("pentagrama_n", 0)) + 1
 	_definir("pentagrama_n", colocados)
 	if colocados >= 5:
-		_definir("pentagrama_completo", true)
+		_pentagrama_cheio(peer)
 
 const VITIMAS_5: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás", "Lia"]
 
@@ -683,7 +698,99 @@ func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 	colocados += novos
 	_definir("pentagrama_n", colocados)
 	if colocados >= 5:
+		_pentagrama_cheio(peer)
+
+# 5 pontas cheias: falta a PROCISSÃO DA VELA (ritual_vela) até o centro; só aí o pentagrama completa
+func _pentagrama_cheio(peer: int) -> void:
+	if tem("pentagrama_cheio"):
+		return
+	_definir("pentagrama_cheio", true)
+	for p in get_tree().get_nodes_in_group("players"):
+		_avisar_peer(str(p.name).to_int(), "As cinco pontas estão cheias. Falta a vela do altar da capela. Leve até o centro do pentagrama, andando, sem se esconder e sem deixar apagar.")
+
+# ---------------- SINO E ÓRGÃO (no lugar da ordem dos retratos escrita no bilhete) ----------------
+# O sino da capela toca as 4 notas na ordem certa; cada retrato do subsolo é um tubo do órgão com uma nota.
+var _sino_cd: float = 0.0
+func _pedido_sino() -> void:
+	var t: float = Time.get_ticks_msec() / 1000.0
+	if t < _sino_cd:
+		return
+	_sino_cd = t + 7.0
+	_definir("sino_toque", int(estado.get("sino_toque", 0)) + 1)
+	var padre: Node = get_tree().get_first_node_in_group("ghost")
+	if padre and padre.has_method("hear_noise"):
+		padre.hear_noise(SINO_POS, 45.0)
+
+const SINO_POS := Vector3(-4.0, 1.2, -41.2)
+
+# ---------------- ESPELHOS E LUZ (no lugar dos dígitos da caixa de ferro) ----------------
+func _pedido_espelho(i: int, peer: int) -> void:
+	if tem("caixa_aberto") or i < 0 or i > 2:
+		return
+	var novo: int = (int(estado.get("espelho_%d" % i, 0)) + 1) % 8
+	_definir("espelho_%d" % i, novo)
+	var alvo: Array = dados.get("espelhos", [])
+	if alvo.size() < 3:
+		return
+	var alcance: int = 0
+	for q in range(3):
+		if int(estado.get("espelho_%d" % q, 0)) == int(alvo[q]):
+			alcance += 1
+		else:
+			break
+	if alcance != int(estado.get("espelhos_alcance", 0)):
+		_definir("espelhos_alcance", alcance)
+	if alcance >= 3:
+		_definir("caixa_aberto", true)
+		_spawn_pertence(4, Vector3(15.0, -3.1, -14.3))
+
+# ---------------- PROCISSÃO DA VELA (último passo antes do pentagrama) ----------------
+const PENT_CENTRO_POS := Vector3(25.0, -3.5, -33.0)
+var _ritual_peer: int = 0
+var _ritual_pos_ant: Vector3 = Vector3.ZERO
+var _ritual_t: float = 0.0
+
+func _pedido_ritual(peer: int, jogador: Node) -> void:
+	if tem("pentagrama_completo") or jogador == null or int(estado.get("ritual_vela", 0)) > 0:
+		return
+	if not tem("pentagrama_cheio"):
+		_avisar_peer(peer, "Uma vela velha, sem chama. Ainda não é a hora.")
+		return
+	_ritual_peer = peer
+	_ritual_pos_ant = (jogador as Node3D).global_position
+	_ritual_t = 0.0
+	_definir("ritual_vela", peer)
+	_avisar_peer(peer, "Você pegou a vela acesa. ANDE: se correr, se esconder ou for pego, ela apaga. Leve ao centro do pentagrama.")
+
+func _apagar_ritual(motivo: String) -> void:
+	var peer: int = _ritual_peer
+	_ritual_peer = 0
+	_definir("ritual_vela", 0)
+	_avisar_peer(peer, motivo + " Volte ao altar da capela.")
+
+func _vigiar_ritual(delta: float) -> void:
+	if _ritual_peer <= 0:
+		return
+	var j: Node = _jogador(_ritual_peer)
+	if j == null or j.get("is_dead") == true or j.get("_em_captura") == true:
+		_apagar_ritual("A chama se apagou.")
+		return
+	if int(j.get("escondido_em")) >= 0:
+		_apagar_ritual("Dentro do armário a chama se apagou.")
+		return
+	var pos: Vector3 = (j as Node3D).global_position
+	if Vector2(pos.x - PENT_CENTRO_POS.x, pos.z - PENT_CENTRO_POS.z).length() < 2.3 and absf(pos.y - PENT_CENTRO_POS.y) < 2.5:
+		_ritual_peer = 0
+		_definir("ritual_vela", 0)
 		_definir("pentagrama_completo", true)
+		return
+	_ritual_t += delta
+	if _ritual_t >= 0.5:
+		var vel: float = pos.distance_to(_ritual_pos_ant) / _ritual_t
+		_ritual_pos_ant = pos
+		_ritual_t = 0.0
+		if vel > 4.8 and vel < 20.0:   # acima disso = teleporte (captura), não corrida
+			_apagar_ritual("Você correu: a chama se apagou.")
 
 # ---------------- JAULAS (4 lugares de prender; ver jaulas_mundo.gd) ----------------
 var _arrombando: Dictionary = {}   # índice da jaula -> true enquanto forçam o cadeado
@@ -1004,8 +1111,10 @@ func _proxima_dica() -> String:
 		return "Dica: há quatro selos nas pontas do cemitério; os bilhetes dizem a ordem das peças. Com os quatro acesos e a energia religada, o último pertence aparece no fundo do 2º subsolo."
 	if not tem("fusiveis_ok"):
 		return "Dica: a escada ao norte da sala do pentagrama desce ao 2º subsolo. Ligue os fusíveis como o bilhete manda."
-	if not tem("pentagrama_completo"):
+	if not tem("pentagrama_cheio"):
 		return "Dica: leve os 5 pertences das vítimas até o pentagrama do subsolo."
+	if not tem("pentagrama_completo"):
+		return "Dica: pegue a vela no altar da capela e leve ao centro do pentagrama, andando e sem apagar."
 	return "Dica: leia o diário do padre, no pentagrama."
 
 func _atualiza_dicas(delta: float) -> void:
@@ -1026,6 +1135,8 @@ func _atualiza_dicas(delta: float) -> void:
 		_dica_ate = agora + 8.0
 
 func _process(_delta: float) -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		_vigiar_ritual(_delta)
 	_atualiza_dicas(_delta)
 	_vigiar_jaulas(_delta)
 	if _aviso and _aviso.visible and Time.get_ticks_msec() / 1000.0 > _aviso_ate:
@@ -1187,15 +1298,15 @@ func texto_nota(id: String) -> String:
 		"n_h_cofre_2":
 			return "Caderno do coveiro, Seu Amâncio:\n\n\"Cofre de seis números. Os dois ÚLTIMOS são %s.\n\nPadre pagava bem pra eu cavar de noite. Nunca perguntei pra quem era a cova.\"" % _par(cofre, 2)
 		"n_h_retratos":
-			return "As gavetas da cripta tinham plaquinhas. Pela data, estes morreram nesta ordem:\n\n%s.\n\nO padre mandou pintar o retrato de cada um. Os quadros estão no subsolo.\n\nE o pertence de cada um ficou guardado com ele. Ele não era um padre. Era um colecionador.\n\n— Ivo" % mortes
+			return "As gavetas da cripta tinham plaquinhas, uma por vítima. O padre mandou pintar o retrato de cada um; os quadros estão no subsolo.\n\nQuando ele queria lembrar a ORDEM em que morreram, ele não escrevia: tocava o SINO da capela. Os quadros respondem com a mesma nota que o sino deu.\n\nOuça o sino (um escuta, outro toca os quadros) e repita a melodia.\n\nE o pertence de cada um ficou guardado com ele. Ele não era um padre. Era um colecionador.\n\n— Ivo"
 		"n_h_alavancas":
 			return "As alavancas da sala leste do subsolo. Uma de cada lado.\n\nO mecanismo é velho e solta em dois segundinhos. Precisa de DUAS pessoas, ao mesmo tempo. Ou de alguém muito rápido.\n\nEu estava sozinho. Gil, se você estiver me ouvindo... ainda dá tempo de me ajudar."
 		"n_h_caixa_0":
-			return "Rabiscado a lápis:\n\n\"A caixa de ferro, na sala ao sul do subsolo, tem SEIS números e DUAS chances. Dividi em dois papéis: um aqui em cima, outro lá embaixo.\n\nOs TRÊS PRIMEIROS: %s.\"" % _tres(caixa, 0)
+			return "Rabiscado a lápis:\n\n\"A caixa de ferro, na sala ao sul do subsolo, não tem mais números: o padre trocou por TRÊS ESPELHOS de pé. Gire cada um, de pouquinho em pouquinho, até a luz acompanhar o caminho até a caixa.\n\nO primeiro espelho tem que acertar a luz; só depois o segundo se ilumina.\""
 		"n_h_caixa_1":
-			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os TRÊS ÚLTIMOS: %s.\n\nNão é só dinheiro que tem lá dentro.\n\nFoi o Gil quem me contou, antes de... enfim.\"" % _tres(caixa, 3)
+			return "Rabiscado a lápis:\n\n\"Espelhos da caixa de ferro: acerte o PRIMEIRO antes de mexer no segundo. A luz só passa adiante quando o anterior está certo.\n\nNão é só dinheiro que tem lá dentro.\n\nFoi o Gil quem me contou, antes de... enfim.\""
 		"n_h_caixa_2":
-			return "Rabiscado a lápis:\n\n\"Caixa de ferro, seis números. Os dois ÚLTIMOS: %s.\n\nFoi o Gil quem me contou, antes de... enfim.\"" % _par(caixa, 2)
+			return "Rabiscado a lápis:\n\n\"Espelhos: são 8 posições cada um, uma volta inteira. Se girou demais, continue: ele volta ao começo.\n\nFoi o Gil quem me contou, antes de... enfim.\""
 		"diario":
 			return "DIÁRIO DO PADRE EUGÊNIO — última página\n\nEu botei fogo na igreja velha para esconder o que fiz. Cinco pessoas vieram me ajudar a reformar a casa de Deus. Eu as matei, uma a uma, porque descobriram que eu desviei o dinheiro dos pobres.\n\nGuardei o que era de cada uma, porque não consegui jogar fora. Marta, Aurélio, Clara, Tomás. E a pequena Lia, que só queria brincar.\n\nDesde então eu me sento aqui, na minha cadeira, e espero alguém me dizer que acabou. Chamo gente de fora, pago com o que sobrou, e todos fogem — ou eu os assusto de tanta vergonha.\n\nSe você leu isto, eu não preciso mais esperar.\n\nPerdão."
 	return "(o papel está ilegível)"

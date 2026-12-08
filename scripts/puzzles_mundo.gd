@@ -55,6 +55,7 @@ func _ready() -> void:
 	_construir_retratos()
 	_construir_alavancas()
 	_construir_caixa_ferro()
+	_construir_novos()
 	_construir_pentagrama()
 	_luz_subsolo()
 	_construir_armarios()
@@ -72,6 +73,69 @@ func _process(_d: float) -> void:
 			# só liga os sons depois da sincronização inicial (quem entra no meio da partida não ouve tudo de uma vez)
 			get_tree().create_timer(1.5).timeout.connect(func(): _pronto = true)
 		return
+
+# ==============================================================================
+# PUZZLES NOVOS (rodada 12; lógica no historia.gd): sino+órgão, espelhos, vela do ritual.
+# Visual provisório (caixas e cilindros): o Claude Code troca por modelos de verdade.
+# ==============================================================================
+var _espelhos: Array = []
+var _espelho_luzes: Array = []
+var _vela_ritual: Node3D = null
+
+func _construir_novos() -> void:
+	var bronze := _cor(Color(0.5, 0.36, 0.14), 0.0, 0.4)
+	var madeira := _tex("lambri", Color(0.3, 0.22, 0.15), 0.5)
+	# SINO da capela (ao lado do altar)
+	var sp: Vector3 = Vector3(-4.0, 0.2, -41.2)
+	_caixa(self, sp + Vector3(0, 1.6, 0), Vector3(0.14, 3.2, 0.14), madeira)
+	_caixa(self, sp + Vector3(0.45, 3.2, 0), Vector3(1.0, 0.12, 0.12), madeira)
+	_cilindro(self, sp + Vector3(0.9, 2.2, 0), 0.38, 0.12, 0.8, bronze, 14)
+	_interagivel(self, "sino", "Tocar o sino", sp + Vector3(0.9, 1.0, 0.7), Vector3(1.6, 2.0, 1.6))
+	# ESPELHOS na sala sul (3 de pé, giram de 45 em 45 graus)
+	var xs: Array[float] = [12.6, 15.0, 17.4]
+	for i in range(3):
+		var raiz := Node3D.new()
+		raiz.position = Vector3(xs[i], Y_SUBSOLO, -17.0)
+		add_child(raiz)
+		_caixa(raiz, Vector3(0, 0.05, 0), Vector3(0.7, 0.1, 0.5), madeira)
+		var esp := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.9, 1.7, 0.05)
+		esp.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.7, 0.8, 0.85)
+		m.metallic = 1.0
+		m.roughness = 0.08
+		esp.material_override = m
+		esp.position = Vector3(0, 1.0, 0)
+		raiz.add_child(esp)
+		_espelhos.append(raiz)
+		var luz := _luz_indicador(self, Vector3(xs[i], Y_SUBSOLO + 2.1, -17.0))
+		_espelho_luzes.append(luz)
+		_interagivel(self, "espelho_%d" % i, "Girar o espelho", Vector3(xs[i], Y_SUBSOLO + 1.0, -16.3), Vector3(1.3, 1.8, 1.0))
+	# VELA DO RITUAL (altar da capela, do outro lado do sino)
+	_vela_ritual = Node3D.new()
+	_vela_ritual.position = Vector3(4.0, 0.2, -41.4)
+	add_child(_vela_ritual)
+	_cilindro(_vela_ritual, Vector3(0, 0.55, 0), 0.05, 0.08, 1.1, bronze, 10)
+	_cilindro(_vela_ritual, Vector3(0, 1.2, 0), 0.04, 0.04, 0.3, _cor(Color(0.85, 0.8, 0.7)), 8)
+	var chama := _cilindro(_vela_ritual, Vector3(0, 1.42, 0), 0.0, 0.035, 0.12, _cor(Color(1.0, 0.6, 0.15), 3.0), 6)
+	chama.name = "Chama"
+	_interagivel(self, "ritual_vela", "Pegar a vela do ritual", Vector3(4.0, 1.0, -40.8), Vector3(1.4, 1.8, 1.2))
+
+var _sino_gen: int = 0
+func _tocar_sino() -> void:
+	if not _pronto or _h == null:
+		return
+	_sino_gen += 1
+	var meu: int = _sino_gen
+	var ordem: Array = _h.dados.get("ordem_retratos", [0, 1, 2, 3])
+	_efeito("sino", Vector3(-3.1, 2.2, -41.2), 4.0)
+	for k in range(ordem.size()):
+		await get_tree().create_timer(1.2 + k * 1.0).timeout
+		if not is_inside_tree() or meu != _sino_gen:
+			return
+		_efeito("nota_%d" % int(ordem[k]), Vector3(-3.1, 2.2, -41.2), 4.0)
 
 # ==============================================================================
 # AJUDANTES
@@ -198,6 +262,11 @@ const EFEITOS := {
 	"vela_acende": preload("res://audio/efeitos/vela_acende.ogg"),
 	"vela_apaga": preload("res://audio/efeitos/vela_apaga.ogg"),
 	"retrato": preload("res://audio/efeitos/retrato.ogg"),
+	"nota_0": preload("res://audio/efeitos/nota_0.ogg"),
+	"nota_1": preload("res://audio/efeitos/nota_1.ogg"),
+	"nota_2": preload("res://audio/efeitos/nota_2.ogg"),
+	"nota_3": preload("res://audio/efeitos/nota_3.ogg"),
+	"sino": preload("res://audio/efeitos/sino.ogg"),
 	"disco": preload("res://audio/efeitos/disco.ogg"),
 	"erro": preload("res://audio/efeitos/erro.ogg"),
 	"pentagrama": preload("res://audio/efeitos/pentagrama.ogg"),
@@ -1217,6 +1286,21 @@ func _selo_visual(k: int, aceso: bool) -> void:
 func _on_mudou(id: String, valor) -> void:
 	if id == "semente":
 		_construir_notas()
+	elif id == "sino_toque":
+		_tocar_sino()
+	elif id.begins_with("espelho_") and id != "espelhos_alcance":
+		var q: int = id.get_slice("_", 1).to_int()
+		if q >= 0 and q < _espelhos.size():
+			(_espelhos[q] as Node3D).rotation_degrees.y = int(valor) * 45.0
+			_efeito("disco", (_espelhos[q] as Node3D).global_position, 0.0)
+	elif id == "espelhos_alcance":
+		for q in range(_espelho_luzes.size()):
+			(_espelho_luzes[q] as MeshInstance3D).material_override = _cor(Color(1.0, 0.95, 0.6), 3.0) if int(valor) > q else _cor(Color(0.2, 0.2, 0.2))
+		if int(valor) > 0:
+			_efeito("pentagrama", (_espelhos[0] as Node3D).global_position, -6.0)
+	elif id == "ritual_vela":
+		if _vela_ritual:
+			_vela_ritual.visible = int(valor) == 0 and not (_h and _h.tem("pentagrama_completo"))
 	elif id.ends_with("_erros") or id.ends_with("_travado"):
 		_atualizar_tentativas(id.get_slice("_", 0))
 		if id.ends_with("_erros") and int(valor) > 0 and _digitos.size() > 0:
@@ -1279,7 +1363,7 @@ func _on_mudou(id: String, valor) -> void:
 		if j >= 0 and j < _retratos.size():
 			_retrato_visual(j, valor == true)
 			if valor == true:
-				_efeito("retrato", (_retratos[j]["nome"] as Node3D).global_position, -2.0)
+				_efeito("nota_%d" % j, (_retratos[j]["nome"] as Node3D).global_position, 2.0)
 	elif id.begins_with("alavanca_") and id != "alavancas_ok":
 		_alavanca_visual(id, valor == true)
 	elif id.begins_with("pentagrama_p"):
@@ -1292,6 +1376,8 @@ func _on_mudou(id: String, valor) -> void:
 		if valor == true:
 			_pent_mat.emission_energy_multiplier = 2.5
 			_pent_luz.light_energy = 2.0
+			if _vela_ritual:
+				_vela_ritual.visible = false
 			_pent_inter.set("enabled", false)
 			_diario.visible = true
 			_diario_inter.set("enabled", true)

@@ -175,3 +175,14 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Feixe forte da lanterna (pedido do Mateus): segurar o BOTÃO DIREITO com a luz acesa. `player.set_feixe_forte` (rpc, dono/servidor,
   servidor confere pilha > 8), gasta 4x (`FEIXE_DRENO`); `ghost`: `FEIXE_TEMPO` 0,4 s, `FEIXE_ALCANCE` 24 m, cone `FEIXE_COS` 0,96,
   atordoa 1,6x o tempo, custa 35. Visual em `lanterna_perto.gd` (meta "forte": 20 graus, 32 m, energia x5, mais branca). Teste: tests/lanterna_forte.gd.
+
+## Puzzles novos (rodada 12, lógica)
+- Sino e órgão (no lugar da ordem dos retratos escrita no bilhete): `sino` na capela (`historia._pedido_sino`, espera 7 s, atrai o padre) toca as notas de
+  `dados.ordem_retratos`; cada retrato do subsolo toca a nota do seu índice (`audio/efeitos/nota_N.ogg`); ordem certa = `retratos_ok` como antes.
+- Espelhos e luz (no lugar dos discos da caixa de ferro): `espelho_0..2` (sala sul, x 12.6/15/17.4, z -17) giram 45° (`estado.espelho_i` 0..7);
+  `dados.espelhos` = ângulo certo de cada; `espelhos_alcance` = quantos acertados em sequência; 3 = `caixa_aberto` + pertence 4. Os discos/bilhetes numéricos
+  da caixa não valem mais (bilhetes n_h_caixa_* falam dos espelhos).
+- Procissão da vela (último passo): 5 pertences = `pentagrama_cheio` (NÃO mais `pentagrama_completo`). `ritual_vela` (altar da capela, x 4) pega a vela;
+  `_vigiar_ritual` (servidor) apaga se correr (> 4,8 m/s medido), se esconder, ser pego ou morrer; chegando a < 2,3 m do centro vivo = `pentagrama_completo`.
+  Visual provisório em `puzzles_mundo._construir_novos`. Teste: tests/puzzles_novos.gd.
+- Voz do padre em português (IA, Kokoro; `audio/voz_padre/fala/`, gerada por `tools/gerar_vozes.py`): `ghost._voz_fala`, teste tests/voz_pt.gd. Steam: declarar IA (assets/LICENCAS.md).

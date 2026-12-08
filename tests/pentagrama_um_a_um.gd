@@ -36,5 +36,5 @@ func _roda() -> void:
 		p.server_try_add_item("pertence_%d" % n, "x")
 	for k in [0, 1, 3, 4]:
 		h._servidor_processa("pent_%d" % k, 1)
-	ok(h.tem("pentagrama_completo") and int(h.estado.get("pentagrama_n", 0)) == 5, "5 pertences, um por um: pentagrama completo")
+	ok(h.tem("pentagrama_cheio") and not h.tem("pentagrama_completo") and int(h.estado.get("pentagrama_n", 0)) == 5, "5 pertences, um por um: pentagrama cheio (falta a vela)")
 	quit()
