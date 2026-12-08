@@ -212,7 +212,14 @@ void fragment() {
 		c = max(c, vec3(0.0));
 		COLOR = vec4(c, 1.0);
 	} else {
-		COLOR = vec4(vec3(0.0) + g, v * vignette_strength + abs(g));
+		// Visual normal (opção nas configurações): mesma curva de contraste, sem pixelar,
+		// sem paleta e sem dither (resolução cheia)
+		vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+		c = pow(max(c - preto, vec3(0.0)) / (1.0 - preto), vec3(gama)) * ganho;
+		float lum = max(c.r, max(c.g, c.b));
+		c = mix(c, vec3(0.0), v * vignette_strength);
+		c += g * (0.25 + lum) * 0.6;
+		COLOR = vec4(max(c, vec3(0.0)), 1.0);
 	}
 }
 """
@@ -220,7 +227,7 @@ void fragment() {
 	_vignette_material.shader = shader
 	_vignette_material.set_shader_parameter("vignette_strength", vignette_strength)
 	_vignette_material.set_shader_parameter("grain_strength", grain_strength)
-	_vignette_material.set_shader_parameter("ps1", ps1_enabled)
+	_vignette_material.set_shader_parameter("ps1", ps1_enabled and preload("res://scripts/configuracoes.gd").retro)
 	_vignette_material.set_shader_parameter("pixel_res", ps1_resolution)
 	_vignette_material.set_shader_parameter("color_levels", ps1_color_levels)
 	_vignette_material.set_shader_parameter("dither_strength", ps1_dither)
@@ -228,6 +235,7 @@ void fragment() {
 	_vignette_material.set_shader_parameter("gama", ps1_gama)
 	_vignette_material.set_shader_parameter("ganho", ps1_ganho)
 	rect.material = _vignette_material
+	rect.add_to_group("tela_ps1")
 	layer.add_child(rect)
 
 # ------------------------------------------------------------------------------

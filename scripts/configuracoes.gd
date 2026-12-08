@@ -19,6 +19,7 @@ static var efeitos: bool = false       # ambiente pesado: oclusão de ambiente (
 static var brilho: float = 1.0         # 0.7 a 1.5
 static var vol_geral: float = 0.8      # 0 a 1
 static var vol_musica: float = 0.7     # 0 a 1
+static var retro: bool = true          # filtro PS1 (pixelado, poucas cores, dither); desligado = imagem normal
 
 static func aplicar_preset(q: int) -> void:
 	qualidade = clampi(q, 0, 2)
@@ -54,6 +55,7 @@ static func carregar() -> void:
 	brilho = clampf(float(cfg.get_value("video", "brilho", 1.0)), 0.7, 1.5)
 	vol_geral = clampf(float(cfg.get_value("audio", "geral", 0.8)), 0.0, 1.0)
 	vol_musica = clampf(float(cfg.get_value("audio", "musica", 0.7)), 0.0, 1.0)
+	retro = bool(cfg.get_value("video", "retro", true))
 
 static func salvar() -> void:
 	var cfg := ConfigFile.new()
@@ -64,6 +66,7 @@ static func salvar() -> void:
 	cfg.set_value("video", "sombras", sombras)
 	cfg.set_value("video", "efeitos", efeitos)
 	cfg.set_value("video", "brilho", brilho)
+	cfg.set_value("video", "retro", retro)
 	cfg.set_value("audio", "geral", vol_geral)
 	cfg.set_value("audio", "musica", vol_musica)
 	cfg.save(ARQUIVO)
@@ -104,3 +107,8 @@ static func aplicar_ao_vivo(arvore: SceneTree) -> void:
 			env.adjustment_brightness = brilho
 			env.ssao_enabled = efeitos
 			env.volumetric_fog_enabled = false   # tirada (véu cinza); "efeitos" = só a oclusão
+	# filtro da tela (visual_polish.gd): retrô PS1 ou normal
+	for r in arvore.get_nodes_in_group("tela_ps1"):
+		var m := (r as CanvasItem).material as ShaderMaterial
+		if m:
+			m.set_shader_parameter("ps1", retro)
