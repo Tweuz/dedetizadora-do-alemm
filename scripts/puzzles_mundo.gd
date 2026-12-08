@@ -91,14 +91,11 @@ func _construir_novos() -> void:
 	# giram juntos (de 45 em 45 graus, animado). O feixe de luz sai da pedra da parede oeste e vai de espelho
 	# em espelho até o olho de vidro da caixa de ferro, só até `espelhos_alcance` (ver `_feixe_alcance`).
 	_construir_espelhos(madeira)
-	# VELA DO RITUAL (altar da capela, do outro lado do sino)
+	# VELA DO RITUAL (altar da capela, do outro lado do sino): castiçal, vela na mão e fumaça em vela_ritual.gd
 	_vela_ritual = Node3D.new()
-	_vela_ritual.position = Vector3(4.0, 0.2, -41.4)
+	_vela_ritual.set_script(preload("res://scripts/vela_ritual.gd"))
+	_vela_ritual.set("mundo", self)
 	add_child(_vela_ritual)
-	_cilindro(_vela_ritual, Vector3(0, 0.55, 0), 0.05, 0.08, 1.1, bronze, 10)
-	_cilindro(_vela_ritual, Vector3(0, 1.2, 0), 0.04, 0.04, 0.3, _cor(Color(0.85, 0.8, 0.7)), 8)
-	var chama := _cilindro(_vela_ritual, Vector3(0, 1.42, 0), 0.0, 0.035, 0.12, _cor(Color(1.0, 0.6, 0.15), 3.0), 6)
-	chama.name = "Chama"
 	_interagivel(self, "ritual_vela", "Pegar a vela do ritual", Vector3(4.0, 1.0, -40.8), Vector3(1.4, 1.8, 1.2))
 
 const SINO_C := Vector3(-4.7, 0.0, -41.2)   # centro da armação (chão da capela)
@@ -1704,7 +1701,10 @@ func _on_mudou(id: String, valor) -> void:
 			_efeito("pentagrama", (_espelhos[mini(int(valor), 3) - 1] as Node3D).global_position, -6.0)
 	elif id == "ritual_vela":
 		if _vela_ritual:
-			_vela_ritual.visible = int(valor) == 0 and not (_h and _h.tem("pentagrama_completo"))
+			_vela_ritual.call("portador", int(valor))
+	elif id == "pentagrama_cheio":
+		if _vela_ritual:
+			_vela_ritual.call("atualizar")
 	elif id.ends_with("_erros") or id.ends_with("_travado"):
 		_atualizar_tentativas(id.get_slice("_", 0))
 		if id.ends_with("_erros") and int(valor) > 0 and _digitos.size() > 0:
@@ -1783,7 +1783,7 @@ func _on_mudou(id: String, valor) -> void:
 			_pent_mat.emission_energy_multiplier = 2.5
 			_pent_luz.light_energy = 2.0
 			if _vela_ritual:
-				_vela_ritual.visible = false
+				_vela_ritual.call("atualizar")
 			_pent_inter.set("enabled", false)
 			_diario.visible = true
 			_diario_inter.set("enabled", true)
