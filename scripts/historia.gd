@@ -280,7 +280,7 @@ func _id_valido(id: String) -> bool:
 	if id.begins_with("seq_"):
 		var partes: PackedStringArray = id.split("_")
 		return partes.size() == 3 and _int_exato(partes[1], 4) and _int_exato(partes[2], 4)
-	if id.begins_with("fus_"):
+	if id.begins_with("fus_") or id.begins_with("pent_"):
 		return id.split("_").size() == 2 and _int_exato(sufixo, 5)
 	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
 		return _int_exato(id.substr(7), 6)
@@ -316,6 +316,8 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		_pedido_alavanca(id)
 	elif id.begins_with("jaula_"):
 		_pedido_jaula(id.get_slice("_", 1).to_int(), remetente, jogador)
+	elif id.begins_with("pent_"):
+		_pedido_pent(id.get_slice("_", 1).to_int(), remetente, jogador)
 	elif id == "pentagrama":
 		_pedido_pentagrama(remetente, jogador)
 	elif id == "diario_lido":
@@ -333,7 +335,7 @@ func _perto_do_objeto(id: String, jogador: Node) -> bool:
 		if n is Node3D and n.get("id") == alvo_id:
 			return (jogador as Node3D).global_position.distance_to((n as Node3D).global_position) <= ALCANCE_INTERACAO
 	# Sem nó com esse id: só passa quem não tem objeto no mundo (ids de puzzle sem nó são recusados)
-	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
+	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("pent_") or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
 
 func _definir(id: String, valor) -> void:
 	estado[id] = valor
@@ -590,6 +592,26 @@ func _pedido_alavanca(id: String) -> void:
 	if tem(outra) and Time.get_ticks_msec() - int(_alavanca_ms[outra]) < 2600:
 		_definir("alavancas_ok", true)
 		_spawn_pertence(3, Vector3(28.3, -3.1, -24.0))
+
+# Um pertence por vez: cada ponta da estrela é de uma vítima (pent_0..4 = pertence_1..5)
+func _pedido_pent(k: int, peer: int, jogador: Node) -> void:
+	if tem("pentagrama_completo") or jogador == null or k < 0 or k > 4:
+		return
+	var n: int = k + 1
+	if tem("pentagrama_p%d" % n):
+		return
+	var item_id: String = "pertence_%d" % n
+	if not (jogador.has_method("tem_item") and jogador.tem_item(item_id)):
+		_avisar_peer(peer, "Este lugar é de %s. Você ainda não tem o pertence." % VITIMAS_5[k])
+		return
+	jogador.server_remove_item(item_id)
+	_definir("pentagrama_p%d" % n, true)
+	var colocados: int = int(estado.get("pentagrama_n", 0)) + 1
+	_definir("pentagrama_n", colocados)
+	if colocados >= 5:
+		_definir("pentagrama_completo", true)
+
+const VITIMAS_5: Array[String] = ["Marta", "Aurélio", "Clara", "Tomás", "Lia"]
 
 func _pedido_pentagrama(peer: int, jogador: Node) -> void:
 	if tem("pentagrama_completo") or jogador == null:

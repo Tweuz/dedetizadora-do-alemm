@@ -11,6 +11,7 @@ const Texturas := preload("res://scripts/texturas.gd")
 const Casas := preload("res://scripts/casas.gd")
 const Sub2 := preload("res://scripts/subsolo2.gd")
 const Interagivel := preload("res://scripts/interagivel.gd")
+const ItemModelos := preload("res://scripts/item_modelos.gd")
 const SoundBank := preload("res://scripts/sound_bank.gd")
 
 const Y_SUBSOLO := -3.5
@@ -35,7 +36,7 @@ var _porta_cripta: Node3D = null
 var _pent_mat: StandardMaterial3D = null
 var _pent_luz: OmniLight3D = null
 var _pent_inter: Node3D = null
-var _pent_marcas: Array[MeshInstance3D] = []
+var _pent_marcas: Array[Node3D] = []   # modelo do pertence em cada ponta (aparece quando é colocado)
 var _diario: Node3D = null
 var _diario_inter: Node3D = null
 var _cofre_led: MeshInstance3D = null
@@ -860,23 +861,26 @@ func _construir_pentagrama() -> void:
 	_pent_luz.position = PENT_CENTRO + Vector3(0, 1.0, 0)
 	add_child(_pent_luz)
 
-	# As cinco pontas da estrela: aparece um pertence em cada uma
+	# As cinco pontas da estrela: cada uma é de uma vítima; o pertence dela é colocado ali, um por vez (E na ponta)
+	var nomes := ["Marta", "Aurélio", "Clara", "Tomás", "Lia"]
+	var pedra := _tex("pedra", Color(0.25, 0.22, 0.2), 1.0)
 	for k in range(5):
 		var ang: float = -PI / 2.0 + k * TAU / 5.0
-		var p := PENT_CENTRO + Vector3(cos(ang) * 1.65, 0.12, sin(ang) * 1.65)
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.22
-		mi.mesh = sm
-		mi.material_override = _cor(Color(0.95, 0.8, 0.35), 1.2)
-		mi.position = p
-		mi.visible = false
-		add_child(mi)
-		_pent_marcas.append(mi)
+		var p := PENT_CENTRO + Vector3(cos(ang) * 1.65, 0.0, sin(ang) * 1.65)
+		_caixa(self, p + Vector3(0, 0.05, 0), Vector3(0.5, 0.1, 0.5), pedra, false)   # base de pedra
+		_rotulo(self, nomes[k].to_upper(), p + Vector3(0, 0.9, 0), 0.0, 22, Color(0.9, 0.75, 0.6)).billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		var modelo: Node3D = ItemModelos.construir("pertence_%d" % (k + 1), Color(0.95, 0.8, 0.35))
+		modelo.scale = Vector3.ONE * 1.25
+		modelo.position = p + Vector3(0, 0.1, 0)
+		modelo.visible = false
+		add_child(modelo)
+		_pent_marcas.append(modelo)
+		_interagivel(self, "pent_%d" % k, "Colocar o pertence de %s" % nomes[k], p + Vector3(0, 0.45, 0), Vector3(0.9, 1.0, 0.9))
 
+	# O ponto único antigo ("colocar todos de uma vez") fica desligado: agora é um pertence por ponta (pent_0..4)
 	_pent_inter = _interagivel(self, "pentagrama", "Colocar os pertences no pentagrama",
 		PENT_CENTRO + Vector3(0, 0.5, 0), Vector3(3.4, 1.4, 3.4))
+	_pent_inter.set("enabled", false)
 
 	# Diário do padre (só aparece quando o pentagrama está completo)
 	_diario = Node3D.new()
