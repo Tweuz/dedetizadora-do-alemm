@@ -510,8 +510,10 @@ func _construir_retratos() -> void:
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = _textura_retrato(i)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		# tocado: o rosto brilha avermelhado (emissão com a própria pintura), não um plano vermelho chapado
 		m.emission_enabled = true
-		m.emission = Color(0.9, 0.1, 0.05)
+		m.emission = Color(0.9, 0.12, 0.08)
+		m.emission_texture = m.albedo_texture
 		m.emission_energy_multiplier = 0.0
 		quad.material_override = m
 		quad.position = Vector3(x, -2.0, -27.65)
@@ -562,7 +564,7 @@ func _textura_retrato(i: int) -> ImageTexture:
 
 func _retrato_visual(i: int, aceso: bool) -> void:
 	var m: StandardMaterial3D = _retratos[i]["mat"]
-	m.emission_energy_multiplier = 0.9 if aceso else 0.0
+	m.emission_energy_multiplier = 0.8 if aceso else 0.0
 	(_retratos[i]["nome"] as Label3D).modulate = Color(1.0, 0.3, 0.2) if aceso else Color(0.9, 0.85, 0.7)
 
 # ==============================================================================
@@ -1013,8 +1015,13 @@ func _construir_selos() -> void:
 			var x: float = -3.6 + i * 2.4
 			var pos := Vector3(x, 0, 3.0)
 			var mat := _mat_peca(k, i)
+			# acesa: brilha na PRÓPRIA cor (com a textura), puxada um pouco pro quente;
+			# antes era laranja chapado em todas (a "Pedra Vermelha" ficava amarela)
 			mat.emission_enabled = true
-			mat.emission = Color(1.0, 0.6, 0.2)
+			var cb: Color = mat.albedo_color
+			var mx: float = maxf(0.05, maxf(cb.r, maxf(cb.g, cb.b)))
+			mat.emission = Color(cb.r / mx, cb.g / mx, cb.b / mx).lerp(Color(1.0, 0.6, 0.25), 0.25)
+			mat.emission_texture = mat.albedo_texture
 			mat.emission_energy_multiplier = 0.0
 			var peca := Node3D.new()
 			peca.position = pos
@@ -1149,7 +1156,7 @@ func _on_mudou(id: String, valor) -> void:
 		var ch: String = id.trim_prefix("seq_")
 		if _pecas.has(ch):
 			var on: bool = valor == true
-			(_pecas[ch]["mat"] as StandardMaterial3D).emission_energy_multiplier = 2.5 if on else 0.0
+			(_pecas[ch]["mat"] as StandardMaterial3D).emission_energy_multiplier = 0.55 if on else 0.0
 			_efeito("vela_acende" if on else "vela_apaga", _pecas[ch]["pos"] + Vector3(0, 1.0, 0), 0.0)
 	elif id.begins_with("fus_"):
 		_fusivel_visual(id.get_slice("_", 1).to_int(), valor == true)
