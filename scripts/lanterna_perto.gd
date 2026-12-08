@@ -18,8 +18,21 @@ var _pisca_t: float = 0.0     # > 0: apagada no pisca
 var _som_cd: float = 0.0
 var _som: AudioStreamPlayer3D
 
+# Feixe forte (meta "forte", player.set_feixe_forte): luz mais estreita, forte e longa
+const FORTE_ENERGIA := 5.0
+const FORTE_COR := Color(0.92, 0.96, 1.0)   # mais branca/fria que a normal
+const FORTE_ANGULO := 20.0
+const FORTE_ALCANCE := 32.0
+var _ang0: float = 38.0
+var _alc0: float = 22.0
+var _forte_k: float = 0.0
+var _cor0: Color = Color.WHITE
+
 func _ready() -> void:
 	_cheia = light_energy
+	_ang0 = spot_angle
+	_alc0 = spot_range
+	_cor0 = light_color
 	_som = AudioStreamPlayer3D.new()
 	_som.stream = SOM_FALHA
 	_som.volume_db = -6.0
@@ -64,4 +77,8 @@ func _physics_process(dt: float) -> void:
 				_som.play()
 				_som_cd = 1.2
 	var pisca: float = 0.06 if _pisca_t > 0.0 else 1.0
-	light_energy = _cheia * _atual * fator * pisca
+	_forte_k = move_toward(_forte_k, 1.0 if get_meta("forte", false) else 0.0, dt * 6.0)
+	spot_angle = lerpf(_ang0, FORTE_ANGULO, _forte_k)
+	spot_range = lerpf(_alc0, FORTE_ALCANCE, _forte_k)
+	light_color = _cor0.lerp(FORTE_COR, _forte_k)
+	light_energy = _cheia * _atual * fator * pisca * lerpf(1.0, FORTE_ENERGIA, _forte_k)

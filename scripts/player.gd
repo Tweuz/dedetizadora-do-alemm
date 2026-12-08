@@ -258,6 +258,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
+		# Botão direito (segurar): feixe forte da lanterna
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+			_pedir_feixe(event.pressed)
+			get_viewport().set_input_as_handled()
+			return
+
 		# Tecla Q: Detector
 		if false and event.is_action_pressed("toggle_detector"):
 			if has_node("Head/Detector"):
@@ -926,7 +932,7 @@ func _dica_lanterna(delta: float) -> void:
 	var hist := get_tree().current_scene.find_child("Historia", true, false) if get_tree().current_scene else null
 	if hist and hist.has_method("mostrar_aviso"):
 		hist.mostrar_aviso("Aponte a luz pro padre e segure firme: ele fica atordoado.
-(Gasta pilha.)", 6.0)
+Segure o botão direito: feixe forte (mais rápido, gasta muito mais pilha).", 7.0)
 	else:
 		_aviso("Aponte a luz pro padre e segure firme: ele fica atordoado.")
 
@@ -936,7 +942,7 @@ func _bateria_servidor(delta: float) -> void:
 		return
 	if is_dead or flashlight == null or not flashlight.visible:
 		return
-	bateria = maxf(0.0, bateria - BATERIA_DRENO * delta)
+	bateria = maxf(0.0, bateria - BATERIA_DRENO * (FEIXE_DRENO if feixe_forte else 1.0) * delta)
 	_bat_envio -= delta
 	if bateria <= 0.0:
 		_enviar_bateria()
@@ -944,6 +950,8 @@ func _bateria_servidor(delta: float) -> void:
 		rpc_aviso.rpc_id(name.to_int(), "A pilha acabou. Procure uma pilha")
 	elif _bat_envio <= 0.0:
 		_enviar_bateria()
+		if feixe_forte and bateria <= FEIXE_MIN_PILHA:
+			set_feixe_forte.rpc(false)
 
 func _enviar_bateria() -> void:
 	_bat_envio = 0.5
@@ -1002,6 +1010,39 @@ func set_flashlight_state(is_on: bool) -> void:
 	if quem != 0 and quem != 1 and quem != get_multiplayer_authority():
 		return
 	flashlight.visible = is_on
+	if not is_on:
+		feixe_forte = false
+		flashlight.set_meta("forte", false)
+
+# ------------------------------------------------------------------------------
+# FEIXE FORTE (rodada 11, pedido do Mateus): segurar o botão direito com a lanterna
+# acesa estreita e fortalece a luz. Atordoa o padre mais rápido e por mais tempo
+# (ghost._vigiar_lanterna), mas gasta a pilha 4x mais rápido e cada atordoada custa mais.
+# ------------------------------------------------------------------------------
+const FEIXE_DRENO := 4.0          # x o dreno normal enquanto segura
+const FEIXE_MIN_PILHA := 8.0      # abaixo disso não liga
+var feixe_forte: bool = false
+
+func _pedir_feixe(ligar: bool) -> void:
+	if ligar and (flashlight == null or not flashlight.visible or bateria <= FEIXE_MIN_PILHA or is_dead):
+		if ligar and flashlight and flashlight.visible and bateria <= FEIXE_MIN_PILHA:
+			_aviso("Pilha fraca demais para o feixe forte")
+		return
+	if ligar == feixe_forte:
+		return
+	set_feixe_forte.rpc(ligar)
+
+@rpc("any_peer", "call_local", "reliable")
+func set_feixe_forte(on: bool) -> void:
+	var quem: int = multiplayer.get_remote_sender_id()
+	if quem != 0 and quem != 1 and quem != get_multiplayer_authority():
+		return
+	# o servidor confere: sem luz ou sem pilha não tem feixe
+	if on and (flashlight == null or not flashlight.visible or (multiplayer.is_server() and bateria <= FEIXE_MIN_PILHA)):
+		on = false
+	feixe_forte = on
+	if flashlight:
+		flashlight.set_meta("forte", on)
 
 # ==============================================================================
 # SISTEMA DE CAPTURA, VIDAS E JUMPSCARE ESCALÁVEL

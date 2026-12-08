@@ -1296,9 +1296,10 @@ func _luz_no_padre(p: CharacterBody3D) -> bool:
 	if cam == null:
 		return false
 	var ate_ele: Vector3 = (global_position + Vector3(0, 1.2, 0)) - cam.global_position
-	if ate_ele.length() > LUZ_ALCANCE:
+	var forte: bool = p.get("feixe_forte") == true
+	if ate_ele.length() > (FEIXE_ALCANCE if forte else LUZ_ALCANCE):
 		return false
-	if (-cam.global_transform.basis.z).dot(ate_ele.normalized()) < LUZ_COS:
+	if (-cam.global_transform.basis.z).dot(ate_ele.normalized()) < (FEIXE_COS if forte else LUZ_COS):
 		return false
 	return _line_of_sight_reason(p) == "enxerga"
 
@@ -1312,7 +1313,7 @@ func _vigiar_lanterna(delta: float) -> void:
 			continue
 		if _luz_no_padre(p):
 			_luz_t[p] = float(_luz_t.get(p, 0.0)) + delta
-			if float(_luz_t[p]) >= LUZ_TEMPO:
+			if float(_luz_t[p]) >= (FEIXE_TEMPO if p.get("feixe_forte") == true else LUZ_TEMPO):
 				_atordoar_com_luz(p)
 				return
 		else:
@@ -1387,15 +1388,24 @@ static func _bus_grito_longe() -> String:
 	AudioServer.add_bus_effect(i, rv)
 	return BUS_GRITO_LONGE
 
+# Feixe forte (botão direito, rodada 11): atordoa mais rápido, de mais longe e por mais tempo; custa mais pilha.
+const FEIXE_TEMPO := 0.4
+const FEIXE_ALCANCE := 24.0
+const FEIXE_COS := 0.96       # cone mais estreito: precisa mirar melhor
+const FEIXE_DUR := 1.6        # x a duração normal da dificuldade
+const FEIXE_CUSTO := 35.0
+
 func _atordoar_com_luz(p: CharacterBody3D) -> void:
+	var forte: bool = p.get("feixe_forte") == true
+	var dur: float = _stun_dur * (FEIXE_DUR if forte else 1.0)
 	_luz_t.clear()
-	_stun_t = _stun_dur
-	_stun_cd = _stun_dur + 10.0
+	_stun_t = dur
+	_stun_cd = dur + 10.0
 	velocity = Vector3.ZERO
 	if p.has_method("server_gastar_bateria"):
-		p.server_gastar_bateria(LUZ_CUSTO)
-	print("[FANTASMA] Atordoado pela lanterna por %.1f s" % _stun_dur)
-	_rpc_atordoado.rpc(_stun_dur)
+		p.server_gastar_bateria(FEIXE_CUSTO if forte else LUZ_CUSTO)
+	print("[FANTASMA] Atordoado pela lanterna por %.1f s%s" % [dur, " (feixe forte)" if forte else ""])
+	_rpc_atordoado.rpc(dur)
 
 func _vigiar_olhares(delta: float) -> void:
 	if _fala_cd > 0.0:

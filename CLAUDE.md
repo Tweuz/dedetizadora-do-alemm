@@ -172,3 +172,6 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Stamina visual em `ui/stamina_hud.gd` (ofegante, FOV). Dica da lanterna: `player._dica_lanterna`.
 - Passo do padre queimado: `padre_monstro.VEL_ANDAR/VEL_CORRER` são a velocidade em que o clipe casa com o chão (medida); não chutar.
 - Paredes da vala da escada ficam 2 cm pra dentro do buraco da laje (z-fighting).
+- Feixe forte da lanterna (pedido do Mateus): segurar o BOTÃO DIREITO com a luz acesa. `player.set_feixe_forte` (rpc, dono/servidor,
+  servidor confere pilha > 8), gasta 4x (`FEIXE_DRENO`); `ghost`: `FEIXE_TEMPO` 0,4 s, `FEIXE_ALCANCE` 24 m, cone `FEIXE_COS` 0,96,
+  atordoa 1,6x o tempo, custa 35. Visual em `lanterna_perto.gd` (meta "forte": 20 graus, 32 m, energia x5, mais branca). Teste: tests/lanterna_forte.gd.

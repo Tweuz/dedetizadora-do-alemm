@@ -714,7 +714,8 @@ zip novo no fim.
 - [x] Fim: cutscene de 15 s na sala do pentagrama, créditos, FIM com Jogar de novo / Outro mapa (em breve) / Outra dificuldade /
   Menu / Sair. tests/final_jogo.gd.
 - [x] Stamina: ofegante, FOV +5 correndo, passos no ritmo da velocidade. tests/stamina_visual.gd.
-- [x] Lanterna: dica "Aponte a luz pro padre" (1x por partida). 2º modo: decidir. tests/dica_lanterna.gd.
+- [x] Lanterna: dica "Aponte a luz pro padre" (1x por partida). tests/dica_lanterna.gd.
+- [x] Feixe forte (botão direito segurado): atordoa em 0,4 s, de até 24 m, 1,6x mais tempo, custa 35 e gasta a pilha 4x. tests/lanterna_forte.gd.
 - [x] Padre: ritmo do passo medido no clipe (andar 1,9 m/s, correr 1,15 m/s), sem patinar; modificador menos torto.
 - [x] Escada do subsolo: faixa verde = z-fighting da laje do chão com a parede; bloco cinza = ponta do teto antigo (CSG Roof).
 - [x] Análise dos puzzles e da voz: docs/ANALISE_RODADA_11.md.
