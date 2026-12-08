@@ -62,6 +62,19 @@ Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-
 `pillar-small`, `pillar-square`, `detail-chalice`, `detail-bowl`, `lantern-candle` (velas também no subsolo). Para o exterior: `pillar-obelisk`, `urn-round`, `urn-square`, `cross-column`, `altar-stone`, `rocks`, `rocks-tall`, `trunk`, `trunk-long`, `debris`, `debris-wood`, `gravestone-debris`, `shovel-dirt`, `hay-bale`, `bench-damaged`, `coffin-old`, `lantern-glass`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
 (o original é colorido/cartoon). Usados nos túmulos novos de `mapa_expansao._espalhar_tumulos`.
 
+## Padre queimado (`assets/padre_queimado/`)
+O monstro (forma de bicho do Padre Eugênio, `scripts/padre_monstro.gd`, FORMA "queimado") é baseado em:
+
+This work is based on "Charred Spirit" (https://sketchfab.com/3d-models/charred-spirit-5f6dd73439d54e1384b5a4fab7bcafd7)
+by Vasian-Digital3D (https://sketchfab.com/Vasian-Digital3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Mudanças (rodada 9, no Blender): pele trocada por carvão com rachaduras em brasa (texturas novas geradas por código a partir
+das originais), batina rasgada e chamuscada nova (malha e textura próprias, presa no esqueleto), olhos em brasa, movimento de
+raiz tirado e a animação original de 30 s cortada em 5 clipes (parado, andar, correr, atacar, atordoado), cada um virado para
+a frente. Texturas de 1024 px (WebP), ~21 mil triângulos + batina. Licença original em
+`assets/padre_queimado/LICENCA_charred_spirit.txt`; arquivo do Blender em `assets/padre_queimado/fonte/padre_queimado.blend`
+(o download original fica fora do git, em `fonte/charred_spirit_original/`). Crédito também na tela de créditos do menu.
+
 ## Sons (`audio/`)
 Todos **CC0 1.0** (domínio público). Os arquivos do jogo foram montados a partir destes (mistura, mudança de velocidade,
 eco curto, corte e volume), com um script Python (numpy + soundfile):
