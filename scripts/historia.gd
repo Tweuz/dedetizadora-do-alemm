@@ -226,10 +226,15 @@ func _spawn_pilhas() -> void:
 	_embaralhar(lugares, r)
 	var n: int = PILHAS_POR_DIF[clampi(dificuldade(), 0, 2)]
 	for i in range(mini(n, lugares.size())):
-		var p: Vector3 = SPOTS[lugares[i]][1]
-		# ao lado do bilhete (não em cima do poste), no chão
-		var y: float = p.y + 0.3
-		_spawn_item("pilha", "Pilha", Vector3(p.x + 0.8, y, p.z + 0.5), Color(0.2, 0.7, 0.3))
+		_spawn_item("pilha", "Pilha", pos_pilha(lugares[i]), Color(0.2, 0.7, 0.3))
+
+# Onde fica a pilha de um lugar de bilhete: no chão, ao lado do bilhete (não em cima do poste).
+# Deslocamento por lugar conferido em tests/pilhas_lugares.gd (Claude Code, rodada 9).
+const PILHA_DESLOC: Dictionary = {}
+func pos_pilha(spot: String) -> Vector3:
+	var p: Vector3 = SPOTS[spot][1]
+	var d: Vector3 = PILHA_DESLOC.get(spot, Vector3(0.8, 0.0, 0.5))
+	return Vector3(p.x + d.x, p.y + 0.3 + d.y, p.z + d.z)
 
 func _spawn_pertence(n: int, pos: Vector3) -> void:
 	_spawn_item("pertence_%d" % n, NOMES_PERTENCES[n - 1], pos, Color(0.95, 0.8, 0.35))

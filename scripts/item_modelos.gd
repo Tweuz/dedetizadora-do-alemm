@@ -237,11 +237,16 @@ static func _seringa(n: Node3D) -> void:
 	_cil(r, Vector3(0, -0.13, 0), 0.002, 0.002, 0.08, metal, Vector3.ZERO, 3)     # agulha
 
 static func _pilha(n: Node3D) -> void:
-	# duas pilhas AA deitadas: corpo verde com a ponta de metal
+	# duas pilhas grandes deitadas: corpo verde vivo, faixa amarela que brilha de leve (para achar no
+	# escuro, a lanterna pega de longe) e a ponta de metal. (Visual: Claude Code, rodada 9)
+	var corpo := _cor(Color(0.18, 0.75, 0.25), 0.35, 0.3, 0.0)
+	var faixa := _cor(Color(1.0, 0.85, 0.2), 0.4, 0.0, 0.9)
+	var ponta := _cor(Color(0.85, 0.85, 0.88), 0.25, 0.9, 0.0)
 	for k in range(2):
-		var z: float = -0.035 + 0.07 * k
-		_cil(n, Vector3(0, 0.03, z), 0.028, 0.028, 0.16, _cor(Color(0.15, 0.55, 0.2), 0.5, 0.2, 0.0), Vector3(0, 0, PI / 2.0))
-		_cil(n, Vector3(0.085, 0.03, z), 0.012, 0.012, 0.025, _ferro(Color(0.8, 0.8, 0.82)), Vector3(0, 0, PI / 2.0))
+		var z: float = -0.042 + 0.084 * k
+		_cil(n, Vector3(0, 0.038, z), 0.036, 0.036, 0.18, corpo, Vector3(0, 0, PI / 2.0))
+		_cil(n, Vector3(-0.03, 0.038, z), 0.037, 0.037, 0.04, faixa, Vector3(0, 0, PI / 2.0))
+		_cil(n, Vector3(0.1, 0.038, z), 0.014, 0.014, 0.022, ponta, Vector3(0, 0, PI / 2.0))
 
 static func _livro(n: Node3D) -> void:
 	var capa := _cor(Color(0.35, 0.16, 0.06))
