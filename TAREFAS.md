@@ -721,3 +721,29 @@ zip novo no fim.
 - [x] Análise dos puzzles e da voz: docs/ANALISE_RODADA_11.md.
 - FPS médio (5700U, 1280x720, visual normal, sem vsync): Baixo 122 (entrada 92, cemitério 99, capela 109, subsolo 155, fundo 154);
   Médio 66 (55-84).
+
+## Rodada 12 (Claude Code, PC)
+- [x] Voz do padre (pt): medida gravando o jogo, ficava só 2-7 dB acima do vento (o 3D cortava em max_db 3). Agora +18 dB a 5 m.
+  Robótica? Pouco: o Kokoro soa limpo e humano; o que faltava era volume. Arquivos não mudaram.
+- [x] Sino de verdade na capela (armação, sino torneado, badalo, corda), balança a cada toque; a sequência toca no próprio sino
+  (sino_nota_N = nota do órgão uma oitava acima). Ficava em cima do candelabro (x -2,6): mudou para x -4,7.
+- [x] Retratos com tubos de órgão dos lados (o teto do salão fica em y -1,03, não cabe nada em cima); acendem na nota.
+  Os tubos têm colisor: o armário-esconderijo que tapava Clara/Tomás foi para outro lugar.
+- [x] Sons novos por síntese (tools/gerar_sons_sino_orgao.py): sino, nota_0..3 (órgão, Ré menor com sétima), sino_nota_0..3.
+- [x] Espelhos de pé (base, forquilha, moldura), giro animado, feixe fino da pedra da parede oeste até o olho de vidro da
+  caixa, só até espelhos_alcance. Caixa sem discos/botão: porta que abre em caixa_aberto.
+- [x] Vela do ritual: castiçal no altar (acesa só depois do pentagrama cheio), vela acesa na mão (o dono vê na tela, os outros
+  na frente do corpo), luz que tremula; apagou = fumaça + sopro + volta ao castiçal; no centro fica acesa. tests/vela_ritual.gd.
+- [x] Revisão: puzzles_novos, esconderijo, pentagrama_um_a_um, voz_pt, final_jogo, subsolo_salas OK. Caminho inteiro pelo
+  servidor até a cena final: tests/caminho_completo.gd (OK nas 3 qualidades).
+- FPS do caminho (5700U, 1280x720, visual normal, sem vsync), por parada (velas, sino, órgão, alavancas, espelhos, selos,
+  fusíveis, pentagrama, vela, final):
+  Baixo 136/136/112/128/157/197/177/135/140/121; Médio 55/62/56/59/66/75/64/58/59/55; Alto 48/51/49/53/55/70/59/52/54/47.
+  Igual à rodada 11 (os puzzles novos não pesaram).
+- [ ] Achados da revisão (lógica, Claude no navegador):
+  - Dica de `historia._proxima_dica` dos retratos ainda diz "um bilhete diz a ordem em que as vítimas morreram" (agora é o sino).
+  - A cadeia de dicas não tem passo para os espelhos (caixa_aberto / pertence 4).
+  - tests/puzzles_novos.gd falhava 1 em 7 sorteios (espelho seguinte já certo): corrigido para `>=`.
+  - Espelhos alinhados em x: um reflexo de verdade não leva a luz em linha reta; o visual mostra uma pose que faz sentido no
+    ângulo certo (o 2 reflete de verdade para a caixa).
+  - Não testado com 2 jogadores: a vela na frente do corpo de quem leva (só vi a do próprio jogador).

@@ -146,6 +146,9 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 ## Efeitos (`audio/efeitos/`)
 - `vela_acende`, `vela_apaga`, `retrato`, `disco`, `erro`, `pentagrama`, `item_pegar`, `item_soltar`, `papel`, `van_motor`,
   `gota_1..3`, `pilha_recarga`, `lanterna_falha`: síntese própria do projeto (sem material de terceiros).
+- Rodada 12: `sino`, `sino_nota_0..3` (sino de igreja) e `nota_0..3` (tubo de órgão): síntese própria do projeto
+  (`tools/gerar_sons_sino_orgao.py`: parciais de sino, harmônicos de órgão e reverb por ruído; sem material de terceiros).
+  Sino, espelhos, castiçal e vela do ritual: malhas feitas por código.
 - `padre_atordoado_1..2`: `rosnado_01`/`rosnado_03` ("Monster or beast sounds", **pauliuw**, CC0,
   https://opengameart.org/content/monster-or-beast-sounds) mais agudos, cortados, com tremor e chiado de síntese própria.
 - Texturas novas no chão da entrada: `leaves_forest_ground` (chão do mato) e `rocks_ground_02` (estrada), Poly Haven, CC0.

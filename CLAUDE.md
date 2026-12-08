@@ -185,4 +185,9 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Procissão da vela (último passo): 5 pertences = `pentagrama_cheio` (NÃO mais `pentagrama_completo`). `ritual_vela` (altar da capela, x 4) pega a vela;
   `_vigiar_ritual` (servidor) apaga se correr (> 4,8 m/s medido), se esconder, ser pego ou morrer; chegando a < 2,3 m do centro vivo = `pentagrama_completo`.
   Visual provisório em `puzzles_mundo._construir_novos`. Teste: tests/puzzles_novos.gd.
+- Visual dos puzzles novos (rodada 12, Claude Code): sino em `puzzles_mundo._construir_sino` (SINO_C (-4,7; 0; -41,2), balança em
+  `_balancar_sino`, sequência com `sino_nota_N`); tubos de órgão `_tubos_orgao` (dos lados dos retratos, com colisor); espelhos
+  `_construir_espelhos` (pose certa = `ESP_POSE` + (valor - certo) * 45°, feixe `_feixe_alcance`); caixa com porta `_abrir_caixa`;
+  vela do ritual em `scripts/vela_ritual.gd` (castiçal, mão, fumaça, fica no pentagrama). Sons: `tools/gerar_sons_sino_orgao.py`.
+  Testes: tests/vela_ritual.gd, tests/caminho_completo.gd (caminho todo, com tela mede FPS por parada).
 - Voz do padre em português (IA, Kokoro; `audio/voz_padre/fala/`, gerada por `tools/gerar_vozes.py`): `ghost._voz_fala`, teste tests/voz_pt.gd. Steam: declarar IA (assets/LICENCAS.md).
