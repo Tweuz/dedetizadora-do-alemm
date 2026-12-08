@@ -143,5 +143,8 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 
 - Padre nos subsolos: com jogador abaixo de y -2 vivo, `ghost._pick_next_patrol_point` vai para perto dele com chance >= 55% (`_jogador_no_fundo`). Antes quase nunca descia (os subsolos são ~7% da malha; só ficam ligados à superfície depois que a grade abre e a navegação é refeita). Grito ambiente: `_vigiar_grito_ambiente` (30-140 s, só fora da perseguição); rodada 10: toca sem posição para todos, mais grave,
   abafado e com eco (bus `GritoLonge`), volume/atraso pela distância. Teste: tests/padre_fundo.gd.
+- Animação extra do padre queimado (rodada 10): `scripts/padre_queimado_mod.gd` (SkeletonModifier3D, roda depois do AnimationPlayer)
+  abre a mandíbula (`jaw_jnt_094`, 747 vértices da cabeça), gira/deita a cabeça, inclina o tronco na corrida, entorta o andar e dá
+  estalos na transformação. Quem manda os valores: `padre_monstro._ajustar_queimado`. Boca abre com `ghost._boca_t` (gritos).
 - Cápsula do padre: 1,8 m (era 2,4 m; com o padre 0,5 m acima do chão ela batia na laje do subsolo e ele travava na saída da escada).
   Teste: tests/padre_desce.gd (desce andando até o 2º subsolo).

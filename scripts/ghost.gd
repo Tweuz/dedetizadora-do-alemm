@@ -52,7 +52,7 @@ enum State {
 @export var min_roam_distance: float = 18.0      # Destino precisa ser pelo menos tão longe quanto isso
 @export var leg_speed_min: float = 0.85          # Cada trecho tem velocidade um pouco diferente
 @export var leg_speed_max: float = 1.25
-@export var listen_pause_chance: float = 0.05    # Chance por segundo de parar pra escutar enquanto anda
+@export var listen_pause_chance: float = 0.08    # Chance por segundo de parar pra escutar enquanto anda (rodada 10: 5% -> 8%, para e vira a cabeça)
 @export var listen_pause_min: float = 1.5
 @export var listen_pause_max: float = 3.0
 
@@ -146,6 +146,7 @@ var _creature_head: Node3D = null
 var _creature_jaw: Node3D = null
 var _creature_blend: float = 0.0
 var _grin_t: float = 0.0
+var _boca_t: float = 0.0        # visual: boca aberta enquanto grita (padre_monstro._ajustar_queimado)
 var _head_meshes: Array[Node3D] = []
 var _wake_timer_visual: float = 0.0   # todos: conta o tempo da cena de acordar (pra só virar bicho depois)
 var _prev_pos: Vector3 = Vector3.ZERO
@@ -483,6 +484,8 @@ func _rpc_atordoado(dur: float) -> void:
 func _process_visual(delta: float) -> void:
 	if _wake_timer_visual > 0.0:
 		_wake_timer_visual -= delta
+	if _boca_t > 0.0:
+		_boca_t -= delta
 	var vel: float = (global_position - _prev_pos).length() / delta
 	_prev_pos = global_position
 	_anim_speed = lerpf(_anim_speed, minf(vel, 6.0), 5.0 * delta)
@@ -845,6 +848,7 @@ func _tocar_voz(tipo: String, volume_db: float, fallback: String) -> void:
 
 @rpc("call_local", "reliable")
 func _grito_captura() -> void:
+	_boca_t = 1.8
 	_tocar_voz("grito_captura", 2.0, "grito")
 
 func _play_wake_sound(nome: String, volume_db: float, atraso: float) -> void:
@@ -1295,6 +1299,7 @@ func _sortear_grito_amb() -> float:
 const BUS_GRITO_LONGE := "GritoLonge"
 @rpc("call_local", "reliable")
 func _grito_ambiente() -> void:
+	_boca_t = 1.8
 	var st: AudioStream = VozesPadre.sortear("grito_perseguicao")
 	if st == null:
 		return
@@ -1457,6 +1462,7 @@ func _voz_sussurro() -> void:
 
 @rpc("call_local", "reliable")
 func _grito_chase() -> void:
+	_boca_t = 1.6
 	_tocar_voz("grito_perseguicao", -2.0, "grito")
 
 # Carrega o jogador pelo caminho de navegação até o destino (todos veem). Termina com o jogador solto.

@@ -166,6 +166,12 @@ static func _queimado(g: Node, raiz: Node3D) -> bool:
 		cab.bone_name = OSSO_CABECA
 		(esqs[0] as Skeleton3D).add_child(cab)
 		g._creature_head = cab
+		# boca, cabeça, tronco torto/inclinado e estalos por cima da animação (rodada 10)
+		var mod := SkeletonModifier3D.new()
+		mod.set_script(preload("res://scripts/padre_queimado_mod.gd"))
+		mod.name = "AjusteQueimado"
+		(esqs[0] as Skeleton3D).add_child(mod)
+		raiz.set_meta("mod", mod)
 	else:
 		g._creature_head = _no(raiz, Vector3(0, 2.1, -0.2))
 	g._creature_jaw = null
@@ -196,6 +202,8 @@ static func _animar_queimado(g: Node, cb: float) -> void:
 		elif vel > 0.35:
 			quer = "andar"
 			ritmo = clampf(vel / VEL_ANDAR, 0.5, 1.5)
+			# arrastado: o passo acelera e trava (uma perna puxa a outra)
+			ritmo *= 0.7 + 0.45 * absf(sin(g._anim_t * 0.9))
 		var a := ap as AnimationPlayer
 		var uma_vez: String = raiz.get_meta("uma_vez", "")
 		if quer in CLIPES_LOOP:
@@ -208,10 +216,72 @@ static func _animar_queimado(g: Node, cb: float) -> void:
 			raiz.set_meta("uma_vez", quer)
 			a.play(quer, 0.15)
 			a.speed_scale = 1.0
+	_ajustar_queimado(g, raiz, cb)
 	var cab: Node3D = g._creature_head
 	if g._head and cab:
 		g._head.position = g._visual.to_local(cab.global_position)
 		g._head.rotation = Vector3.ZERO
+
+# Rodada 10: o que o AnimationPlayer não faz (padre_queimado_mod.gd mexe nos ossos)
+#   transformação: 2,6 s de estalos, cabeça jogada para trás e boca escancarada (grito)
+#   andar: torto e arrastado, cabeça deitada; parado: vira a cabeça aos trancos, escutando
+#   correr: tronco inclinado para a frente, cabeça erguida olhando a presa
+#   grito (perseguição, ambiente, captura) e ataque: boca aberta
+static func _ajustar_queimado(g: Node, raiz: Node3D, cb: float) -> void:
+	var mod = raiz.get_meta("mod", null)
+	if mod == null or not is_instance_valid(mod):
+		return
+	var dt: float = g.get_process_delta_time()
+	var t: float = g._anim_t
+	var vel: float = g._anim_speed
+	var nasc: float = raiz.get_meta("t_bicho", 0.0) + dt if cb >= 0.5 else 0.0
+	raiz.set_meta("t_bicho", nasc)
+	var boca := 0.06 + 0.04 * sin(t * 0.7)       # respira de boca entreaberta
+	var giro := 0.0
+	var incl := 0.0
+	var baixa := 0.0
+	var inclinar := 0.0
+	var torto := 0.0
+	var estalo := 0.0
+	if nasc < 2.6:
+		# acordando: estala, joga a cabeça para trás e grita
+		estalo = 1.0 - nasc / 2.6
+		baixa = -0.45 * smoothstep(0.2, 0.7, nasc) * (1.0 - smoothstep(2.0, 2.6, nasc))
+		boca = maxf(boca, smoothstep(0.3, 0.6, nasc) * (1.0 - smoothstep(2.1, 2.6, nasc)))
+	elif g._stun_vis > 0.0:
+		incl = 0.3
+	elif vel > 3.3:
+		inclinar = 0.42
+		baixa = -0.3                               # cabeça erguida para olhar para frente
+		torto = 0.05 * sin(t * 1.7)
+	elif vel > 0.35:
+		torto = 0.13 + 0.05 * sin(t * 1.1)          # sempre caído para um lado
+		incl = 0.22 + 0.06 * sin(t * 0.6)
+		giro = 0.18 * sin(t * 0.35)
+		inclinar = 0.12
+	else:
+		# parado escutando: a cabeça vira aos trancos para um ponto e fica lá
+		var prox: float = raiz.get_meta("giro_t", 0.0) - dt
+		if prox <= 0.0:
+			prox = randf_range(0.8, 2.2)
+			raiz.set_meta("giro_alvo", randf_range(-1.1, 1.1))
+		raiz.set_meta("giro_t", prox)
+		giro = raiz.get_meta("giro_alvo", 0.0)
+		incl = 0.28
+		torto = 0.08
+	if g._boca_t > 0.0 or g._grin_t > 0.0:
+		boca = 1.0
+		baixa = minf(baixa, -0.2)
+	# suaviza (a cabeça do "parado" vira rápido: tranco)
+	var k_giro := 1.0 - exp(-(9.0 if vel <= 0.35 else 3.0) * dt)
+	var k := 1.0 - exp(-6.0 * dt)
+	mod.giro_cab = lerpf(mod.giro_cab, giro, k_giro)
+	mod.incl_cab = lerpf(mod.incl_cab, incl, k)
+	mod.baixa_cab = lerpf(mod.baixa_cab, baixa, k)
+	mod.inclinar = lerpf(mod.inclinar, inclinar, k)
+	mod.torto = lerpf(mod.torto, torto, k)
+	mod.boca = lerpf(mod.boca, boca, 1.0 - exp(-14.0 * dt))
+	mod.estalo = estalo
 
 # --- 1. ESTICADO --------------------------------------------------------------
 static func _esticado(g: Node, raiz: Node3D, manto: Material, pele: Material) -> void:
