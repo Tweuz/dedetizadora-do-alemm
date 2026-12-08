@@ -749,6 +749,7 @@ func _physics_process(delta: float) -> void:
 			_enter_search()
 		return
 	_vigiar_lanterna(delta)
+	_vigiar_grito_ambiente(delta)
 
 	_vigiar_olhares(delta)
 	_vigiar_voz(delta)
@@ -933,11 +934,17 @@ func _pick_next_patrol_point() -> void:
 		var sorteio: float = randf()
 		var alvo: Vector3 = Vector3.ZERO
 		var achou: bool = false
-		if sorteio < hunt_player_bias:
-			achou = _try_point_near_player()
+		# Tem jogador nos subsolos: o padre desce atrás dele com mais frequência
+		# (antes quase nunca descia: os subsolos são pouca área da malha e o sorteio de pontos nunca os escolhia)
+		var no_fundo: CharacterBody3D = _jogador_no_fundo()
+		var vies: float = hunt_player_bias
+		if no_fundo != null:
+			vies = maxf(vies, 0.55)
+		if sorteio < vies:
+			achou = _try_point_near_player(no_fundo)
 			if achou:
 				alvo = _hunt_target
-		elif sorteio < hunt_player_bias + hunt_roam_chance:
+		elif sorteio < vies + hunt_roam_chance:
 			achou = _try_random_nav_point()
 			if achou:
 				alvo = _hunt_target
@@ -954,6 +961,13 @@ var _hunt_target: Vector3 = Vector3.ZERO
 
 func _nav_map() -> RID:
 	return nav_agent.get_navigation_map()
+
+# Algum jogador vivo nos subsolos (abaixo de y -2)?
+func _jogador_no_fundo() -> CharacterBody3D:
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p) and p is CharacterBody3D and p.get("is_dead") != true and (p as Node3D).global_position.y < -2.0:
+			return p
+	return null
 
 # Ponto qualquer do mapa de navegação (qualquer lugar onde os jogadores também andam)
 func _try_random_nav_point() -> bool:
@@ -972,8 +986,8 @@ func _try_random_nav_point() -> bool:
 	return false
 
 # Vai pra perto de um jogador vivo (não no ponto exato: ele procura pela região)
-func _try_point_near_player() -> bool:
-	var vitima = _random_alive_player()
+func _try_point_near_player(preferido: CharacterBody3D = null) -> bool:
+	var vitima = preferido if preferido != null else _random_alive_player()
 	if not vitima:
 		return false
 	var map: RID = _nav_map()
@@ -1252,6 +1266,31 @@ func _vigiar_lanterna(delta: float) -> void:
 				return
 		else:
 			_luz_t[p] = maxf(0.0, float(_luz_t.get(p, 0.0)) - delta * 2.0)
+
+# Grito de vez em quando, do nada (longe ou perto), para os jogadores nunca saberem onde ele está.
+# Não grita durante a perseguição (já tem o grito dela) nem logo depois de gritar.
+var _grito_amb_t: float = -1.0
+func _vigiar_grito_ambiente(delta: float) -> void:
+	if current_phase != Phase.ACTIVE or current_state == State.CHASE:
+		return
+	if _grito_amb_t < 0.0:
+		_grito_amb_t = _sortear_grito_amb()
+	_grito_amb_t -= delta
+	if _grito_amb_t <= 0.0:
+		_grito_amb_t = _sortear_grito_amb()
+		_grito_ambiente.rpc()
+
+func _sortear_grito_amb() -> float:
+	var d: int = 1
+	var h: Node = get_tree().root.find_child("Historia", true, false)
+	if h and h.has_method("dificuldade"):
+		d = h.dificuldade()
+	var faixa: Array = [[70.0, 140.0], [45.0, 100.0], [30.0, 70.0]][clampi(d, 0, 2)]
+	return randf_range(faixa[0], faixa[1])
+
+@rpc("call_local", "reliable")
+func _grito_ambiente() -> void:
+	_tocar_voz("grito_perseguicao", -3.0, "grito")
 
 func _atordoar_com_luz(p: CharacterBody3D) -> void:
 	_luz_t.clear()
