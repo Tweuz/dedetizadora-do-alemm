@@ -85,12 +85,10 @@ var _vela_ritual: Node3D = null
 func _construir_novos() -> void:
 	var bronze := _cor(Color(0.5, 0.36, 0.14), 0.0, 0.4)
 	var madeira := _tex("lambri", Color(0.3, 0.22, 0.15), 0.5)
-	# SINO da capela (ao lado do altar)
-	var sp: Vector3 = Vector3(-4.0, 0.2, -41.2)
-	_caixa(self, sp + Vector3(0, 1.6, 0), Vector3(0.14, 3.2, 0.14), madeira)
-	_caixa(self, sp + Vector3(0.45, 3.2, 0), Vector3(1.0, 0.12, 0.12), madeira)
-	_cilindro(self, sp + Vector3(0.9, 2.2, 0), 0.38, 0.12, 0.8, bronze, 14)
-	_interagivel(self, "sino", "Tocar o sino", sp + Vector3(0.9, 1.0, 0.7), Vector3(1.6, 2.0, 1.6))
+	# SINO da capela (rodada 12, Claude Code): armação de madeira com dois pés e travessa, sino de bronze
+	# torneado pendurado num cabeçote, corda que desce do braço. Balança a cada toque (`_balancar_sino`).
+	# Fica a oeste do altar, longe do candelabro (-2,6) e dos bancos (z -39).
+	_construir_sino(madeira)
 	# ESPELHOS na sala sul (3 de pé, giram de 45 em 45 graus)
 	var xs: Array[float] = [12.6, 15.0, 17.4]
 	for i in range(3):
@@ -123,6 +121,108 @@ func _construir_novos() -> void:
 	chama.name = "Chama"
 	_interagivel(self, "ritual_vela", "Pegar a vela do ritual", Vector3(4.0, 1.0, -40.8), Vector3(1.4, 1.8, 1.2))
 
+const SINO_C := Vector3(-4.7, 0.0, -41.2)   # centro da armação (chão da capela)
+const SINO_PIVO_Y := 3.0
+var _sino_pivo: Node3D = null
+var _sino_tw: Tween = null
+
+func _construir_sino(madeira: Material) -> void:
+	var raiz := Node3D.new()
+	raiz.name = "Sino"
+	raiz.position = SINO_C
+	add_child(raiz)
+	var escura := _tex("lambri", Color(0.2, 0.15, 0.1), 0.6)
+	var ferro := _ferro(Color(0.18, 0.17, 0.16), 0.5)
+	# pés (com colisão fina), sapatas, escoras e mãos-francesas
+	for lado in [-1.0, 1.0]:
+		_caixa(raiz, Vector3(lado * 0.85, 1.6, 0), Vector3(0.16, 3.2, 0.16), madeira, true)
+		_caixa(raiz, Vector3(lado * 0.85, 0.06, 0), Vector3(0.3, 0.12, 0.7), escura)
+		for fz in [-1.0, 1.0]:
+			var esc := _caixa(raiz, Vector3(lado * 0.85, 0.45, fz * 0.22), Vector3(0.1, 0.9, 0.1), escura)
+			esc.rotation.x = fz * 0.5
+		var mao := _caixa(raiz, Vector3(lado * 0.66, 2.95, 0), Vector3(0.1, 0.5, 0.1), escura)
+		mao.rotation.z = lado * 0.75
+	_caixa(raiz, Vector3(0, 3.25, 0), Vector3(2.0, 0.18, 0.2), madeira)
+	# eixo de ferro e o pivô que balança
+	var eixo := _cilindro(raiz, Vector3(0, SINO_PIVO_Y, 0), 0.035, 0.035, 1.75, ferro, 8)
+	eixo.rotation.z = PI / 2.0
+	_sino_pivo = Node3D.new()
+	_sino_pivo.position = Vector3(0, SINO_PIVO_Y, 0)
+	raiz.add_child(_sino_pivo)
+	# cabeçote de madeira (o braço para +z segura a corda)
+	_caixa(_sino_pivo, Vector3(0, 0.02, 0), Vector3(0.7, 0.16, 0.22), escura)
+	_caixa(_sino_pivo, Vector3(0, 0.02, 0.3), Vector3(0.1, 0.1, 0.5), escura)
+	for lado in [-1.0, 1.0]:
+		_caixa(_sino_pivo, Vector3(lado * 0.12, -0.1, 0), Vector3(0.04, 0.2, 0.18), ferro)   # alças de ferro
+	var corpo := MeshInstance3D.new()
+	corpo.mesh = _malha_sino()
+	var mb := StandardMaterial3D.new()
+	mb.albedo_color = Color(0.42, 0.3, 0.13)
+	mb.metallic = 0.85
+	mb.roughness = 0.42
+	mb.cull_mode = BaseMaterial3D.CULL_DISABLED
+	corpo.material_override = mb
+	corpo.position = Vector3(0, -0.06, 0)
+	_sino_pivo.add_child(corpo)
+	# badalo (fica dentro, aparece por baixo)
+	_cilindro(_sino_pivo, Vector3(0, -0.5, 0), 0.015, 0.015, 0.7, ferro, 6)
+	var bola := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.06
+	sm.height = 0.12
+	sm.radial_segments = 8
+	sm.rings = 4
+	bola.mesh = sm
+	bola.material_override = ferro
+	bola.position = Vector3(0, -0.85, 0)
+	_sino_pivo.add_child(bola)
+	# corda: desce da ponta do braço até a mão do jogador
+	var corda := _cilindro(_sino_pivo, Vector3(0, -1.0, 0.52), 0.018, 0.018, 2.0, _cor(Color(0.45, 0.38, 0.26)), 6)
+	corda.name = "Corda"
+	_cilindro(_sino_pivo, Vector3(0, -2.05, 0.52), 0.03, 0.022, 0.16, _cor(Color(0.35, 0.18, 0.12)), 6)   # punho
+	_interagivel(self, "sino", "Tocar o sino", SINO_C + Vector3(0, 1.2, 0.7), Vector3(1.6, 2.2, 1.4))
+
+# Sino torneado (perfil girado em volta do eixo Y): coroa, ombro, cintura, boca aberta e lábio.
+func _malha_sino() -> ArrayMesh:
+	var perfil: Array = [Vector2(0.0, 0.0), Vector2(0.1, 0.0), Vector2(0.17, -0.03), Vector2(0.21, -0.1),
+		Vector2(0.22, -0.22), Vector2(0.23, -0.38), Vector2(0.26, -0.55), Vector2(0.32, -0.7),
+		Vector2(0.4, -0.8), Vector2(0.44, -0.86), Vector2(0.43, -0.88), Vector2(0.38, -0.86),
+		Vector2(0.3, -0.76), Vector2(0.22, -0.56), Vector2(0.19, -0.3), Vector2(0.17, -0.1), Vector2(0.0, -0.06)]
+	var lados := 20
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	for k in range(perfil.size() - 1):
+		var a: Vector2 = perfil[k]
+		var b: Vector2 = perfil[k + 1]
+		for j in range(lados):
+			var t0: float = TAU * j / lados
+			var t1: float = TAU * (j + 1) / lados
+			var a0 := Vector3(cos(t0) * a.x, a.y, sin(t0) * a.x)
+			var a1 := Vector3(cos(t1) * a.x, a.y, sin(t1) * a.x)
+			var b0 := Vector3(cos(t0) * b.x, b.y, sin(t0) * b.x)
+			var b1 := Vector3(cos(t1) * b.x, b.y, sin(t1) * b.x)
+			st.add_vertex(a0); st.add_vertex(a1); st.add_vertex(b1)
+			st.add_vertex(a0); st.add_vertex(b1); st.add_vertex(b0)
+	st.generate_normals()
+	return st.commit()
+
+# Balanço amortecido em volta do eixo (um Tween só; mata o anterior).
+func _balancar_sino(forca: float) -> void:
+	if _sino_pivo == null or not is_instance_valid(_sino_pivo):
+		return
+	if _sino_tw and _sino_tw.is_valid():
+		_sino_tw.kill()
+	_sino_tw = create_tween()
+	var ang: float = deg_to_rad(28.0) * forca
+	var dur := 0.55
+	for k in range(7):
+		var lado := 1.0 if k % 2 == 0 else -1.0
+		_sino_tw.tween_property(_sino_pivo, "rotation:x", lado * ang, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		ang *= 0.62
+		dur *= 0.94
+	_sino_tw.tween_property(_sino_pivo, "rotation:x", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+
 var _sino_gen: int = 0
 func _tocar_sino() -> void:
 	if not _pronto or _h == null:
@@ -130,12 +230,16 @@ func _tocar_sino() -> void:
 	_sino_gen += 1
 	var meu: int = _sino_gen
 	var ordem: Array = _h.dados.get("ordem_retratos", [0, 1, 2, 3])
-	_efeito("sino", Vector3(-3.1, 2.2, -41.2), 4.0)
+	var boca := SINO_C + Vector3(0, SINO_PIVO_Y - 0.6, 0)
+	_balancar_sino(1.0)
+	_efeito("sino", boca, 6.0)
+	# a sequência: o mesmo sino em quatro notas (a mesma nota do tubo do órgão, uma oitava acima)
 	for k in range(ordem.size()):
-		await get_tree().create_timer(1.2 + k * 1.0).timeout
+		await get_tree().create_timer(1.6 + k * 1.1).timeout
 		if not is_inside_tree() or meu != _sino_gen:
 			return
-		_efeito("nota_%d" % int(ordem[k]), Vector3(-3.1, 2.2, -41.2), 4.0)
+		_balancar_sino(0.45)
+		_efeito("sino_nota_%d" % int(ordem[k]), boca, 4.0)
 
 # ==============================================================================
 # AJUDANTES
@@ -267,6 +371,10 @@ const EFEITOS := {
 	"nota_2": preload("res://audio/efeitos/nota_2.ogg"),
 	"nota_3": preload("res://audio/efeitos/nota_3.ogg"),
 	"sino": preload("res://audio/efeitos/sino.ogg"),
+	"sino_nota_0": preload("res://audio/efeitos/sino_nota_0.ogg"),
+	"sino_nota_1": preload("res://audio/efeitos/sino_nota_1.ogg"),
+	"sino_nota_2": preload("res://audio/efeitos/sino_nota_2.ogg"),
+	"sino_nota_3": preload("res://audio/efeitos/sino_nota_3.ogg"),
 	"disco": preload("res://audio/efeitos/disco.ogg"),
 	"erro": preload("res://audio/efeitos/erro.ogg"),
 	"pentagrama": preload("res://audio/efeitos/pentagrama.ogg"),
@@ -660,9 +768,93 @@ func _construir_retratos() -> void:
 		quad.position = Vector3(x, -2.0, -27.65)
 		add_child(quad)
 		var nome := _rotulo(self, VITIMAS[i], Vector3(x, -2.85, -27.66), 0.0, 40)
-		_retratos.append({"mat": m, "nome": nome})
+		_retratos.append({"mat": m, "nome": nome, "tubos": _tubos_orgao(x)})
 		_interagivel(self, "retrato_%d" % i, "Tocar o retrato de %s" % VITIMAS[i],
 			Vector3(x, -2.0, -27.0), Vector3(1.0, 1.5, 1.2))
+
+# Tubos de órgão em volta de cada retrato (rodada 12): de cada lado da moldura, 3 tubos em escada que sobem
+# do chão (o teto do salão fica em y -1,03, não cabe nada em cima). Uma malha por retrato (o material
+# brilha quando o retrato toca a nota).
+var _orgao_boca_mat: StandardMaterial3D = null
+func _tubos_orgao(x: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.5, 0.48, 0.44)
+	m.metallic = 0.8
+	m.roughness = 0.38
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.55, 0.25)
+	m.emission_energy_multiplier = 0.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bocas := SurfaceTool.new()
+	bocas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var z := -27.5
+	var tubos: Array = []   # [x, y de baixo, altura, raio]
+	for lado in [-1.0, 1.0]:
+		for k in range(3):
+			tubos.append([x + lado * (0.62 + k * 0.13), Y_SUBSOLO + 0.32, 2.12 - k * 0.3, 0.06 - k * 0.006])
+	for t in tubos:
+		var cm := CylinderMesh.new()
+		cm.top_radius = t[3]
+		cm.bottom_radius = t[3]
+		cm.height = t[2]
+		cm.radial_segments = 10
+		cm.rings = 0
+		st.append_from(cm, 0, Transform3D(Basis(), Vector3(t[0], t[1] + t[2] / 2.0, z)))
+		# pé cônico
+		var pe := CylinderMesh.new()
+		pe.top_radius = t[3]
+		pe.bottom_radius = t[3] * 0.25
+		pe.height = 0.16
+		pe.radial_segments = 8
+		pe.rings = 0
+		st.append_from(pe, 0, Transform3D(Basis(), Vector3(t[0], t[1] - 0.08, z)))
+		# boca do tubo (o corte escuro na frente)
+		var bm := BoxMesh.new()
+		bm.size = Vector3(t[3] * 1.1, t[3] * 1.3, 0.02)
+		bocas.append_from(bm, 0, Transform3D(Basis(), Vector3(t[0], t[1] + 0.12, z + t[3] - 0.005)))
+	# caixa de madeira no pé de cada grupo de tubos
+	for lado in [-1.0, 1.0]:
+		_caixa(self, Vector3(x + lado * 0.75, Y_SUBSOLO + 0.12, z), Vector3(0.44, 0.24, 0.24), _tex("lambri", Color(0.32, 0.24, 0.18), 0.5))
+		# colisor alto: ninguém atravessa os tubos e nenhum armário-esconderijo nasce em cima deles
+		var corpo := StaticBody3D.new()
+		corpo.collision_layer = 1
+		corpo.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.46, 2.3, 0.28)
+		cs.shape = bs
+		corpo.add_child(cs)
+		corpo.position = Vector3(x + lado * 0.75, Y_SUBSOLO + 1.15, z)
+		add_child(corpo)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	add_child(mi)
+	if _orgao_boca_mat == null:
+		_orgao_boca_mat = _cor(Color(0.03, 0.02, 0.02))
+	var mb := MeshInstance3D.new()
+	mb.mesh = bocas.commit()
+	mb.material_override = _orgao_boca_mat
+	add_child(mb)
+	return m
+
+# Os tubos acendem quando o retrato toca a nota e ficam com um brilho fraco enquanto ele estiver aceso.
+var _orgao_tw: Dictionary = {}
+func _pulsar_tubos(i: int, aceso: bool) -> void:
+	var m: StandardMaterial3D = _retratos[i].get("tubos")
+	if m == null:
+		return
+	var tw_velho: Tween = _orgao_tw.get(i)
+	if tw_velho and tw_velho.is_valid():
+		tw_velho.kill()
+	if not aceso:
+		m.emission_energy_multiplier = 0.0
+		return
+	var tw := create_tween()
+	tw.tween_property(m, "emission_energy_multiplier", 1.6, 0.12)
+	tw.tween_property(m, "emission_energy_multiplier", 0.25, 1.4)
+	_orgao_tw[i] = tw
 
 func _textura_retrato(i: int) -> ImageTexture:
 	var larg := 48
@@ -706,6 +898,7 @@ func _textura_retrato(i: int) -> ImageTexture:
 func _retrato_visual(i: int, aceso: bool) -> void:
 	var m: StandardMaterial3D = _retratos[i]["mat"]
 	m.emission_energy_multiplier = 0.8 if aceso else 0.0
+	_pulsar_tubos(i, aceso)
 	(_retratos[i]["nome"] as Label3D).modulate = Color(1.0, 0.3, 0.2) if aceso else Color(0.9, 0.85, 0.7)
 
 # ==============================================================================

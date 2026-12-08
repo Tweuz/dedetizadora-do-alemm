@@ -49,7 +49,7 @@ func _roda() -> void:
 			h._servidor_processa("espelho_%d" % i, 1)
 			guard += 1
 		if i < 2:
-			ok(int(h.estado.get("espelhos_alcance", 0)) == i + 1, "espelho %d certo: luz chega ao próximo" % (i + 1))
+			ok(int(h.estado.get("espelhos_alcance", 0)) >= i + 1, "espelho %d certo: luz chega ao próximo" % (i + 1))   # >=: o espelho seguinte pode já estar certo (girado antes)
 	# o espelho 1 já tinha sido girado antes; se o alcance não fechou, termina de acertar de novo
 	for i in range(3):
 		var g2 := 0
