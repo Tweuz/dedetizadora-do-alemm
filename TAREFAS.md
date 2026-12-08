@@ -680,3 +680,27 @@ zip novo no fim.
   transições entre clipes são cortes de 0,25 s; a cena do padre carregando o jogador usa o clipe "andar".
 - [ ] Para o Claude do navegador: atordoar com a lanterna sempre termina a perseguição (o padre entra em busca e perde o
   jogador no Casual/Médio); talvez no Pesadelo ele devesse voltar a perseguir se ainda vê o jogador.
+
+### RODADA 10 (monstro, olhos, visual normal, subsolo, grito, puzzles; 08/12) [Claude Code]
+- [x] Entrada: lanternas de vidro dos pilares viraram braseiros com chama (scripts/tocha.gd, luz sem sombra); árvores tortas com
+  copa rala (sem "ovo"); o último bilhete fica pregado no pilar (antes deitado no chão parecia um tapete vermelho); corvo fora do bilhete.
+- [x] Olhos nas árvores: só olhos e dedos, pequenos, longe da estrada; somem quando olhados (tests/olhos_espiando.gd).
+- [x] Visual normal como padrão (retro no menu). FPS (5700U, 1280x720, vsync off), antes -> depois:
+  Baixo estrada 60 -> 60, entrada 68 -> 72, cemitério norte 56 -> 63, 2º subsolo A 81 -> 92 (Baixo igual ou melhor).
+  Alto estrada 33 -> 30, entrada 32 -> 38, cemitério norte 37 -> 36, 2º subsolo A 33 -> 40 (sombra suave média, penumbra
+  da lua e MSAA custavam 40%: tirados).
+- [x] 2º subsolo: as 4 salas vazias ganharam ambientação (scripts/subsolo_ambiente.gd, tests/subsolo_ambiente.gd).
+- [x] Grito ambiente de longe (grave, abafado, eco) e o padre descendo aos subsolos. Causa de ele travar: a cápsula de 2,4 m
+  batia na laje do subsolo na saída da escada; agora tem 1,8 m (tests/padre_desce.gd).
+- [x] Padre queimado: boca abre no grito, andar torto e arrastado, cabeça aos trancos, corrida inclinada, transformação com estalos
+  (scripts/padre_queimado_mod.gd).
+- [ ] O MATEUS ESCOLHER o padre humano sentado (forma antes da transformação). Candidatos (Sketchfab, CC BY, nada baixado):
+  1 "Priest" (vertigo2604, 42k faces, batina e cruz, T-pose sem rig) sketchfab.com/3d-models/c82a02fcc4494be5ba4aaec8a4e6d477
+  2 "mendicant monk (low poly)" (vonBerlichingen, 5,6k, hábito com capuz, T-pose) .../36e72d20f4354cdc8de26c4aa8ef00bb
+  3 "Monk" (gradislav23, 13k, com rig e 1 animação, rezando) .../c02aba1d9dd14460a4abf15710feb7b1
+  4 "Corrupted Fallen Priest" (Pigcraft, 1,9 milhão de faces: precisa reduzir) .../1ab734d8c4464ae49d5b5091f3ea2afc
+  Plano B: queimar o nº 1 no Blender e ligar no esqueleto do Charred Spirit.
+- [ ] Puzzles (não mexi na lógica). Repetitivo: 7 de 10 são "toque na ordem do bilhete" (velas, retratos, 4 selos) ou
+  "gire 6 discos" (cofre e caixa iguais). Pouco claro: o bilhete do selo não diz em qual ponta do mapa ele fica; o
+  cofre (casa do coveiro, em cima) precisa de um bilhete que só existe no subsolo, e a dica não avisa; fusíveis "da esquerda para a direita"
+  depende de onde se olha. Ideias no relatório da rodada (som/sino, confessionário + lápide, símbolo que só aparece na lanterna).

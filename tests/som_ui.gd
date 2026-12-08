@@ -44,7 +44,7 @@ func _process(_d: float) -> bool:
 		var bs: Array = menu.find_children("*", "Button", true, false)
 		var b: Button = null
 		for x in bs:
-			if x.text == "JOGAR": b = x
+			if x.text == "JOGAR SOLO": b = x
 		b.pressed.emit()
 		_checa(_tocando().has("ui_%s_clique.ogg" % SomUI.KIT), "botão apertado = clique")
 	if f == 8:
@@ -72,7 +72,7 @@ func _process(_d: float) -> bool:
 		for p in root.get_node("SomUI").get_children():
 			if (p as AudioStreamPlayer).playing: n += 1
 		_checa(n == 1, "slider: 8 passos no mesmo instante = 1 tique (intervalo mínimo), tocou %d" % n)
-		_checa(is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(sl.value)), "volume já é o novo quando o tique toca")
+		_checa(is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(maxf(sl.value * sl.value, 0.0001))), "volume já é o novo quando o tique toca")
 		sl.value = antes
 	if f == 12:
 		main._on_host_requested("T", 1)
