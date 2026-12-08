@@ -694,12 +694,10 @@ zip novo no fim.
   batia na laje do subsolo na saída da escada; agora tem 1,8 m (tests/padre_desce.gd).
 - [x] Padre queimado: boca abre no grito, andar torto e arrastado, cabeça aos trancos, corrida inclinada, transformação com estalos
   (scripts/padre_queimado_mod.gd).
-- [ ] O MATEUS ESCOLHER o padre humano sentado (forma antes da transformação). Candidatos (Sketchfab, CC BY, nada baixado):
-  1 "Priest" (vertigo2604, 42k faces, batina e cruz, T-pose sem rig) sketchfab.com/3d-models/c82a02fcc4494be5ba4aaec8a4e6d477
-  2 "mendicant monk (low poly)" (vonBerlichingen, 5,6k, hábito com capuz, T-pose) .../36e72d20f4354cdc8de26c4aa8ef00bb
-  3 "Monk" (gradislav23, 13k, com rig e 1 animação, rezando) .../c02aba1d9dd14460a4abf15710feb7b1
-  4 "Corrupted Fallen Priest" (Pigcraft, 1,9 milhão de faces: precisa reduzir) .../1ab734d8c4464ae49d5b5091f3ea2afc
-  Plano B: queimar o nº 1 no Blender e ligar no esqueleto do Charred Spirit.
+- [x] Padre humano sentado: o Mateus escolheu o nº 4 "Corrupted Fallen Priest" (Pigcraft, CC BY). Reduzido de 1,9 milhão de
+  faces para 30 mil, esqueleto novo e 3 clipes (sentado respirando, levantar 2,3 s com estalos, em pé dando trancos). Brasas no
+  capuz acendem ao acordar; depois vira o queimado como antes. FPS olhando para ele: Baixo 126 -> 124, Alto 66 -> 61.
+  tests/padre_humano.gd (16 OK).
 - [ ] Puzzles (não mexi na lógica). Repetitivo: 7 de 10 são "toque na ordem do bilhete" (velas, retratos, 4 selos) ou
   "gire 6 discos" (cofre e caixa iguais). Pouco claro: o bilhete do selo não diz em qual ponta do mapa ele fica; o
   cofre (casa do coveiro, em cima) precisa de um bilhete que só existe no subsolo, e a dica não avisa; fusíveis "da esquerda para a direita"

@@ -148,6 +148,7 @@ var _creature_blend: float = 0.0
 var _grin_t: float = 0.0
 var _boca_t: float = 0.0        # visual: boca aberta enquanto grita (padre_monstro._ajustar_queimado)
 var _head_meshes: Array[Node3D] = []
+var _humano: Node3D = null              # padre humano (modelo 3D, rodada 10): sentado e levantando; null = corpo antigo
 var _wake_timer_visual: float = 0.0   # todos: conta o tempo da cena de acordar (pra só virar bicho depois)
 var _prev_pos: Vector3 = Vector3.ZERO
 var _anim_speed: float = 0.0
@@ -339,6 +340,7 @@ func _build_visual() -> void:
 	_stand_parts.append(_arm_r)
 	PadreMonstro.vestir_em_pe(self, manto, pele)
 	_build_seated(manto, pele)
+	_humano = PadreMonstro.construir_humano(self)
 	_build_creature(manto, pele)
 
 	# Olhos vermelhos agora ficam na "cara" da cabeça (e inclinam junto)
@@ -502,20 +504,24 @@ func _process_visual(delta: float) -> void:
 	var cb: float = _creature_blend
 	var em_pe: bool = sb < 0.5 and cb < 0.5
 	for parte in _stand_parts:
-		parte.visible = em_pe
+		parte.visible = em_pe and _humano == null
 	for hm in _head_meshes:
-		hm.visible = cb < 0.5
+		hm.visible = cb < 0.5 and _humano == null
 	if _sit_root:
-		_sit_root.visible = sb >= 0.5
+		_sit_root.visible = sb >= 0.5 and _humano == null
 	if _creature_root:
 		_creature_root.visible = cb >= 0.5
+	if _humano:
+		_humano.visible = cb < 0.5
+		if cb < 0.5:
+			PadreMonstro.animar_humano(self, _humano, delta, sb, cb)
 
 	if sb >= 0.5:
 		# Sentado: quase imóvel, só respira e a cabeça balança de leve
 		_visual.position.y = 0.0
 		_visual.scale = Vector3.ONE
 		_visual.rotation = Vector3.ZERO
-		if _head:
+		if _head and _humano == null:
 			_head.position = _head.position.lerp(Vector3(0, 1.42, -0.34), 6.0 * delta)
 			_head.rotation.x = lerpf(_head.rotation.x, -0.85 + sin(_anim_t * 0.6) * 0.03, 4.0 * delta)
 			_head.rotation.z = lerpf(_head.rotation.z, 0.12, 3.0 * delta)
@@ -529,6 +535,13 @@ func _process_visual(delta: float) -> void:
 		return
 
 	# Em pé (transição ou antes de virar bicho)
+	if _humano:
+		# modelo 3D: pé no chão (a animação "levantar" faz o resto); estica e treme na troca
+		_visual.position.y = 0.0
+		_visual.rotation = Vector3.ZERO
+		_visual.scale = Vector3.ONE
+		PadreMonstro.esticar(self, cb)
+		return
 	_visual.position.y = 0.05 + sin(_anim_t * 2.0) * 0.035
 	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 * anda, 5.0 * delta)
 	_visual.rotation.z = sin(_anim_t * 1.3) * 0.035 * (1.0 + anda)

@@ -85,7 +85,7 @@ func _process(dt: float) -> void:
 	# com o bicho na tela, os olhos humanos (que seguem a cabeça dele) ficam escondidos
 	for c in get_children():
 		if c is Node3D:
-			(c as Node3D).visible = not bicho_visivel
+			(c as Node3D).visible = not bicho_visivel and _g.get("_humano") == null   # modelo humano: rosto liso, brasas no capuz
 	_aplicar()
 
 func _aplicar() -> void:

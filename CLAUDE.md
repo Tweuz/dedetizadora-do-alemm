@@ -146,5 +146,9 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Animação extra do padre queimado (rodada 10): `scripts/padre_queimado_mod.gd` (SkeletonModifier3D, roda depois do AnimationPlayer)
   abre a mandíbula (`jaw_jnt_094`, 747 vértices da cabeça), gira/deita a cabeça, inclina o tronco na corrida, entorta o andar e dá
   estalos na transformação. Quem manda os valores: `padre_monstro._ajustar_queimado`. Boca abre com `ghost._boca_t` (gritos).
+- Padre humano (rodada 10): `assets/padre_humano/padre_humano.glb` ("Corrupted Fallen Priest", Pigcraft, CC BY; 30 mil tri, esqueleto
+  próprio, clipes sentado/levantar/em_pe). `padre_monstro.construir_humano` / `animar_humano`; `ghost._humano` (null = corpo antigo de
+  caixas). Rosto liso no capuz: 2 brasas (meta "brasa_k") acendem durante `_wake_timer_visual`. Sentado desce 0,2 m (origem acima do chão).
+  Teste: tests/padre_humano.gd. Download original fora do git (`corrupted_fallen_priest_-_dark_fantasy/`, com .gdignore).
 - Cápsula do padre: 1,8 m (era 2,4 m; com o padre 0,5 m acima do chão ela batia na laje do subsolo e ele travava na saída da escada).
   Teste: tests/padre_desce.gd (desce andando até o 2º subsolo).

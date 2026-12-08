@@ -75,6 +75,18 @@ a frente. Texturas de 1024 px (WebP), ~21 mil triângulos + batina. Licença ori
 `assets/padre_queimado/LICENCA_charred_spirit.txt`; arquivo do Blender em `assets/padre_queimado/fonte/padre_queimado.blend`
 (o download original fica fora do git, em `fonte/charred_spirit_original/`). Crédito também na tela de créditos do menu.
 
+## Padre humano sentado (`assets/padre_humano/`)
+A forma de padre (sentado na cadeira da capela e levantando, antes de virar o queimado; `padre_monstro.construir_humano`) é baseada em:
+
+This work is based on "Corrupted Fallen Priest - Dark Fantasy" (https://sketchfab.com/3d-models/corrupted-fallen-priest-dark-fantasy-1ab734d8c4464ae49d5b5091f3ea2afc)
+by Pigcraft (https://sketchfab.com/s8819296) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+(O modelo original foi gerado pelo autor com a ferramenta Tripo e publicado por ele sob CC BY 4.0.)
+Mudanças (rodada 10, no Blender): malha de 1,9 milhão de faces reduzida para 30 mil triângulos, texturas de 2048 px (WebP),
+esqueleto simples novo (19 ossos) com 3 animações próprias (sentado, levantar, em_pe) e brasas no capuz feitas no Godot.
+Licença original em `assets/padre_humano/LICENCA_corrupted_fallen_priest.txt`; arquivo do Blender em
+`assets/padre_humano/fonte/padre_humano.blend` (o download original fica fora do git, em `corrupted_fallen_priest_-_dark_fantasy/`).
+
 ## Sons (`audio/`)
 Todos **CC0 1.0** (domínio público). Os arquivos do jogo foram montados a partir destes (mistura, mudança de velocidade,
 eco curto, corte e volume), com um script Python (numpy + soundfile):

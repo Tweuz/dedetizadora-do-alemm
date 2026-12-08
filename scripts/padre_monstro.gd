@@ -741,3 +741,96 @@ static func _queimado_tex() -> Texture2D:
 	r.color_ramp = gr
 	_tex_queimado = r
 	return r
+
+# ------------------------------------------------------------------------------
+# PADRE HUMANO (rodada 10): sentado no banco e levantando, antes de virar o queimado
+# ------------------------------------------------------------------------------
+# assets/padre_humano/padre_humano.glb: "Corrupted Fallen Priest" (Pigcraft, CC BY 4.0) reduzido para
+# 30 mil triângulos, com esqueleto simples e 3 clipes: sentado (respira), levantar (2,3 s: sobe e estala),
+# em_pe (parado, cabeça dá um tranco). O rosto é liso dentro do capuz: no lugar dos olhos de gente,
+# duas brasas que acendem enquanto ele acorda. Sem o .glb, o ghost.gd usa o corpo antigo.
+const CENA_HUMANO := "res://assets/padre_humano/padre_humano.glb"
+const ESCALA_HUMANO := 0.95            # 1,9 m em pé
+const DESCE_SENTADO := 0.2             # sentado, a origem do padre fica 0,2 m acima do chão
+
+static func construir_humano(g: Node) -> Node3D:
+	var cena = load(CENA_HUMANO) if ResourceLoader.exists(CENA_HUMANO) else null
+	if not (cena is PackedScene):
+		return null
+	var m := (cena as PackedScene).instantiate() as Node3D
+	m.name = "PadreHumano"
+	m.rotation.y = PI       # o modelo olha para +Z; a frente do padre é -Z
+	m.scale = Vector3.ONE * ESCALA_HUMANO
+	m.visible = false
+	g._visual.add_child(m)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var mt = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if mt is StandardMaterial3D:
+			(mt as StandardMaterial3D).metallic_specular = 0.25   # couro e prata sem estourar na lanterna
+	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap:
+		for n in ["sentado", "em_pe"]:
+			if ap.has_animation(n):
+				ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		ap.play("sentado")
+		m.set_meta("anim", ap)
+	var esqs := m.find_children("*", "Skeleton3D", true, false)
+	if not esqs.is_empty():
+		var cab := BoneAttachment3D.new()
+		cab.name = "CabecaHumano"
+		cab.bone_name = "cabeca"
+		(esqs[0] as Skeleton3D).add_child(cab)
+		m.set_meta("cabeca", cab)
+		# brasas no fundo do capuz (o osso aponta para cima: +Y sobe a cabeça; a frente do modelo é +Z)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.0, 0.0, 0.0)   # sem luz: a cor é o brilho (preto apagada, brasa acesa)
+		var esf := SphereMesh.new()
+		esf.radius = 0.012
+		esf.height = 0.024
+		esf.radial_segments = 8
+		esf.rings = 4
+		for sx in [-1.0, 1.0]:
+			var o := MeshInstance3D.new()
+			o.name = "Brasa"
+			o.mesh = esf
+			o.material_override = mat
+			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			o.position = Vector3(sx * 0.035, 0.09, 0.168)   # rosto liso a 0,16 m na frente do osso
+			cab.add_child(o)
+		m.set_meta("brasa", mat)
+	return m
+
+# Roda todo quadro enquanto o padre não é bicho. sb: 1 sentado, 0 em pé. cb: troca para bicho (0..0,5).
+static func animar_humano(g: Node, h: Node3D, delta: float, sb: float, cb: float) -> void:
+	var sentado := sb >= 0.5
+	h.position.y = -DESCE_SENTADO * clampf(sb * 1.5 - 0.25, 0.0, 1.0)
+	var ap = h.get_meta("anim", null)
+	if ap is AnimationPlayer:
+		var a := ap as AnimationPlayer
+		if sentado:
+			if a.current_animation != "sentado":
+				a.play("sentado", 0.3)
+		elif a.current_animation == "sentado" or a.current_animation == "":
+			# acordou: levanta (mais rápido quando a cena de acordar é curta) e fica em pé dando trancos
+			var dur: float = maxf(0.8, float(g.wake_duration))
+			a.play("levantar", 0.1, clampf(2.3 / dur, 0.9, 1.3))
+			a.queue("em_pe")
+	# brasas: apagadas sentado; acendem durante a cena de acordar
+	var mat = h.get_meta("brasa", null)
+	if mat is StandardMaterial3D:
+		var alvo := 0.0
+		if not sentado:
+			var dur2: float = maxf(0.1, float(g.wake_duration))
+			var t: float = float(g._wake_timer_visual)
+			alvo = clampf(1.0 - t / dur2, 0.15, 1.0)
+		var k: float = move_toward(float(h.get_meta("brasa_k", 0.0)), alvo, delta * 0.9)
+		h.set_meta("brasa_k", k)
+		var pisca := 0.85 + 0.15 * sin(float(g._anim_t) * 9.0)
+		(mat as StandardMaterial3D).albedo_color = Color(1.0, 0.25, 0.06) * (k * pisca)
+	# a cabeça do jogo (g._head: olhar, voz, sussurro) segue o osso
+	var cab = h.get_meta("cabeca", null)
+	if cab is Node3D and g._head:
+		var c := cab as Node3D
+		g._head.position = g._visual.to_local(c.global_position + c.global_basis.y.normalized() * 0.1)
+		g._head.rotation = Vector3.ZERO
