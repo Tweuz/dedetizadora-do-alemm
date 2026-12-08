@@ -258,6 +258,52 @@ func pedir(id: String) -> void:
 		remetente = 1
 	_servidor_processa(id, remetente)
 
+# ---------------- ESCONDERIJOS (ver esconderijos_mundo.gd e ghost.State.ESCONDERIJO) ----------------
+var _esc_cd: Dictionary = {}
+
+func _no_esconderijo(id: String) -> Node:
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if n.get("id") == id:
+			return n
+	return null
+
+func _pedido_esc(id: String, jogador: Node) -> void:
+	if jogador == null or jogador.get("is_dead") == true or jogador.get("_em_captura") == true:
+		return
+	if int(jogador.get("escondido_em")) >= 0:
+		return
+	var no: Node = _no_esconderijo(id)
+	if no == null:
+		return
+	var k: int = id.get_slice("_", 1).to_int()
+	var ocupado := false
+	for p in get_tree().get_nodes_in_group("players"):
+		if p != jogador and int(p.get("escondido_em")) == k:
+			ocupado = true
+	if ocupado:
+		_avisar_peer(str(jogador.name).to_int(), "Já tem alguém escondido aqui.")
+		return
+	jogador.rpc_esconder.rpc(k, no.get_meta("dentro"), no.get_meta("frente_pos"), float(no.get_meta("yaw")))
+	var padre: Node = get_tree().get_first_node_in_group("ghost")
+	if padre and padre.has_method("jogador_escondeu"):
+		var visto: bool = padre.current_state == 1 and padre._current_target_player == jogador
+		if not visto and (padre as Node3D).global_position.distance_to((jogador as Node3D).global_position) < 18.0 and padre.has_method("_has_line_of_sight"):
+			visto = padre._has_line_of_sight(jogador)
+		padre.jogador_escondeu(jogador, visto)
+
+func _pedido_esc_sair(jogador: Node) -> void:
+	if jogador == null or int(jogador.get("escondido_em")) < 0:
+		return
+	var t: float = Time.get_ticks_msec() / 1000.0
+	if t < float(_esc_cd.get(jogador, 0.0)):
+		return
+	var padre: Node = get_tree().get_first_node_in_group("ghost")
+	if padre and padre.get("_esc_player") == jogador and int(padre.get("_esc_fase")) >= 1:
+		_avisar_peer(str(jogador.name).to_int(), "Ele está bem do lado de fora. Fique quieto.")
+		return
+	_esc_cd[jogador] = t + 1.0
+	jogador.rpc_esconder.rpc(-1, jogador.get("esc_dentro"), jogador.get("esc_frente"), 0.0)
+
 func _jogador(peer: int) -> Node:
 	for p in get_tree().get_nodes_in_group("players"):
 		if str(p.name).to_int() == peer:
@@ -282,6 +328,8 @@ func _id_valido(id: String) -> bool:
 		return partes.size() == 3 and _int_exato(partes[1], 4) and _int_exato(partes[2], 4)
 	if id.begins_with("fus_") or id.begins_with("pent_"):
 		return id.split("_").size() == 2 and _int_exato(sufixo, 5)
+	if id.begins_with("esc_"):
+		return id == "esc_sair" or (id.split("_").size() == 2 and _int_exato(sufixo, 16))
 	if id.begins_with("cofre_d") or id.begins_with("caixa_d"):
 		return _int_exato(id.substr(7), 6)
 	return true
@@ -290,6 +338,9 @@ func _servidor_processa(id: String, remetente: int) -> void:
 	if not _id_valido(id):
 		return
 	var jogador: Node = _jogador(remetente)
+	if id == "esc_sair":
+		_pedido_esc_sair(jogador)
+		return
 	# Distância: o servidor confere se quem pediu está perto do objeto (anti-trapaça/bug)
 	if not _perto_do_objeto(id, jogador):
 		return
@@ -316,6 +367,8 @@ func _servidor_processa(id: String, remetente: int) -> void:
 		_pedido_alavanca(id)
 	elif id.begins_with("jaula_"):
 		_pedido_jaula(id.get_slice("_", 1).to_int(), remetente, jogador)
+	elif id.begins_with("esc_"):
+		_pedido_esc(id, jogador)
 	elif id.begins_with("pent_"):
 		_pedido_pent(id.get_slice("_", 1).to_int(), remetente, jogador)
 	elif id == "pentagrama":
@@ -335,7 +388,7 @@ func _perto_do_objeto(id: String, jogador: Node) -> bool:
 		if n is Node3D and n.get("id") == alvo_id:
 			return (jogador as Node3D).global_position.distance_to((n as Node3D).global_position) <= ALCANCE_INTERACAO
 	# Sem nó com esse id: só passa quem não tem objeto no mundo (ids de puzzle sem nó são recusados)
-	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("pent_") or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
+	return not (id.begins_with("vela_") or id.begins_with("retrato_") or id.begins_with("jaula_") or id.begins_with("seq_") or id.begins_with("fus_") or id.begins_with("pent_") or id.begins_with("esc_") or id.begins_with("cofre_") or id.begins_with("caixa_") or id.begins_with("alavanca_"))
 
 func _definir(id: String, valor) -> void:
 	estado[id] = valor

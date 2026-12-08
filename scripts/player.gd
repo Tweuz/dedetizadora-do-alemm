@@ -178,6 +178,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	# Escondido: só o E (sair) funciona; o resto fica travado
+	if escondido_em >= 0 and event.is_action_pressed("interact") and not is_dead:
+		var h: Node = get_tree().root.find_child("Historia", true, false)
+		if h and h.has_method("pedir"):
+			h.pedir.rpc_id(1, "esc_sair")
+		get_viewport().set_input_as_handled()
+		return
+
 	if cutscene_lock and (event is InputEventMouseMotion or event is InputEventKey):
 		get_viewport().set_input_as_handled()
 		return
@@ -816,6 +824,50 @@ func _velocidade_com_stamina(delta: float, input_dir: Vector2) -> float:
 			cansado = false
 	return WALK_SPEED * 0.85 if cansado else WALK_SPEED
 
+# ------------------------------------------------------------------------------
+# ESCONDERIJO (armário). Quem manda é o servidor (historia._pedido_esc / ghost.State.ESCONDERIJO).
+# ------------------------------------------------------------------------------
+var escondido_em: int = -1
+var esc_frente: Vector3 = Vector3.ZERO
+var esc_dentro: Vector3 = Vector3.ZERO
+var _esc_lock_meu := false
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_esconder(k: int, dentro: Vector3, frente_pos: Vector3, yaw: float) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1] or is_dead:
+		return
+	escondido_em = k
+	var meu: bool = is_multiplayer_authority()
+	if k >= 0:
+		esc_frente = frente_pos
+		esc_dentro = dentro
+		if meu:
+			global_position = dentro
+			velocity = Vector3.ZERO
+			rotation.y = yaw
+			if head:
+				head.rotation.x = 0.0
+			if not cutscene_lock:
+				_esc_lock_meu = true
+				cutscene_lock = true
+			if collision_shape:
+				collision_shape.disabled = true
+		else:
+			if mesh:
+				mesh.visible = false
+	else:
+		if meu:
+			global_position = frente_pos
+			velocity = Vector3.ZERO
+			if _esc_lock_meu:
+				cutscene_lock = false
+			_esc_lock_meu = false
+			if collision_shape:
+				collision_shape.disabled = false
+		else:
+			if mesh:
+				mesh.visible = true
+
 func toggle_flashlight() -> void:
 	# Sem pilha não liga (o servidor também confere em _bateria_servidor)
 	if not flashlight.visible and bateria <= 0.0:
@@ -920,6 +972,8 @@ func server_handle_caught() -> void:
 	if not multiplayer.is_server() or is_dead or _em_captura:
 		return
 	_em_captura = true
+	if escondido_em >= 0:
+		rpc_esconder.rpc(-1, esc_dentro, esc_frente, 0.0)
 
 	var capture_index = max_lives - lives # 0 para captura 1, 1 para captura 2, 2 para captura 3
 	lives -= 1

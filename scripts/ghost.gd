@@ -19,7 +19,8 @@ enum State {
 	PATROL = 0, # Patrulha entre pontos
 	CHASE = 1,  # Perseguição direta ao jogador avistado ou ouvido
 	SEARCH = 2, # Procura no último local visto
-	SUSPICIOUS = 3 # Ouviu um barulho: para, vira pra olhar e decide se persegue
+	SUSPICIOUS = 3, # Ouviu um barulho: para, vira pra olhar e decide se persegue
+	ESCONDERIJO = 4 # Sabe onde o jogador se escondeu: vai até o armário, debocha, abre e pega
 }
 
 # --- PROPRIEDADES EXPORTADAS (CONFIGURAÇÃO E BALANCEAMENTO) ---
@@ -813,6 +814,9 @@ func _physics_process(delta: float) -> void:
 			_state_search_process(delta)
 		State.SUSPICIOUS:
 			_state_suspicious_process(delta)
+		State.ESCONDERIJO:
+			_state_esconderijo_process(delta)
+	_vigiar_escondidos(delta)
 
 	_update_debug_text(delta)
 
@@ -1182,6 +1186,10 @@ func _enter_chase(player: CharacterBody3D) -> void:
 func _state_chase_process(delta: float) -> void:
 	if not is_instance_valid(_current_target_player):
 		_enter_search()
+		return
+
+	if int(_current_target_player.get("escondido_em")) >= 0:
+		_iniciar_esconderijo(_current_target_player)
 		return
 
 	var dist_to_player = global_position.distance_to(_current_target_player.global_position)
@@ -1834,6 +1842,87 @@ func _state_suspicious_process(delta: float) -> void:
 # ESTADO 3: BUSCA
 # ==============================================================================
 
+# ------------------------------------------------------------------------------
+# ESCONDERIJO: ele é "absurdamente bom". Viu/ouviu entrar (ou estava perseguindo): vai direto.
+# Senão, perto (16 m patrulhando, 35 m buscando) ele sente quem está no armário e vai.
+# Fase 0 anda até a porta; fase 1 debocha com o nome (2 falas) e abre; aí é captura normal.
+# ------------------------------------------------------------------------------
+var _esc_player: CharacterBody3D = null
+var _esc_fase: int = 0
+var _esc_t: float = 0.0
+var _esc_frente_pos: Vector3 = Vector3.ZERO
+var _esc_fala2: bool = false
+var _esc_vigia_t: float = 0.0
+
+func jogador_escondeu(p: CharacterBody3D, visto: bool) -> void:
+	if not multiplayer.is_server() or current_phase != Phase.ACTIVE:
+		return
+	if visto:
+		_iniciar_esconderijo(p)
+
+func _iniciar_esconderijo(p: CharacterBody3D) -> void:
+	if _script_lock or not is_instance_valid(p) or int(p.get("escondido_em")) < 0:
+		return
+	current_state = State.ESCONDERIJO
+	_esc_player = p
+	_esc_fase = 0
+	_esc_t = 0.0
+	_esc_fala2 = false
+	_esc_frente_pos = p.get("esc_frente")
+	_current_target_player = null
+	nav_agent.target_position = _esc_frente_pos
+
+func _vigiar_escondidos(delta: float) -> void:
+	if current_phase != Phase.ACTIVE or _script_lock or _chase_cooldown_timer > 0.0:
+		return
+	if current_state != State.PATROL and current_state != State.SEARCH and current_state != State.SUSPICIOUS:
+		return
+	_esc_vigia_t -= delta
+	if _esc_vigia_t > 0.0:
+		return
+	_esc_vigia_t = 0.5
+	var raio: float = 35.0 if current_state == State.SEARCH else 16.0
+	for p in get_tree().get_nodes_in_group("players"):
+		if is_instance_valid(p) and p is CharacterBody3D and p.get("is_dead") != true and int(p.get("escondido_em")) >= 0:
+			if global_position.distance_to(p.global_position) <= raio:
+				_iniciar_esconderijo(p)
+				return
+
+func _state_esconderijo_process(delta: float) -> void:
+	var p := _esc_player
+	if not is_instance_valid(p) or int(p.get("escondido_em")) < 0 or p.get("is_dead") == true:
+		_esc_player = null
+		_enter_search()
+		return
+	_esc_t += delta
+	if _esc_fase == 0:
+		_repath_t -= delta
+		if _repath_t <= 0.0:
+			_repath_t = 0.3
+			nav_agent.target_position = _esc_frente_pos
+		_move_along_path(chase_speed * 0.9 * _rage_mult(), delta)
+		if global_position.distance_to(_esc_frente_pos) < 1.4 or _esc_t > 25.0:
+			_esc_fase = 1
+			_esc_t = 0.0
+			velocity = Vector3.ZERO
+			rotation.y = _yaw_para(global_position, p.global_position)
+			_falar_para(p, FalasPadre.ESCONDERIJO, 0.0)
+		return
+	velocity = Vector3.ZERO
+	if _esc_t >= 2.4 and not _esc_fala2:
+		_esc_fala2 = true
+		_falar_para(p, FalasPadre.ESCONDERIJO, 0.0)
+	if _esc_t >= 4.8:
+		_esc_player = null
+		p.rpc_esconder.rpc(-1, p.get("esc_dentro"), p.get("esc_frente"), 0.0)
+		player_caught.emit(p)
+		if p.has_method("server_handle_caught"):
+			p.server_handle_caught()
+		_chase_cooldown_timer = caught_cooldown_time
+		current_state = State.PATROL
+		_pick_distant_patrol_point()
+		_script_lock = true
+
 func _enter_search() -> void:
 	current_state = State.SEARCH
 	_current_target_player = null
@@ -1946,6 +2035,7 @@ func _state_name() -> String:
 		State.CHASE: return "Perseguição"
 		State.SEARCH: return "Busca"
 		State.SUSPICIOUS: return "Desconfiado"
+		State.ESCONDERIJO: return "Esconderijo"
 	return "?"
 
 func _update_debug_text(delta: float) -> void:

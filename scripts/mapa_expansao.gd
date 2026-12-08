@@ -90,6 +90,10 @@ func _ready() -> void:
 	if spot_cripta:
 		spot_cripta.remove_from_group("captured_spots")
 
+	var esconderijos := Node3D.new()
+	esconderijos.set_script(preload("res://scripts/esconderijos_mundo.gd"))
+	add_child(esconderijos)
+
 	var puzzles := Node3D.new()
 	puzzles.set_script(preload("res://scripts/puzzles_mundo.gd"))
 	add_child(puzzles)
