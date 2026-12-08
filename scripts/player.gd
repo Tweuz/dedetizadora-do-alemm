@@ -873,8 +873,14 @@ func rpc_aviso(txt: String) -> void:
 		return
 	_aviso(txt)
 
-@rpc("call_local", "reliable")
+# Quem pode: o dono do jogador (liga/desliga) e o servidor (apaga quando a pilha acaba).
+# Antes era só "authority": o servidor não conseguia apagar a lanterna de um cliente sem pilha
+# (o cliente ficava com luz fraca para sempre). Teste: tests/mp_lanterna.gd.
+@rpc("any_peer", "call_local", "reliable")
 func set_flashlight_state(is_on: bool) -> void:
+	var quem: int = multiplayer.get_remote_sender_id()
+	if quem != 0 and quem != 1 and quem != get_multiplayer_authority():
+		return
 	flashlight.visible = is_on
 
 # ==============================================================================
