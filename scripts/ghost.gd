@@ -1218,7 +1218,7 @@ var _stun_t: float = 0.0
 var _stun_cd: float = 0.0
 var _stun_dur: float = 4.0
 var _luz_t: Dictionary = {}
-const LUZ_CUSTO := 20.0
+const LUZ_CUSTO := 25.0   # rodada 9: era 20 (cada atordoamento já dá uma fuga inteira; 4 por pilha cheia, não 5)
 
 func atordoado() -> bool:
 	return _stun_t > 0.0
