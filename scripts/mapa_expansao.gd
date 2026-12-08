@@ -1247,6 +1247,11 @@ func _subsolo_fundo() -> void:
 			_caixa(raiz, Vector3(px, Sub2.Y + 1.5, pz), Vector3(0.7, 3.0, 0.7), pedra)
 	_caixa(raiz, Vector3(7.0, Sub2.Y + 0.5, -56.0), Vector3(2.0, 1.0, 2.0), pedra)     # pedestal (sala B)
 	_caixa(raiz, Vector3(43.0, Sub2.Y + 0.5, -56.0), Vector3(2.0, 1.0, 2.0), pedra)    # pedestal (sala C)
+	# Ambientação das 4 salas (ossário, tortura, arquivo, depósito): scripts/subsolo_ambiente.gd
+	var amb := Node3D.new()
+	amb.set_script(preload("res://scripts/subsolo_ambiente.gd"))
+	amb.set("mapa", self)
+	raiz.add_child(amb)
 	# Pontos de patrulha do padre lá embaixo
 	for k in range(Sub2.PATRULHA.size()):
 		var m := Marker3D.new()

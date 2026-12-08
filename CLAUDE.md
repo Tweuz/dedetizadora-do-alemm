@@ -92,7 +92,10 @@ Teste: `tests/subsolo_salas.gd`.
 4 salas: A casa de força (centro), B oeste, C leste, D norte com a cela do cofre. Lampiões e o painel em `puzzles_mundo._construir_subsolo_fundo()`.
 Puzzle dos FUSÍVEIS: 5 interruptores `fus_0..4` (toggle), `dados["fusiveis"]` = quais ficam ligados (2 ou 3), bilhete `n_h_fusiveis`; certo = `fusiveis_ok`
 e a porta da cela sobe. O 5º pertence só aparece na cela com `selos_ok` E `fusiveis_ok` (`Historia._checar_cofre_fundo`). 3 spots novos de bilhete
-`s_sub_6..8` (zona "fundo"), 4 pontos de patrulha `PatrulhaFundo*`. Teste: `tests/subsolo2.gd`. Falta (Claude Code): textura/luz/teste de FPS lá embaixo.
+`s_sub_6..8` (zona "fundo"), 4 pontos de patrulha `PatrulhaFundo*`. Teste: `tests/subsolo2.gd`.
+Ambientação (rodada 10): `scripts/subsolo_ambiente.gd` — A depósito/gerador, B ossário, C tortura, D arquivo; uma malha por material
+por sala, tudo encostado na parede, sem luz nova. Nada pendurado a menos de ~3 m do chão em passagem (um cabo a 2,3 m na porta A->D
+cortou a navegação da sala D). Teste: `tests/subsolo_ambiente.gd`. Falta (Claude Code): textura/luz/teste de FPS lá embaixo.
 
 ## Casas longe da entrada
 `scripts/casas.gd` (`DESLOC`): cripta (-32,-105), casa do coveiro (-58,-11), galpão (59,-24). O `cemiterio.tscn` ainda tem as posições ANTIGAS;
