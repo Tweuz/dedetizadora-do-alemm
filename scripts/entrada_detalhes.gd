@@ -103,18 +103,13 @@ func _arvores_mortas() -> void:
 			todas_pontas.append(mi.transform * p)
 	_pontas = todas_pontas
 
-# Vultos (scripts/olhos_espiando.gd) nas últimas árvores de cada lado (as mais longe
-# da van, perto do portão): o único lugar da floresta com olhos, e sempre com corpo.
+# Olhos espiando (scripts/olhos_espiando.gd): só olhos e dedos, nas árvores da floresta
+# longe da estrada; somem quando o jogador olha e voltam em outra árvore fora da vista.
+# As árvores mortas vão só de reserva (se a floresta não tiver posições).
 func _vultos() -> void:
-	var ultimas := {}
-	for k in range(ARVORES.size()):
-		var a = ARVORES[k]
-		var lado: float = signf(a[0])
-		if not ultimas.has(lado) or a[1] < ARVORES[ultimas[lado]][1]:
-			ultimas[lado] = k
 	var lista: Array = []
-	for lado in ultimas:
-		lista.append(get_node("ArvoreMorta%d" % ultimas[lado]))
+	for k in range(ARVORES.size()):
+		lista.append(get_node("ArvoreMorta%d" % k))
 	var esp := Node3D.new()
 	esp.set_script(preload("res://scripts/olhos_espiando.gd"))
 	esp.set("arvores", lista)

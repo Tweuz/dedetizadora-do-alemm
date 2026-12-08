@@ -111,8 +111,10 @@ inicial), bilhete (interagivel.gd), van (motor), subsolo (goteiras). Susto da ca
 Cor do jogador: `corpo_jogador.cor_do_jogador` (sem repetir entre os jogadores, igual em todas as máquinas).
 
 ## Visual, olhos, susto (rodada 5, Claude Code)
-- Olhos na floresta: SÓ os 2 vultos de `scripts/olhos_espiando.gd` (criados por `entrada_detalhes._vultos`), nas últimas árvores
-  mortas de cada lado da estrada (perto do portão), corpo atrás do tronco, cabeça seguindo a câmera, nunca somem. Não criar olho solto.
+- Olhos na floresta (rodada 10): `scripts/olhos_espiando.gd` (criado por `entrada_detalhes._vultos`). 2 pares de olhos SÓ com
+  as mãos (dedos na casca), sem corpo/cabeça, pequenos e fracos, nas árvores da floresta longe da estrada (|x| >= 9, z 36..100).
+  Somem quando o jogador olha direto (16 graus) e voltam em outra árvore FORA da vista (> 70 graus, 10-42 m) depois de 3,5-8 s.
+  Não criar olho solto (o teste conta olho fora de nó "Vulto"). Teste: `tests/olhos_espiando.gd`.
 - Visual PS1 (`visual_polish.gd`): névoa quase preta, sem névoa volumétrica (era o véu cinza), glow sem bloom; contraste vem da curva
   do shader da tela (`ps1_preto`, `ps1_ganho`), não do `adjustment_contrast` do Godot (ele gira em 0,5 e apaga o escuro).
 - Não pôr `print` em coisa que roda na hora da batida do portão/susto: cada print no console custava 3-15 ms (era a travada do portão).
