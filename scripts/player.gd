@@ -641,8 +641,12 @@ func _process_footsteps(delta: float) -> void:
 		_step_timer -= delta
 		if _step_timer <= 0.0:
 			var correndo: bool = Input.is_action_pressed("sprint") and horizontal_speed > 4.5
-			_step_timer = sprint_step_interval if correndo else walk_step_interval
-			_step_player.pitch_scale = randf_range(0.85, 1.15)
+			# o ritmo segue a velocidade: correndo fica bem mais rápido; cansado arrasta o pé
+			var k: float = clampf((horizontal_speed - WALK_SPEED) / (SPRINT_SPEED - WALK_SPEED), 0.0, 1.0)
+			_step_timer = lerpf(walk_step_interval, sprint_step_interval * 0.85, k)
+			if cansado:
+				_step_timer = walk_step_interval * 1.12
+			_step_player.pitch_scale = randf_range(0.85, 1.15) + (0.12 if correndo else 0.0) - (0.08 if cansado else 0.0)
 			_step_player.volume_db = step_volume_db + (4.0 if correndo else 0.0)
 			_step_player.play()
 	else:

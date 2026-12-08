@@ -16,11 +16,52 @@ func _ready() -> void:
 	offset_bottom = -44.0 + ALT
 	modulate.a = 0.0
 
+# Sensação (só do jogador local): respiração ofegante quando cansado e FOV um pouco maior correndo.
+const FOV_CORRENDO := 5.0     # graus a mais (leve)
+const OFEGANTE := preload("res://audio/efeitos/ofegante.ogg")
+var _ofegante: AudioStreamPlayer
+var _fov_base: float = -1.0
+var _fov_extra: float = 0.0
+var _ofeg_vol: float = 0.0
+
+func _sensacao(dt: float) -> void:
+	var cam: Camera3D = jogador.get("camera") as Camera3D
+	if cam:
+		if _fov_base < 0.0:
+			_fov_base = cam.fov
+		var vel: Vector3 = jogador.get("velocity")
+		var correndo: bool = Input.is_action_pressed("sprint") and Vector2(vel.x, vel.z).length() > 4.5 			and jogador.get("cutscene_lock") != true
+		_fov_extra = move_toward(_fov_extra, FOV_CORRENDO if correndo else 0.0, dt * (12.0 if correndo else 8.0))
+		cam.fov = _fov_base + _fov_extra
+	# ofegante: entra forte ao zerar e vai sumindo enquanto recupera
+	var st: float = float(jogador.get("stamina"))
+	var alvo: float = 0.0
+	if jogador.get("cansado") == true:
+		alvo = 1.0
+	elif st < 35.0 and _ofeg_vol > 0.0:
+		alvo = 0.4
+	_ofeg_vol = move_toward(_ofeg_vol, alvo, dt * (2.5 if alvo > _ofeg_vol else 0.5))
+	if _ofeg_vol > 0.01:
+		if _ofegante == null:
+			_ofegante = AudioStreamPlayer.new()
+			var s := OFEGANTE.duplicate() as AudioStreamOggVorbis
+			s.loop = true
+			_ofegante.stream = s
+			add_child(_ofegante)
+		if not _ofegante.playing:
+			_ofegante.play()
+		_ofegante.volume_db = linear_to_db(_ofeg_vol) - 4.0
+	elif _ofegante and _ofegante.playing:
+		_ofegante.stop()
+
 func _process(dt: float) -> void:
 	if jogador == null or not is_instance_valid(jogador) or not jogador.is_multiplayer_authority() or jogador.get("is_dead") == true:
 		visible = false
+		if _ofegante and _ofegante.playing:
+			_ofegante.stop()
 		return
 	visible = true
+	_sensacao(dt)
 	var st: float = float(jogador.get("stamina"))
 	var alvo: float = 0.8 if (st < 99.0 or jogador.get("cansado") == true) else 0.0
 	_alfa = move_toward(_alfa, alvo, dt * (4.0 if alvo > _alfa else 1.0))
