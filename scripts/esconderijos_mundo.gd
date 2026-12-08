@@ -104,7 +104,7 @@ func _testar(espaco: PhysicsDirectSpaceState3D, x: float, z: float, y: float):
 			continue
 		# d = direção da frente (de costas pra parede): encosta o armário na parede
 		var ph: Vector3 = atras.position
-		var pos2 := Vector3(ph.x, fy, ph.z) + d * 0.5
+		var pos2: Vector3 = Vector3(ph.x, fy, ph.z) + d * 0.5
 		var centro: Vector3 = pos2 + Vector3(0, 1.05, 0)
 		if not _livre(espaco, centro, Vector3(0.9, 1.9, 0.8)):
 			continue
