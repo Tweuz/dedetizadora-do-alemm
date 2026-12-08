@@ -1528,9 +1528,13 @@ func _voz_fala(caminho: String) -> void:
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = st
-	p.volume_db = 8.0
-	p.unit_size = 10.0
-	p.max_distance = 40.0
+	# Rodada 11/12 (medido gravando o jogo): com 8 dB a fala ficava só 3-5 dB acima do vento/ambiente.
+	# O 3D corta em max_db (3 dB por padrão): sobe o teto e o volume; cai mais devagar com a distância.
+	p.volume_db = 14.0
+	p.max_db = 12.0
+	p.unit_size = 14.0
+	p.max_distance = 45.0
+	p.attenuation_filter_db = -8.0   # o padrão (-24) abafava a fala de longe: perdia as consoantes
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
