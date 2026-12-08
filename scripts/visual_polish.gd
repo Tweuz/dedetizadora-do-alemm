@@ -64,6 +64,8 @@ func _ready() -> void:
 	if textures_enabled:
 		_apply_textures()
 	print("[VISUAL] Polimento aplicado em %d ms." % (Time.get_ticks_msec() - t0))
+	# bloom/oclusão/sombra suave/FSR conforme retrô e qualidade (configuracoes.gd), depois que o mapa montou
+	Callable(preload("res://scripts/configuracoes.gd"), "aplicar_ao_vivo").call_deferred(get_tree())
 
 # ------------------------------------------------------------------------------
 # AMBIENTE (névoa, brilho, cor)

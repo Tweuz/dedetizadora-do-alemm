@@ -70,7 +70,11 @@ Host caindo: `_on_server_disconnected` recarrega a cena e o menu mostra o aviso 
 ## Menu e configurações
 `ui/menu.gd` monta tudo por código: intro -> principal (Jogar, Convidar amigos, Configurações, Sair) -> dificuldade -> `host_requested`.
 Configurações em `scripts/configuracoes.gd` (salva em user://configuracoes.cfg): volume, qualidade Baixo/Médio/Alto, resolução 3D,
-sombras, efeitos pesados, brilho, tela cheia, vsync. `visual_polish.gd` e `lamp_post.gd` leem esses valores. Steam: ver docs/STEAM_REQUISITOS.md.
+sombras, efeitos pesados, brilho, tela cheia, vsync. `visual_polish.gd` e `lamp_post.gd` leem esses valores.
+Rodada 10: visual NORMAL é o padrão (`retro = false`; save antigo passa uma vez via `visual_versao`). Retrô continua no menu.
+`configuracoes._render_por_qualidade`: Baixo = sombra dura, sem SSAO, sem FSR/FXAA; Médio = sombra suave baixa, SSAO baixo, FSR, FXAA;
+Alto = igual com SSAO médio e escala 1,0 (penumbra da lua e MSAA custaram 40%: tirados). `texturas._ajustar_visual`: filtro linear e
+rugosidade pelo cinza da textura (só pedra/piso/ferro, `BRILHAM`) no normal; nearest no retrô. Steam: ver docs/STEAM_REQUISITOS.md.
 
 ## Subsolo
 Escadaria a pé (sem corda): vala ao leste da capela (x 7.5..10, z -12..-26), grade de ferro no topo

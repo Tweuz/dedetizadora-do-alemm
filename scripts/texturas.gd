@@ -83,6 +83,25 @@ static func normal(tipo: String) -> Texture2D:
 static func normal_ligado() -> bool:
 	return Config.qualidade >= 1
 
+# tipos que ganham rugosidade variável (pedra/piso/ferro); madeira, reboco e terra ficam foscos
+const BRILHAM := ["pedra", "cascalho", "piso_capela", "sub_salao_piso", "sub_sul_piso", "sub_leste_piso",
+	"sub_pent_piso", "sub_fundo_piso", "ferro"]
+# Visual normal (não retrô): filtro suave e rugosidade que varia com a própria textura
+# (as partes escuras ficam um pouco mais lisas, como pedra úmida). No Baixo fica sem a rugosidade.
+static func _ajustar_visual(m: StandardMaterial3D) -> void:
+	if Config.retro:
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+		m.roughness_texture = null
+	else:
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if Config.qualidade >= 1 and m.albedo_texture and str(m.get_meta("tipo_tex", "")) in BRILHAM:
+			if m.roughness_texture == null or m.roughness_texture == m.albedo_texture:
+				m.roughness_texture = m.albedo_texture
+				m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+				m.roughness = 1.0   # rugosidade = cinza da textura (~0,6 de média; o escuro fica mais liso)
+		elif m.roughness_texture == m.albedo_texture:
+			m.roughness_texture = null
+
 # Liga/desliga o normal map em todos os materiais (chamado quando a qualidade muda)
 static func atualizar_qualidade() -> void:
 	var ligado := normal_ligado()
@@ -90,7 +109,9 @@ static func atualizar_qualidade() -> void:
 	for w in _com_normal:
 		var m := w.get_ref() as StandardMaterial3D
 		if m:
-			m.normal_enabled = ligado
+			if m.normal_texture:
+				m.normal_enabled = ligado
+			_ajustar_visual(m)
 			vivos.append(w)
 	_com_normal = vivos
 
@@ -105,11 +126,12 @@ static func aplicar(m: StandardMaterial3D, tipo: String, ladrilho_m: float) -> b
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / ladrilho_m
 	# anisotrópico: chão e paredes de longe/de lado ficam nítidos (antes borrava)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+	m.set_meta("tipo_tex", tipo)
+	_ajustar_visual(m)
 	var n := normal(tipo)
 	if n:
 		m.normal_texture = n
 		m.normal_scale = FORCA_NORMAL
 		m.normal_enabled = normal_ligado()
-		_com_normal.append(weakref(m))
+	_com_normal.append(weakref(m))   # todos: o filtro/rugosidade mudam com retrô e qualidade
 	return true
