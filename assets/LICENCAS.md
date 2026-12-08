@@ -150,6 +150,11 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
   https://opengameart.org/content/monster-or-beast-sounds) mais agudos, cortados, com tremor e chiado de síntese própria.
 - Texturas novas no chão da entrada: `leaves_forest_ground` (chão do mato) e `rocks_ground_02` (estrada), Poly Haven, CC0.
 
+## Esconderijos e stamina (rodada 11)
+- `audio/esconderijo/porta_armario.ogg`, `porta_arrancada.ogg`, `respira_abafada.ogg`, `coracao.ogg` e `audio/efeitos/ofegante.ogg`:
+  síntese própria do projeto (sem material de terceiros). Armário: malha feita por código, textura `weathered_brown_planks` (Poly Haven, CC0).
+- Tela de morte (sangue escorrendo) e cutscene do fim: shaders e partículas próprios; a figura do fim usa o modelo do padre humano (Pigcraft, CC BY, acima).
+
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.
 - Não usar pesos Qwen-Image 2.1 (licença de pesquisa, sem uso comercial).

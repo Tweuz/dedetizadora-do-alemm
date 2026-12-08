@@ -160,3 +160,15 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Esconderijos: `scripts/esconderijos_mundo.gd` acha lugares por física (parede atrás, frente livre, cercado), ids `esc_N`; `Historia._pedido_esc`/`esc_sair`;
   `player.rpc_esconder` (invisível, travado, colisor desligado); `ghost.State.ESCONDERIJO` (viu/perseguia = vai direto; patrulha sente a 16 m, busca a 35 m; debocha 2x
   com `FalasPadre.ESCONDERIJO`, abre aos 4,8 s e captura normal). Não dá pra sair com ele na porta. Teste: tests/esconderijo.gd.
+
+## Rodada 11 (Claude Code): armário, morte, fim
+- Armário: `esconderijos_mundo._construir` (malha por código, portas "PortaE/PortaD" com pivô), `_process_visual` anima as portas pelo
+  `escondido_em` de cada jogador; `ghost._rpc_arrancar_porta` (4,3 s) abre a porta antes da captura. `player._physics_process`: escondido
+  fica parado em `esc_dentro` (sem isso caía pelo chão).
+- Tela de morte e fim: `ui/tela_fim.gd` (grupo "tela_fim", criada pelo network_manager). `morreu()` (rpc_become_spectator do dono),
+  `todos_morreram()` (rpc_show_game_over), `final()` (historia._rodar_final). Jogar de novo: `network_manager.recomecar_partida()` (host:
+  avisa clientes com `rpc_recomecar`, guarda `Engine.meta auto_host`, recarrega; cliente guarda `auto_join` e tenta conectar até 12x).
+  `ir_ao_menu(aviso, tela)`: `menu_ir` = ["dificuldade", solo] abre direto a escolha. Testes: tests/tela_morte.gd, tests/final_jogo.gd.
+- Stamina visual em `ui/stamina_hud.gd` (ofegante, FOV). Dica da lanterna: `player._dica_lanterna`.
+- Passo do padre queimado: `padre_monstro.VEL_ANDAR/VEL_CORRER` são a velocidade em que o clipe casa com o chão (medida); não chutar.
+- Paredes da vala da escada ficam 2 cm pra dentro do buraco da laje (z-fighting).

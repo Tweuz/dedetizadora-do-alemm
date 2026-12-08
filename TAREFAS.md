@@ -702,3 +702,21 @@ zip novo no fim.
   "gire 6 discos" (cofre e caixa iguais). Pouco claro: o bilhete do selo não diz em qual ponta do mapa ele fica; o
   cofre (casa do coveiro, em cima) precisa de um bilhete que só existe no subsolo, e a dica não avisa; fusíveis "da esquerda para a direita"
   depende de onde se olha. Ideias no relatório da rodada (som/sino, confessionário + lápide, símbolo que só aparece na lanterna).
+
+## Rodada 11 (Claude Code, PC)
+- [x] Armário de verdade (guarda-roupa de veneziana, portas com frestas: de dentro se vê o lado de fora), portas abrem ao
+  entrar/sair com rangido, o padre ARRANCA a porta (4,3 s) antes do susto, respiração abafada e coração com o padre perto.
+  Bug achado: o jogador escondido (sem colisor) caía pelo chão e a segurança da abertura o mandava pra entrada; agora fica parado.
+  Lugares (log [ESCONDERIJOS]): todos encostados na parede. Feio: (11,75; -3,5; -17,5) no salão dos retratos, o armário
+  tapa metade dos quadros da Clara e do Tomás.
+- [x] Tela de morte: VOCÊ MORREU com sangue escorrendo (shader), encolhe pra espiar; Jogar de novo (host recomeça pra todos com a
+  mesma dificuldade, cliente reconecta sozinho), Menu, Sair. tests/tela_morte.gd.
+- [x] Fim: cutscene de 15 s na sala do pentagrama, créditos, FIM com Jogar de novo / Outro mapa (em breve) / Outra dificuldade /
+  Menu / Sair. tests/final_jogo.gd.
+- [x] Stamina: ofegante, FOV +5 correndo, passos no ritmo da velocidade. tests/stamina_visual.gd.
+- [x] Lanterna: dica "Aponte a luz pro padre" (1x por partida). 2º modo: decidir. tests/dica_lanterna.gd.
+- [x] Padre: ritmo do passo medido no clipe (andar 1,9 m/s, correr 1,15 m/s), sem patinar; modificador menos torto.
+- [x] Escada do subsolo: faixa verde = z-fighting da laje do chão com a parede; bloco cinza = ponta do teto antigo (CSG Roof).
+- [x] Análise dos puzzles e da voz: docs/ANALISE_RODADA_11.md.
+- FPS médio (5700U, 1280x720, visual normal, sem vsync): Baixo 122 (entrada 92, cemitério 99, capela 109, subsolo 155, fundo 154);
+  Médio 66 (55-84).
