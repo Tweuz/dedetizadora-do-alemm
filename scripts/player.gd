@@ -1271,12 +1271,20 @@ func rpc_become_spectator() -> void:
 	if has_node("Head/Detector"):
 		detector.visible = false
 		detector.set_active(false)
+	# Tela "VOCÊ MORREU" só pra quem morreu (depois encolhe pra ele espiar os outros)
+	if is_multiplayer_authority():
+		var tf := get_tree().get_first_node_in_group("tela_fim")
+		if tf:
+			tf.morreu()
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_show_game_over() -> void:
 	if multiplayer.get_remote_sender_id() not in [0, 1]:
 		return
-	if game_over_control:
+	var tf := get_tree().get_first_node_in_group("tela_fim")
+	if tf:
+		tf.todos_morreram()
+	elif game_over_control:
 		game_over_control.visible = true
 
 # Trava o jogador olhando pra um ponto (cena), e opcionalmente a voz fala uma frase

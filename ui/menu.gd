@@ -73,6 +73,12 @@ func _ready() -> void:
 		_mostrar("principal")
 		set_status(aviso)
 		_musica.play()
+		# "Outra dificuldade" no fim do jogo: abre direto a escolha
+		if Engine.has_meta("menu_ir"):
+			var ir: Array = Engine.get_meta("menu_ir")
+			Engine.remove_meta("menu_ir")
+			_modo_solo = bool(ir[1])
+			_mostrar(str(ir[0]))
 	else:
 		_tocar_intro()
 

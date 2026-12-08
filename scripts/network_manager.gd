@@ -40,6 +40,8 @@ var _spawned_items_data: Array[Dictionary] = [] # Salva para sincronizar cliente
 func _ready() -> void:
 	# Menu de pausa (Esc na partida)
 	add_child(preload("res://ui/pausa.gd").new())
+	# Tela de morte / fim (grupo "tela_fim")
+	add_child(preload("res://ui/tela_fim.gd").new())
 	# Conecta os sinais da interface de usuário (menu)
 	menu.host_requested.connect(_on_host_requested)
 	menu.join_requested.connect(_on_join_requested)
@@ -76,6 +78,8 @@ func _ready() -> void:
 	historia.set_script(preload("res://scripts/historia.gd"))
 	historia.name = "Historia"
 	add_child(historia)
+	# "Jogar de novo": a cena foi recarregada e a partida recomeça sozinha
+	_auto_recomecar.call_deferred()
 
 func _connect_to_gate() -> void:
 	var gate = get_node_or_null("Cemiterio/Portao")
@@ -134,6 +138,7 @@ func _on_host_requested(p_name: String, p_dificuldade: int = 1, p_solo: bool = f
 
 func _on_join_requested(ip: String, p_name: String) -> void:
 	_my_player_name = p_name
+	_ultimo_ip = ip
 	var peer = ENetMultiplayerPeer.new()
 	var error = peer.create_client(ip, PORT)
 	
@@ -196,6 +201,7 @@ func _checar_todos_mortos(saiu: String) -> void:
 
 func _on_connected_to_server() -> void:
 	print("[MULTIPLAYER] Conexão bem-sucedida! Meu ID de peer é: ", multiplayer.get_unique_id())
+	_auto_join_tentativas = 0
 	menu.visible = false
 	rpc_id(1, "server_register_player_name", multiplayer.get_unique_id(), _my_player_name)
 
@@ -218,6 +224,12 @@ func _on_connection_failed() -> void:
 	print("[MULTIPLAYER] Falha ao conectar ao servidor.")
 	# Offline em vez de null: com null, quem pergunta get_unique_id() no _physics_process enche o log de erro
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	# Voltando pra partida recomeçada: o anfitrião pode ainda estar subindo, tenta de novo
+	if _auto_join_tentativas > 0 and _auto_join_tentativas < AUTO_JOIN_MAX:
+		menu.set_status("Aguardando o anfitrião... (%d)" % _auto_join_tentativas)
+		get_tree().create_timer(1.5).timeout.connect(_tentar_auto_join)
+		return
+	_auto_join_tentativas = 0
 	menu.visible = true
 	menu.set_status("Falha na conexão! Verifique se o Host está rodando e se o IP está correto.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -231,6 +243,69 @@ func _on_server_disconnected() -> void:
 	Engine.set_meta("menu_status", "O anfitrião saiu da partida. Você voltou ao menu.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_deferred("reload_current_scene")
+
+# ==============================================================================
+# JOGAR DE NOVO / VOLTAR AO MENU (tela de morte e tela do fim)
+# ==============================================================================
+
+const AUTO_JOIN_MAX: int = 12
+var _ultimo_ip: String = ""
+var _auto_join_tentativas: int = 0
+var _auto_join_ip: String = ""
+var _recomecando: bool = false
+
+# Só o anfitrião: avisa os clientes, fecha a sala e abre outra igual (mesma dificuldade).
+func recomecar_partida() -> void:
+	if _recomecando or not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	_recomecando = true
+	var hist := get_node_or_null("Historia")
+	var dif: int = hist.dificuldade() if hist else 1
+	var so: bool = hist.solo() if hist else false
+	if multiplayer.get_peers().size() > 0:
+		rpc_recomecar.rpc()
+		await get_tree().create_timer(0.6).timeout   # o aviso chega antes da sala fechar
+	Engine.set_meta("auto_host", [_my_player_name, dif, so])
+	ir_ao_menu("")
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_recomecar() -> void:
+	if _ultimo_ip == "":
+		return
+	Engine.set_meta("auto_join", [_ultimo_ip, _my_player_name])
+	ir_ao_menu("Aguardando o anfitrião...")
+
+# Sai da partida e recarrega a cena. tela = "dificuldade" abre direto a escolha de dificuldade.
+func ir_ao_menu(aviso: String, tela: String = "", solo: bool = false) -> void:
+	var Config = preload("res://scripts/configuracoes.gd")
+	Config.salvar()
+	Engine.set_meta("menu_status", aviso)   # sem intro na volta
+	if tela != "":
+		Engine.set_meta("menu_ir", [tela, solo])
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	get_tree().call_deferred("reload_current_scene")
+
+func _auto_recomecar() -> void:
+	if Engine.has_meta("auto_host"):
+		var a: Array = Engine.get_meta("auto_host")
+		Engine.remove_meta("auto_host")
+		menu.visible = false
+		_on_host_requested(str(a[0]), int(a[1]), bool(a[2]))
+	elif Engine.has_meta("auto_join"):
+		var a: Array = Engine.get_meta("auto_join")
+		Engine.remove_meta("auto_join")
+		_auto_join_ip = str(a[0])
+		_my_player_name = str(a[1])
+		_auto_join_tentativas = 0
+		menu.set_status("Aguardando o anfitrião...")
+		get_tree().create_timer(1.5).timeout.connect(_tentar_auto_join)
+
+func _tentar_auto_join() -> void:
+	if menu == null or not menu.visible:
+		return   # já entrou em outra partida
+	_auto_join_tentativas += 1
+	_on_join_requested(_auto_join_ip, _my_player_name)
 
 # ==============================================================================
 # SPAWN DE PERSONAGENS E FANTASMA
