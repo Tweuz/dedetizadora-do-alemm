@@ -428,7 +428,7 @@ func _neblina() -> void:
 func _corvos() -> void:
 	var poleiros: Array = [
 		[Vector3(-1.1, 3.2, 35.0), 0.3], [Vector3(0.55, 3.3, 35.0), -0.4],
-		[Vector3(-2.25, 2.57, 35.35), 0.9], [Vector3(-6.5, 2.2, 35.0), 2.1],
+		[Vector3(1.45, 3.1, 35.0), 0.9], [Vector3(-6.5, 2.2, 35.0), 2.1],
 		[Vector3(9.5, 2.2, 35.0), -1.2],
 	]
 	# 4 pontas de galho altas

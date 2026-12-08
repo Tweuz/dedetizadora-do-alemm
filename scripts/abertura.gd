@@ -292,15 +292,30 @@ func _create_crooked_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mes
 	cyl_up.radial_segments = 7
 	st.append_from(cyl_up, 0, Transform3D(rot_b, Vector3(0, 4.5, 0.03)))
 
-	# Copa torta deslocada no sentido da inclinação (duas bolas irregulares)
-	var foliage_b = SphereMesh.new()
-	foliage_b.radius = 1.5
-	foliage_b.height = 3.2
-	foliage_b.radial_segments = 8
-	foliage_b.rings = 5
-	sf.append_from(foliage_b, 0, Transform3D(Basis(), Vector3(0, 6.0, 0.1)))
-	sf.append_from(foliage_b, 0, Transform3D(Basis().scaled(Vector3(0.6, 0.55, 0.6)), Vector3(0.5, 7.0, 0.2)))
+	# Copa rala em tufos pontudos (rodada 10: a bola de antes, de longe, parecia um balão num palito)
+	_copa_rala(sf, Vector3(0, 6.2, 0.1), 1.5, 11)
 	return _duas_superficies(st, sf, mat_bark, mat_foliage)
+
+# Tufos de agulhas: cones finos virados para fora e para cima, em volta do topo do tronco.
+# O contorno fica espinhento e irregular (nada de bola). Semente fixa: igual em todas as máquinas.
+func _copa_rala(sf: SurfaceTool, centro: Vector3, raio: float, semente: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.55
+	cone.height = 1.9
+	cone.radial_segments = 5
+	cone.rings = 0
+	for k in range(7):
+		var ang := k * TAU / 7.0 + r.randf_range(-0.3, 0.3)
+		var fora := Vector3(cos(ang), r.randf_range(0.5, 1.2), sin(ang)).normalized()
+		var eixo := Vector3.UP.cross(fora).normalized()
+		var b := Basis(eixo, Vector3.UP.angle_to(fora)).scaled(Vector3.ONE * r.randf_range(0.7, 1.15))
+		var p := centro + Vector3(cos(ang), r.randf_range(-0.5, 0.6), sin(ang)) * raio * 0.45
+		sf.append_from(cone, 0, Transform3D(b, p))
+	# ponta de cima
+	sf.append_from(cone, 0, Transform3D(Basis().scaled(Vector3(0.8, 1.1, 0.8)), centro + Vector3(0, raio * 0.6, 0)))
 
 func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh:
 	var st := _novo_st()
@@ -336,13 +351,8 @@ func _create_curved_tree_mesh(mat_bark: Material, mat_foliage: Material) -> Mesh
 	var rot_br2 = Basis(Vector3(-0.3, 0.1, -0.9).normalized(), deg_to_rad(52.0))
 	st.append_from(branch_mesh, 0, Transform3D(rot_br2, Vector3(0.7, 4.4, -0.3)))
 
-	# Copa irregular
-	var foliage_c = SphereMesh.new()
-	foliage_c.radius = 1.3
-	foliage_c.height = 2.5
-	foliage_c.radial_segments = 8
-	foliage_c.rings = 5
-	sf.append_from(foliage_c, 0, Transform3D(Basis(), Vector3(0.0, 5.9, 0)))
+	# Copa rala em tufos pontudos (antes uma bola)
+	_copa_rala(sf, Vector3(0.0, 5.8, 0), 1.3, 23)
 	return _duas_superficies(st, sf, mat_bark, mat_foliage)
 
 # ==============================================================================
@@ -356,7 +366,7 @@ const NOTES_DATA := [
 	[Vector3(1.4, 0.03, 63.0), -35.0, "chao", 0.60, 0.40],
 	[Vector3(-5.9, 1.5, 51.0), 90.0, "arvore", 0.60, 0.55],   # na árvore morta de z 51
 	[Vector3(-0.6, 0.03, 48.0), 160.0, "chao", 0.70, 0.75],
-	[Vector3(0.0, 0.03, 40.5), 0.0, "chao", 1.20, 1.00]  # A última, antes do portão: a pior
+	[Vector3(-2.6, 1.3, 35.43), 0.0, "arvore", 0.72, 1.00]  # A última, pregada no pilar do portão: a pior (antes: 1,2 m deitada no chão, parecia um tapete vermelho)
 ]
 
 func _setup_notes() -> void:

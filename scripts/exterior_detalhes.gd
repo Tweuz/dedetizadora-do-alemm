@@ -239,7 +239,12 @@ func _portao() -> void:
 		var topo: float = p.position.y + p.size.y / 2.0
 		mapa._caixa(self, Vector3(p.position.x, topo + 0.08, p.position.z), Vector3(p.size.x + 0.2, 0.16, p.size.z + 0.2), capa, false)
 		mapa._caixa(self, Vector3(p.position.x, 0.12, p.position.z), Vector3(p.size.x + 0.16, 0.24, p.size.z + 0.16), capa, false)
-		mapa._modelo(self, "lantern-glass", Vector3(p.position.x, topo + 0.16, p.position.z), 1.8)
+		# tocha de ferro com chama (antes: lantern-glass, que de longe parecia um ovo marrom)
+		var tocha := Node3D.new()
+		tocha.name = "Tocha" + nome.substr(10)
+		tocha.set_script(preload("res://scripts/tocha.gd"))
+		tocha.position = Vector3(p.position.x, topo + 0.16, p.position.z)
+		add_child(tocha)
 	# arco de ferro por cima do portão, com uma cruz no meio
 	var st := _novo_st()
 	var n: int = 14
