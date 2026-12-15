@@ -767,3 +767,10 @@ zip novo no fim.
 - [x] 4. Relevo do caminho e do gramado suavizado (`texturas.FORCA_POR_TIPO`).
 - FPS igual ao da rodada 12 (Baixo 102-167, Médio 56-81; 1280x720, sem vsync). O Alto não foi medido de novo.
 - Continua aberto para o navegador: dica dos retratos desatualizada e falta dica dos espelhos em `historia._proxima_dica`.
+
+## Rodada 14 (Claude Code): padre e monstro novos (escolhidos pelo Mateus)
+- [x] Padre 3 ("Père Matthieu") no lugar do encapuzado: sentado (respira, a cabeça estala), levanta, encara de frente, olhos em brasa ao acordar; também no fim.
+- [x] Monstro 2 ("Hollow Stalker") no lugar do queimado: parado, andar, correr de quatro, atacar, atordoado, boca no grito, estalos na transformação.
+- [x] Rosto do susto refeito com o monstro novo. Câmera de quem é carregado afastada (ficava dentro da cabeça dele).
+- FPS (1280x720, alternando com e sem o monstro, com outro jogo aberto no PC): Baixo 94 -> 89, Médio 57 -> 55, Alto 61 -> 48.
+- [ ] ANTES DE VENDER: trocar as malhas pelos originais CC0 do Meshy (licença do TRELLIS, ver assets/LICENCAS.md).

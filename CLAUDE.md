@@ -143,13 +143,16 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 
 - Padre nos subsolos: com jogador abaixo de y -2 vivo, `ghost._pick_next_patrol_point` vai para perto dele com chance >= 55% (`_jogador_no_fundo`). Antes quase nunca descia (os subsolos são ~7% da malha; só ficam ligados à superfície depois que a grade abre e a navegação é refeita). Grito ambiente: `_vigiar_grito_ambiente` (30-140 s, só fora da perseguição); rodada 10: toca sem posição para todos, mais grave,
   abafado e com eco (bus `GritoLonge`), volume/atraso pela distância. Teste: tests/padre_fundo.gd.
-- Animação extra do padre queimado (rodada 10): `scripts/padre_queimado_mod.gd` (SkeletonModifier3D, roda depois do AnimationPlayer)
-  abre a mandíbula (`jaw_jnt_094`, 747 vértices da cabeça), gira/deita a cabeça, inclina o tronco na corrida, entorta o andar e dá
-  estalos na transformação. Quem manda os valores: `padre_monstro._ajustar_queimado`. Boca abre com `ghost._boca_t` (gritos).
-- Padre humano (rodada 10): `assets/padre_humano/padre_humano.glb` ("Corrupted Fallen Priest", Pigcraft, CC BY; 30 mil tri, esqueleto
-  próprio, clipes sentado/levantar/em_pe). `padre_monstro.construir_humano` / `animar_humano`; `ghost._humano` (null = corpo antigo de
-  caixas). Rosto liso no capuz: 2 brasas (meta "brasa_k") acendem durante `_wake_timer_visual`. Sentado desce 0,2 m (origem acima do chão).
-  Teste: tests/padre_humano.gd. Download original fora do git (`corrupted_fallen_priest_-_dark_fantasy/`, com .gdignore).
+- Padre e monstro (rodada 14): `assets/padre/padre.glb` ("Père Matthieu", clipes sentado/levantar/em_pe) e `assets/monstro/monstro.glb`
+  ("Hollow Stalker", FORMA "magro", clipes parado/andar/correr/atacar/atordoado). Esqueleto, pesos e clipes saem de
+  `tools/rig_padre_monstro.py` (Blender sem tela; lê `fonte/*_bruto.glb`): mudar animação = mudar o script e rodar, não editar o .glb.
+  LICENÇA PENDENTE antes de vender: ver assets/LICENCAS.md (trocar os `_bruto.glb` pelos originais do Meshy).
+  Ossos com ponto no nome (`ombro.L`, `pe.R`). `padre_monstro.construir_humano`/`animar_humano`, `_magro`/`_animar_magro`;
+  `ghost._humano` null = corpo antigo de caixas. Olhos em brasa: `_olhos_brasa` (padre acende ao acordar; monstro mais forte correndo).
+- `scripts/monstro_mod.gd` (SkeletonModifier3D, depois do AnimationPlayer): mandíbula (grito, `ghost._boca_t`), cabeça, tronco torto, estalos da
+  transformação. Valores em `padre_monstro._ajustar_magro`. Não inclinar o tronco na corrida: o clipe já é de quatro e os dedos entram no chão.
+- Rosto do susto: `tools/gerar_rosto_susto.gd` (rodar com tela). Testes: tests/monstro.gd, tests/padre_humano.gd.
+- Jogador carregado fica a 1,15 m do monstro (`player._physics_process`): a cabeça dele vai até 0,65 m na frente; mais perto a câmera entra no crânio.
 - Cápsula do padre: 1,8 m (era 2,4 m; com o padre 0,5 m acima do chão ela batia na laje do subsolo e ele travava na saída da escada).
   Teste: tests/padre_desce.gd (desce andando até o 2º subsolo).
 
@@ -170,7 +173,7 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
   avisa clientes com `rpc_recomecar`, guarda `Engine.meta auto_host`, recarrega; cliente guarda `auto_join` e tenta conectar até 12x).
   `ir_ao_menu(aviso, tela)`: `menu_ir` = ["dificuldade", solo] abre direto a escolha. Testes: tests/tela_morte.gd, tests/final_jogo.gd.
 - Stamina visual em `ui/stamina_hud.gd` (ofegante, FOV). Dica da lanterna: `player._dica_lanterna`.
-- Passo do padre queimado: `padre_monstro.VEL_ANDAR/VEL_CORRER` são a velocidade em que o clipe casa com o chão (medida); não chutar.
+- Passo do monstro: `padre_monstro.VEL_ANDAR/VEL_CORRER` = passada / tempo de apoio do clipe (tools/rig_padre_monstro.py); mudou um, mude o outro.
 - Paredes da vala da escada ficam 2 cm pra dentro do buraco da laje (z-fighting).
 - Feixe forte da lanterna (pedido do Mateus): segurar o BOTÃO DIREITO com a luz acesa. `player.set_feixe_forte` (rpc, dono/servidor,
   servidor confere pilha > 8), gasta 4x (`FEIXE_DRENO`); `ghost`: `FEIXE_TEMPO` 0,4 s, `FEIXE_ALCANCE` 24 m, cone `FEIXE_COS` 0,96,

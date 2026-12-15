@@ -553,10 +553,10 @@ const CREDITOS := [
 	["JOGO", "Criação, programação e design: Mateus (Tweuz)\nCom ajuda de IA: Claude (Anthropic)"],
 	["MOTOR", "Feito com Godot Engine (licença MIT)\nGodot Engine © Juan Linietsky, Ariel Manzur e colaboradores. godotengine.org/license"],
 	["TEXTURAS", "Poly Haven (polyhaven.com), CC0: domínio público"],
-	["MODELOS 3D", "Graveyard Kit, de Kenney (kenney.nl), CC0\nCriatura: baseada em \"Charred Spirit\", de Vasian-Digital3D (sketchfab.com/Vasian-Digital3D),\nCC BY 4.0; modificada (pele de carvão, roupa, olhos e animações cortadas)\nFigura encapuzada: baseada em \"Corrupted Fallen Priest - Dark Fantasy\", de Pigcraft (sketchfab.com/s8819296),\nCC BY 4.0; modificada (malha reduzida, esqueleto, pose sentada e animações)\nÁrvores mortas, corvos, anjos, itens e capela: feitos por código para este jogo"],
+	["MODELOS 3D", "Graveyard Kit, de Kenney (kenney.nl), CC0\nCriatura e figura: a partir de modelos de valaki123654780 e Champ_Here (meshy.ai), CC0;\nmodelos gerados com IA, com esqueleto e animações feitos para este jogo\nÁrvores mortas, corvos, anjos, itens e capela: feitos por código para este jogo"],
 	["SONS", "RPG Audio, de Kenney (kenney.nl), CC0\nOpenGameArt.org (CC0): IgnasD (vento), sketchman3 (vento), pauliuw (gritos),\nqubodup (gemidos), mirceakitsune (sussurros), rubberduck e AntumDeluge (monstro e risadas)
 CC-BY 3.0: Little Robot Sound Factory (Horror Sound Effects Library) e lichreaper (Lich's Horror Voicepack), opengameart.org"],
-	["VOZ DO PADRE", "Falas em português geradas por IA (Kokoro-82M, Apache 2.0), geradas antes do lançamento e processadas para este jogo"],
+	["VOZES", "Falas em português geradas por IA (Kokoro-82M, Apache 2.0), geradas antes do lançamento e processadas para este jogo"],
 	["FONTES", "Fontes do sistema (Georgia / Times New Roman)"],
 	["OBRIGADO", "A quem testou o jogo com a gente. Volte enquanto pode."],
 ]
