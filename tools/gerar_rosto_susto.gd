@@ -3,7 +3,7 @@ extends SceneTree
 # Rodar com tela:  godot --path . --script tools/gerar_rosto_susto.gd
 const PM := preload("res://scripts/padre_monstro.gd")
 # boca (rad; negativo fecha), cabeça deitada, distância, altura do alvo, FOV
-const POSES := [[-0.25, 0.12, 0.95, 0.02, 34.0], [0.25, -0.12, 0.85, -0.02, 40.0], [0.66, 0.16, 0.66, -0.06, 54.0]]
+const POSES := [[-0.2, 0.12, 0.95, 0.0, 34.0], [0.2, -0.12, 0.85, 0.0, 39.0], [0.45, 0.16, 0.62, 0.0, 54.0]]
 var vp: SubViewport; var m: Node3D; var sk: Skeleton3D; var cam: Camera3D; var f := 0
 func _initialize() -> void:
 	vp = SubViewport.new(); vp.size = Vector2i(1024, 1024); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.msaa_3d = Viewport.MSAA_4X
@@ -29,7 +29,7 @@ func _process(_d: float) -> bool:
 	var p: Array = POSES[k]
 	if f % 20 == 1:
 		_gira("mandibula", Vector3.RIGHT, p[0]); _gira("cabeca", Vector3.BACK, p[1])
-		var alvo := Vector3(0.0, 1.8 + p[3], 0.45); cam.position = alvo + Vector3(0, -0.06, p[2]); cam.look_at(alvo); cam.fov = p[4]
+		var alvo := Vector3(0.0, 1.8 + p[3], 0.45); cam.position = alvo + Vector3(0, -0.14, p[2]); cam.look_at(alvo); cam.fov = p[4]
 	if f % 20 == 15:
 		var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); im.resize(512, 512, Image.INTERPOLATE_LANCZOS)
 		im.save_png("res://assets/susto/rosto_%d.png" % (k + 1))
