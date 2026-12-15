@@ -50,7 +50,7 @@ func _sensacao(dt: float) -> void:
 			add_child(_ofegante)
 		if not _ofegante.playing:
 			_ofegante.play()
-		_ofegante.volume_db = linear_to_db(_ofeg_vol) - 4.0
+		_ofegante.volume_db = linear_to_db(_ofeg_vol) - 8.0
 	elif _ofegante and _ofegante.playing:
 		_ofegante.stop()
 
