@@ -311,7 +311,7 @@ func _physics_process(delta: float) -> void:
 			cutscene_lock = false
 		else:
 			var frente: Vector3 = -_carregado_por.global_transform.basis.z
-			global_position = _carregado_por.global_position + frente * 0.75 + Vector3(0, 0.4, 0)
+			global_position = _carregado_por.global_position + frente * 1.15 + Vector3(0, 0.2, 0)   # a cabeça do monstro vai até 0,65 m na frente
 			velocity = Vector3.ZERO
 			var d: Vector3 = _carregado_por.global_position - global_position
 			rotation.y = atan2(-d.x, -d.z)
