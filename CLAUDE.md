@@ -146,7 +146,8 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Padre e monstro (rodada 14): `assets/padre/padre.glb` ("Père Matthieu", clipes sentado/levantar/em_pe) e `assets/monstro/monstro.glb`
   ("Hollow Stalker", FORMA "magro", clipes parado/andar/correr/atacar/atordoado). Esqueleto, pesos e clipes saem de
   `tools/rig_padre_monstro.py` (Blender sem tela; lê `fonte/*_bruto.glb`): mudar animação = mudar o script e rodar, não editar o .glb.
-  LICENÇA PENDENTE antes de vender: ver assets/LICENCAS.md (trocar os `_bruto.glb` pelos originais do Meshy).
+  Malhas feitas com Stable Fast 3D a partir de imagem CC0: uso comercial liberado, mas fazer o cadastro grátis na Stability AI antes de
+  vender (assets/LICENCAS.md). Não voltar para o TRELLIS (partes não comerciais).
   Ossos com ponto no nome (`ombro.L`, `pe.R`). `padre_monstro.construir_humano`/`animar_humano`, `_magro`/`_animar_magro`;
   `ghost._humano` null = corpo antigo de caixas. Olhos em brasa: `_olhos_brasa` (padre acende ao acordar; monstro mais forte correndo).
 - `scripts/monstro_mod.gd` (SkeletonModifier3D, depois do AnimationPlayer): mandíbula (grito, `ghost._boca_t`), cabeça, tronco torto, estalos da

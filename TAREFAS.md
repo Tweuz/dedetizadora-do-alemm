@@ -773,4 +773,6 @@ zip novo no fim.
 - [x] Monstro 2 ("Hollow Stalker") no lugar do queimado: parado, andar, correr de quatro, atacar, atordoado, boca no grito, estalos na transformação.
 - [x] Rosto do susto refeito com o monstro novo. Câmera de quem é carregado afastada (ficava dentro da cabeça dele).
 - FPS (1280x720, alternando com e sem o monstro, com outro jogo aberto no PC): Baixo 94 -> 89, Médio 57 -> 55, Alto 61 -> 48.
-- [ ] ANTES DE VENDER: trocar as malhas pelos originais CC0 do Meshy (licença do TRELLIS, ver assets/LICENCAS.md).
+- [x] Malhas refeitas com ferramenta que permite vender (Stable Fast 3D; as do TRELLIS saíram): mesmo padre e monstro, rosto mais nítido.
+- [x] Joelho do monstro não vira mais para trás na corrida.
+- [ ] ANTES DE VENDER: cadastro grátis em https://stability.ai/community-license (ver assets/LICENCAS.md).
