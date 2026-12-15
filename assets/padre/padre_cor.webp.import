@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brum1f5ldmqv"
-path="res://.godot/imported/monstro_Image_0.webp-2f5452d554806919256062a4a3cb3ff6.ctex"
+uid="uid://cx6hiegvace2m"
+path="res://.godot/imported/padre_cor.webp-cb608925e6e1d0fa4bb79e9c31bb1cc0.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6eeeb1a4972d3f975aa5773fa0a7ee1c"
+"md5": "6e4a9430c1096fc1bf6a672438957e7f"
 }
 
 [deps]
 
-source_file="res://assets/monstro/monstro_Image_0.webp"
-dest_files=["res://.godot/imported/monstro_Image_0.webp-2f5452d554806919256062a4a3cb3ff6.ctex"]
+source_file="res://assets/padre/padre_cor.webp"
+dest_files=["res://.godot/imported/padre_cor.webp-cb608925e6e1d0fa4bb79e9c31bb1cc0.ctex"]
 
 [params]
 

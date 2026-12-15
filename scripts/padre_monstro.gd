@@ -135,8 +135,8 @@ const CLIPES_LOOP := ["parado", "andar", "correr"]
 const VEL_ANDAR := 1.6
 const VEL_CORRER := 5.3
 # órbitas, no espaço do modelo (frente +Z, cima +Y)
-const OLHOS_MAGRO := [Vector3(-0.06, 1.867, 0.617), Vector3(0.08, 1.867, 0.612)]
-const OLHOS_HUMANO := [Vector3(-0.0997, 1.868, 0.164), Vector3(-0.0116, 1.88, 0.152)]
+const OLHOS_MAGRO := [Vector3(-0.09, 1.823, 0.633), Vector3(0.09, 1.823, 0.633)]
+const OLHOS_HUMANO := [Vector3(-0.044, 1.868, 0.119), Vector3(0.034, 1.868, 0.106)]
 
 static func _magro(g: Node, raiz: Node3D) -> bool:
 	var cena = load(CENA_MAGRO) if ResourceLoader.exists(CENA_MAGRO) else null

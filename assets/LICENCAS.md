@@ -68,14 +68,15 @@ Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-
 - Monstro: a partir de "Hollow Stalker", de valaki123654780, **CC0** (o autor também libera o uso em jogos nos comentários):
   https://www.meshy.ai/pt-BR/posts/019cfc7d-82f5-7b77-ba1d-d30fd94acdc0
 
-Os dois originais foram feitos com Meshy 6 (IA). O download exige conta, então a malha e a textura em uso foram **refeitas a partir
-da imagem pública da página** com o TRELLIS (Microsoft; espaço `trellis-community/TRELLIS` no Hugging Face). Não são os arquivos originais.
+Os dois originais foram feitos com Meshy 6 (IA). O download é pago, então a malha em uso foi **refeita a partir da imagem pública da
+página** (CC0) com o **Stable Fast 3D** (Stability AI; espaço `stabilityai/stable-fast-3d` no Hugging Face). Não são os arquivos originais.
+Depois, por código próprio: modelo endireitado, monstro espelhado (um lado só), cabeças suavizadas e as cores da imagem CC0 projetadas na frente.
 Esqueleto, pesos e animações: próprios (`tools/rig_padre_monstro.py`). Steam: declarar conteúdo gerado por IA.
 
-**PENDENTE ANTES DE VENDER O JOGO:** o TRELLIS é MIT, mas o processo dele usa peças só para uso não comercial (nvdiffrast, da Nvidia,
-cláusula 3.3; e o rasterizador derivado do diff-gaussian-rasterization, da Inria). Não está claro se isso alcança o modelo gerado. Caminho
-seguro: baixar os originais CC0 no Meshy com uma conta, pôr no lugar de `assets/padre/fonte/padre_bruto.glb` e
-`assets/monstro/fonte/monstro_bruto.glb` e rodar `tools/rig_padre_monstro.py` (refaz esqueleto e animações sozinho).
+Licença da ferramenta: Stability AI Community License (https://github.com/Stability-AI/stable-fast-3d/blob/main/LICENSE.md). O que ela gera é
+de quem gerou (cláusula IV.c.iii) e o uso comercial é permitido para quem fatura até US$ 1 milhão por ano (cláusula III).
+**FAZER ANTES DE VENDER:** cadastro grátis em https://stability.ai/community-license (a licença pede para uso comercial).
+A versão anterior, feita com o TRELLIS (partes só para uso não comercial), saiu do jogo; está só no histórico do git.
 
 O susto (`assets/susto/rosto_1..3.png`) é renderizado desse monstro por `tools/gerar_rosto_susto.gd`.
 (Os modelos antigos, "Charred Spirit" e "Corrupted Fallen Priest", CC BY, saíram do jogo na rodada 14; estão no histórico do git.)

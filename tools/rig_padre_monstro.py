@@ -1,7 +1,7 @@
 # Esqueleto e animacoes do padre (sentado, levantar, em_pe) e do monstro (parado, andar, correr, atacar, atordoado).
 # Rodar:  blender -b --factory-startup -P tools/rig_padre_monstro.py -- padre monstro
 # Le assets/<nome>/fonte/<nome>_bruto.glb (malha parada, frente -Y, cima Z) e grava assets/<nome>/<nome>.glb.
-# Para trocar a malha (ex.: o original do Meshy), ponha o .glb no lugar do _bruto e rode de novo: ele reduz,
+# Para trocar a malha, ponha o .glb no lugar do _bruto e rode de novo: ele reduz,
 # encaixa na mesma caixa e refaz pesos e clipes. Juntas em fracao da altura; lado L = +X; R e espelhado.
 import bpy,sys,math,os
 from mathutils import Vector as V,Matrix,Quaternion
@@ -9,29 +9,29 @@ RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # juntas em unidades do modelo (altura 1, centro 0). Lado L = +X
 MON=dict(H=2.1,ossos=[
  # nome, pai, cabeca, cauda
- ('quadril',None,(0,.30,.12),(0,.25,.23)),
- ('coluna','quadril',(0,.25,.23),(0,.13,.34)),
- ('peito','coluna',(0,.13,.34),(0,-.05,.395)),
- ('pescoco','peito',(0,-.05,.395),(0,-.15,.40)),
- ('cabeca','pescoco',(0,-.15,.40),(0,-.30,.40)),
- ('mandibula','cabeca',(0,-.165,.34),(0,-.25,.255)),
- ('ombro.L','peito',(.05,-.02,.38),(.18,-.04,.36)),
- ('braco.L','ombro.L',(.18,-.04,.36),(.33,.03,.075)),
- ('antebraco.L','braco.L',(.33,.03,.075),(.225,-.27,-.205)),
- ('mao.L','antebraco.L',(.225,-.27,-.205),(.22,-.36,-.42)),
- ('coxa.L','quadril',(.085,.30,.07),(.14,.10,-.125)),
- ('canela.L','coxa.L',(.14,.10,-.125),(.17,.375,-.39)),
- ('pe.L','canela.L',(.17,.375,-.39),(.18,.19,-.485))])
+ ('quadril',None,(0,.25,.13),(0,.25,.23)),
+ ('coluna','quadril',(0,.25,.23),(0,.15,.34)),
+ ('peito','coluna',(0,.15,.34),(0,-.05,.395)),
+ ('pescoco','peito',(0,-.05,.395),(0,-.16,.40)),
+ ('cabeca','pescoco',(0,-.16,.40),(0,-.32,.38)),
+ ('mandibula','cabeca',(0,-.185,.355),(0,-.225,.255)),
+ ('ombro.L','peito',(.05,-.03,.38),(.19,-.10,.335)),
+ ('braco.L','ombro.L',(.19,-.10,.335),(.333,-.005,.066)),
+ ('antebraco.L','braco.L',(.333,-.005,.066),(.235,-.245,-.19)),
+ ('mao.L','antebraco.L',(.235,-.245,-.19),(.225,-.325,-.41)),
+ ('coxa.L','quadril',(.095,.235,.10),(.165,.055,-.122)),
+ ('canela.L','coxa.L',(.165,.055,-.122),(.215,.275,-.345)),
+ ('pe.L','canela.L',(.215,.275,-.345),(.215,.11,-.485))])
 def padre(maos):
   return dict(H=2.0,ossos=[
- ('quadril',None,(0,0,.0),(0,0,.09)),('coluna','quadril',(0,0,.09),(0,.01,.19)),
- ('peito','coluna',(0,.01,.19),(0,.01,.31)),('pescoco','peito',(0,.01,.31),(0,-.02,.37)),
- ('cabeca','pescoco',(0,-.02,.37),(0,-.02,.49)),
- ('ombro.L','peito',(.03,.01,.29),(.10,.01,.29)),
- ('braco.L','ombro.L',(.10,.01,.29),maos[0]),('antebraco.L','braco.L',maos[0],maos[1]),('mao.L','antebraco.L',maos[1],maos[2]),
- ('coxa.L','quadril',(.06,0,-.01),(.06,-.015,-.235)),('canela.L','coxa.L',(.06,-.015,-.235),(.065,.02,-.46)),('pe.L','canela.L',(.065,.02,-.46),(.075,-.09,-.49))])
-CFG=dict(monstro=MON,padre=padre([(.145,.03,.12),(.09,-.10,.01),(.01,-.15,-.03)]))
-CX=dict(padre=(-.005,.002),monstro=(.001,-.002))   # centro da caixa no modelo em que as juntas foram medidas
+ ('quadril',None,(0,.03,.0),(0,.03,.09)),('coluna','quadril',(0,.03,.09),(0,.03,.19)),
+ ('peito','coluna',(0,.03,.19),(0,.03,.31)),('pescoco','peito',(0,.03,.31),(0,.015,.37)),
+ ('cabeca','pescoco',(0,.015,.37),(0,0,.49)),
+ ('ombro.L','peito',(.03,.03,.29),(.105,.03,.29)),
+ ('braco.L','ombro.L',(.105,.03,.29),maos[0]),('antebraco.L','braco.L',maos[0],maos[1]),('mao.L','antebraco.L',maos[1],maos[2]),
+ ('coxa.L','quadril',(.065,.03,-.01),(.065,.015,-.235)),('canela.L','coxa.L',(.065,.015,-.235),(.07,.035,-.455)),('pe.L','canela.L',(.07,.035,-.455),(.075,-.09,-.49))])
+CFG=dict(monstro=MON,padre=padre([(.148,.025,.12),(.075,-.09,.005),(.008,-.13,-.01)]))
+CX=dict(padre=(.005,.002),monstro=(.001,-.002))   # centro da caixa no modelo em que as juntas foram medidas
 def montar(nome):
   c=CFG[nome];H=c['H'];P=lambda p:V((p[0]*H,p[1]*H,(p[2]+.5)*H))
   bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -50,12 +50,6 @@ def montar(nome):
   if n>30000:
     m=me.modifiers.new('d','DECIMATE');m.ratio=26000/n;bpy.ops.object.modifier_apply(modifier='d')
   me.name=me.data.name=nome.capitalize()
-  if nome=='monstro':   # alisa o volume entre as pernas (sobra do modelo)
-    g=me.vertex_groups.new(name='liso')
-    for v in me.data.vertices:
-      d=max(abs(v.co.x)/(.085*H),abs(v.co.z-.57*H)/(.10*H))
-      if d<1 and v.co.y>.02*H:g.add([v.index],min(1,(1-d)*3),'REPLACE')
-    m=me.modifiers.new('s','SMOOTH');m.factor=.5;m.iterations=60;m.vertex_group='liso';bpy.ops.object.modifier_apply(modifier='s');me.vertex_groups.remove(me.vertex_groups['liso'])
   a=bpy.data.armatures.new('Esq');ao=bpy.data.objects.new('Esq',a);bpy.context.scene.collection.objects.link(ao)
   bpy.context.view_layer.objects.active=ao;bpy.ops.object.mode_set(mode='EDIT')
   L=[]
@@ -100,7 +94,7 @@ class Rig:
       fk(n,Quaternion());fk(m,Quaternion());fk(alvo,Quaternion())
       A,B,C=[G[k].translation.copy() for k in(n,m,alvo)]
       la,lb=(B-A).length,(C-B).length;d=t-A;D=max(abs(la-lb)+1e-3,min(la+lb-1e-3,d.length))
-      eixo=d.normalized();dob=(B-A)-eixo*(B-A).dot(eixo);dob=dob.normalized()
+      eixo=d.normalized();e0=(C-A).normalized();dob=(e0.rotation_difference(eixo)@((B-A)-e0*(B-A).dot(e0))).normalized()   # a dobra gira junto com a perna: o joelho nunca inverte
       c=(la*la+D*D-lb*lb)/(2*la*D);J=A+eixo*la*c+dob*la*math.sqrt(max(0,1-c*c));T=A+eixo*D
       q1=(B-A).rotation_difference(J-A);fk(n,q1)
       C2=(G[n]@s.rest[n].inverted()@s.rest[m]);c2=(C2@s.rest[m].inverted()@s.rest[alvo]).translation
@@ -128,6 +122,8 @@ class Rig:
     for t,_ in s.clips.values():t.mute=False
     for o in list(bpy.data.objects):
       if o not in(s.me,s.ao):bpy.data.objects.remove(o)
+    for x in s.me.data.materials[0].node_tree.nodes:   # nomes fixos: o Godot tira as texturas do .glb com esse nome
+      if x.type=='TEX_IMAGE' and x.image and x.outputs[0].links:x.image.name='cor' if x.outputs[0].links[0].to_socket.name=='Base Color' else 'normal'
     bpy.ops.export_scene.gltf(filepath=f'{RAIZ}/assets/{s.nome}/{s.nome}.glb',export_format='GLB',export_animation_mode='NLA_TRACKS',export_image_format='WEBP',export_image_quality=88,export_force_sampling=True)
     print('INFO',s.nome,os.path.getsize(f'{RAIZ}/assets/{s.nome}/{s.nome}.glb'))
 R=lambda e,a:Quaternion(e,a)
@@ -138,7 +134,7 @@ def anima_padre():
   def corpo(k,u,tr=0):   # k=1 sentado, 0 em pe
     s_=math.sin(2*math.pi*u);rot={}
     rot['quadril']=R(X,.10*k);rot['coluna']=R(X,.16*k);rot['peito']=R(X,.12*k+.02*s_);rot['pescoco']=R(X,.18*k+.05)
-    rot['cabeca']=R(X,.30*k+.02+.015*s_)@R(Y,.10*k+tr)@R(Z,.26*(1-k))   # o modelo olha 15 graus de lado: em pe, encara de frente
+    rot['cabeca']=R(X,.30*k+.02+.015*s_)@R(Y,.10*k+tr)@R(Z,.08*(1-k))   # o modelo olha um pouco de lado: em pe, encara de frente
     for l,sg in(('.L',1),('.R',-1)):
       rot['coxa'+l]=R(X,-(1.45+.10)*k);rot['canela'+l]=R(X,1.50*k);rot['pe'+l]=R(X,-(-.05)*k)
       rot['braco'+l]=R(X,-.12*k)
@@ -182,7 +178,7 @@ def anima_monstro():
     rot={'quadril':R(Z,.10*S(u))@R(Y,.05*S(u)),'coluna':R(Z,-.08*S(u)),'peito':R(Z,-.12*S(u))@R(Y,-.05*S(u)),'cabeca':R(Z,.10*S(u))@R(X,.05*S(2*u)),'mandibula':R(X,.05*S(2*u))}
     ik={}
     for l,f in(('.L',0),('.R',.5)):
-      y,z,v=passo(u+f,1.15,.22,.6);mem(ik,'pe'+l,V((0,y-.16,z)),R(X,.5*v))
+      y,z,v=passo(u+f,1.15,.22,.6);mem(ik,'pe'+l,V((0,y-.08,z)),R(X,.5*v))
     for l,f in(('.L',.5),('.R',0)):
       a=S(u+f+.25);rot['braco'+l]=R(X,-.24*a-.04);rot['antebraco'+l]=R(X,-.16*S(u+f+.15)-.12);rot['mao'+l]=R(X,.2*a)
     return rot,V((.05*S(u+.25),0,-.05+.03*math.cos(4*math.pi*u))),ik
@@ -190,7 +186,7 @@ def anima_monstro():
     rot={'quadril':R(X,.14*S(u)),'coluna':R(X,.16*S(u+.1)),'peito':R(X,.12+.12*S(u+.2)),'pescoco':R(X,-.18),'cabeca':R(X,-.22-.12*S(u+.2)),'mandibula':R(X,.35)}
     ik={}
     for l,f in(('.L',0),('.R',.12)):
-      y,z,v=passo(u+f,1.25,.28,.42);mem(ik,'pe'+l,V((0,y-.25,z)),R(X,.7*v))
+      y,z,v=passo(u+f,1.25,.28,.42);mem(ik,'pe'+l,V((0,y-.17,z)),R(X,.7*v))
     for l,f in(('.L',.45),('.R',.60)):
       y,z,v=passo(u+f,1.15,.34,.42);mem(ik,'mao'+l,V((0,y+.02,z+.02)),R(X,.8*v-.15))
     return rot,V((0,0,-.12+.09*S(u+.05))),ik
