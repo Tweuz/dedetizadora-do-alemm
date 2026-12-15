@@ -3,11 +3,10 @@ extends RefCounted
 # FORMA DE MONSTRO DO PADRE (o ghost.gd chama daqui: montar, animar e a transição)
 # ==============================================================================
 # Conceitos; para trocar, mude só FORMA:
-#   "queimado"   = (APLICADO, rodada 9) o Padre Eugênio queimado no incêndio: modelo 3D com esqueleto
-#                  (assets/padre_queimado/padre_queimado.glb, base "Charred Spirit" de Vasian-Digital3D,
-#                  CC BY 4.0) com pele de carvão e brasa, batina rasgada e olhos em brasa (feito no
-#                  Blender; fonte em assets/padre_queimado/fonte). Clipes: parado, andar, correr,
-#                  atacar, atordoado. Se o .glb faltar, monta o "esticado" (plano B).
+#   "magro"      = (APLICADO, rodada 14) corcunda, magro, branco, braços compridos quase no chão e uma
+#                  boca enorme ("Hollow Stalker", CC0; assets/monstro/monstro.glb). Esqueleto e clipes
+#                  (parado, andar, correr, atacar, atordoado) feitos por tools/rig_padre_monstro.py.
+#                  Se o .glb faltar, monta o "esticado" (plano B).
 #   "esticado"   = (plano B) alto demais, magro, curvado; braços até os joelhos com dedos
 #                  compridos; rosto de porcelana trincada com órbitas fundas e um ponto
 #                  vermelho fosco lá dentro; cabeça deitada de lado num pescoço comprido.
@@ -29,7 +28,7 @@ extends RefCounted
 #   dente = material com cor (0.82, 0.78, 0.6) (padre_textura pinta)
 #   meta "porcelana" e "manter" = padre_textura não troca o material
 
-const FORMA := "queimado"
+const FORMA := "magro"
 static var forma: String = FORMA        # (os prints de comparação trocam antes de criar)
 
 const TRANSICAO := 1.1                  # segundos da troca padre -> bicho (sem "pop")
@@ -49,8 +48,8 @@ static func construir(g: Node, manto: Material, pele: Material) -> void:
 	g._creature_root = raiz
 	g._creature_limbs.clear()
 	match forma:
-		"queimado":
-			if not _queimado(g, raiz):
+		"magro":
+			if not _magro(g, raiz):
 				forma = "esticado"
 				_esticado(g, raiz, manto, pele)
 		"sem_rosto":
@@ -68,6 +67,11 @@ static func construir(g: Node, manto: Material, pele: Material) -> void:
 		(aura as OmniLight3D).light_color = Color(0.7, 0.12, 0.1)
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if forma == "magro":
+		# uma malha só: a sombra é a dele mesmo (a cápsula não combina com o corpo curvado)
+		for mi in raiz.find_children("Monstro", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return
 	# uma sombra só (cápsula barata), em vez de 60 pecinhas
 	var sombra := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
@@ -124,35 +128,25 @@ static func vestir_em_pe(g: Node, manto: Material, pele: Material) -> void:
 				var mm := _caixa(barra, queimado, Vector3(0.16, 0.22, 0.02), Vector3(sin(a) * 0.4, 0.5 + 0.25 * sin(i * 1.3), cos(a) * 0.4))
 				mm.rotation.y = a
 
-# --- 0. QUEIMADO (modelo do Blender) -------------------------------------------
-const CENA_QUEIMADO := "res://assets/padre_queimado/padre_queimado.glb"
-const ESCALA_QUEIMADO := 0.85          # cabeça a ~2,2 m (passa nas portas do subsolo)
+# --- 0. MAGRO (modelo 3D) -------------------------------------------------------
+const CENA_MAGRO := "res://assets/monstro/monstro.glb"
 const CLIPES_LOOP := ["parado", "andar", "correr"]
-# m/s em que cada clipe casa com o chão (medido no pé de apoio, já na escala 0,85; rodada 11).
-# Antes era 2,4 / 3,6 (chutado): na perseguição a 4,2 m/s o pé deslizava o dobro do passo.
-const VEL_ANDAR := 1.9
-const VEL_CORRER := 1.15
-const OSSO_CABECA := "head_jnt_093"
+# m/s em que cada clipe casa com o chão (passada / tempo de apoio, do tools/rig_padre_monstro.py).
+const VEL_ANDAR := 1.6
+const VEL_CORRER := 5.3
+# órbitas, no espaço do modelo (frente +Z, cima +Y)
+const OLHOS_MAGRO := [Vector3(-0.06, 1.867, 0.617), Vector3(0.08, 1.867, 0.612)]
+const OLHOS_HUMANO := [Vector3(-0.0997, 1.868, 0.164), Vector3(-0.0116, 1.88, 0.152)]
 
-static func _queimado(g: Node, raiz: Node3D) -> bool:
-	var cena = load(CENA_QUEIMADO) if ResourceLoader.exists(CENA_QUEIMADO) else null
+static func _magro(g: Node, raiz: Node3D) -> bool:
+	var cena = load(CENA_MAGRO) if ResourceLoader.exists(CENA_MAGRO) else null
 	if not (cena is PackedScene):
 		return false
 	var m := (cena as PackedScene).instantiate() as Node3D
-	m.name = "PadreQueimado"
+	m.name = "Magro"
 	m.rotation.y = PI   # o modelo olha para +Z; a frente do padre é -Z
 	raiz.add_child(m)
-	raiz.scale = Vector3.ONE * ESCALA_QUEIMADO
-	# carvão não brilha: sem reflexo branco da lanterna (deixava a pele e a batina cinza-claras)
-	for mi in m.find_children("*", "MeshInstance3D", true, false):
-		var mt = (mi as MeshInstance3D).mesh.surface_get_material(0)
-		if mt is StandardMaterial3D and not String(mi.name).begins_with("Olho"):
-			var s := mt as StandardMaterial3D
-			s.metallic_specular = 0.12
-			s.roughness = 1.0
-			s.albedo_color = Color(0.7, 0.66, 0.64)
-			if mi.name == "Batina":
-				s.emission_energy_multiplier = 1.2
+	_tom(m, Color(0.66, 0.63, 0.6), 0.15)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap:
 		for n in CLIPES_LOOP:
@@ -163,24 +157,62 @@ static func _queimado(g: Node, raiz: Node3D) -> bool:
 	# cabeça: segue o osso (o resto do jogo lê g._creature_head / g._head)
 	var esqs := m.find_children("*", "Skeleton3D", true, false)
 	if not esqs.is_empty():
-		var cab := BoneAttachment3D.new()
-		cab.name = "CabecaQueimado"
-		cab.bone_name = OSSO_CABECA
-		(esqs[0] as Skeleton3D).add_child(cab)
+		var sk := esqs[0] as Skeleton3D
+		var cab := _preso(sk, "cabeca", "CabecaMagro")
 		g._creature_head = cab
-		# boca, cabeça, tronco torto/inclinado e estalos por cima da animação (rodada 10)
+		raiz.set_meta("brasa", _olhos_brasa(sk, cab, OLHOS_MAGRO, 0.009))
+		# boca, cabeça, tronco torto/inclinado e estalos por cima da animação
 		var mod := SkeletonModifier3D.new()
-		mod.set_script(preload("res://scripts/padre_queimado_mod.gd"))
-		mod.name = "AjusteQueimado"
-		(esqs[0] as Skeleton3D).add_child(mod)
+		mod.set_script(preload("res://scripts/monstro_mod.gd"))
+		mod.name = "AjusteMonstro"
+		sk.add_child(mod)
 		raiz.set_meta("mod", mod)
 	else:
-		g._creature_head = _no(raiz, Vector3(0, 2.1, -0.2))
+		g._creature_head = _no(raiz, Vector3(0, 1.8, -0.4))
 	g._creature_jaw = null
 	return true
 
+static func _preso(sk: Skeleton3D, osso: String, nome: String) -> BoneAttachment3D:
+	var cab := BoneAttachment3D.new()
+	cab.name = nome
+	cab.bone_name = osso
+	sk.add_child(cab)
+	return cab
+
+# Tom e brilho do modelo: sem isso a lanterna de perto estoura a pele clara
+static func _tom(m: Node, cor: Color, brilho: float) -> void:
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var mt = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if mt is StandardMaterial3D:
+			var s := mt as StandardMaterial3D
+			s.albedo_color = cor
+			s.metallic = 0.0
+			s.metallic_specular = brilho
+			s.roughness = 0.95
+
+# Dois pontos de brasa presos na cabeça; a cor do material é o brilho (preto = apagado)
+static func _olhos_brasa(sk: Skeleton3D, cab: Node3D, pos: Array, raio: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color.BLACK
+	var esf := SphereMesh.new()
+	esf.radius = raio
+	esf.height = raio * 2.0
+	esf.radial_segments = 8
+	esf.rings = 4
+	var inv := sk.get_bone_global_rest(sk.find_bone("cabeca")).affine_inverse()
+	for p in pos:
+		var o := MeshInstance3D.new()
+		o.name = "Brasa"
+		o.mesh = esf
+		o.material_override = mat
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.position = inv * (p as Vector3)
+		cab.add_child(o)
+	return mat
+
 # Escolhe o clipe pelo que o padre está fazendo (roda em todos os PCs: só usa o que todos sabem)
-static func _animar_queimado(g: Node, cb: float) -> void:
+static func _animar_magro(g: Node, cb: float) -> void:
 	var raiz: Node3D = g._creature_root
 	g._visual.position.y = 0.0
 	g._visual.rotation = Vector3.ZERO
@@ -200,7 +232,7 @@ static func _animar_queimado(g: Node, cb: float) -> void:
 			quer = "atacar"
 		elif vel > 3.3:
 			quer = "correr"
-			ritmo = clampf(vel / VEL_CORRER, 1.0, 4.0)
+			ritmo = clampf(vel / VEL_CORRER, 0.6, 1.4)
 		elif vel > 0.35:
 			quer = "andar"
 			# ritmo constante = velocidade / passo do clipe (o "acelera e trava" fazia o pé patinar)
@@ -217,18 +249,24 @@ static func _animar_queimado(g: Node, cb: float) -> void:
 			raiz.set_meta("uma_vez", quer)
 			a.play(quer, 0.15)
 			a.speed_scale = 1.0
-	_ajustar_queimado(g, raiz, cb)
+	_ajustar_magro(g, raiz, cb)
+	# brasas no fundo das órbitas: acendem devagar depois de virar bicho, mais fortes na perseguição
+	var br = raiz.get_meta("brasa", null)
+	if br is StandardMaterial3D:
+		var kb: float = move_toward(float(raiz.get_meta("brasa_k", 0.0)), (1.0 if g._anim_speed > 3.3 else 0.45) if cb >= 0.99 else 0.0, g.get_process_delta_time() * 0.7)
+		raiz.set_meta("brasa_k", kb)
+		(br as StandardMaterial3D).albedo_color = Color(0.9, 0.1, 0.03) * kb
 	var cab: Node3D = g._creature_head
 	if g._head and cab:
 		g._head.position = g._visual.to_local(cab.global_position)
 		g._head.rotation = Vector3.ZERO
 
-# Rodada 10: o que o AnimationPlayer não faz (padre_queimado_mod.gd mexe nos ossos)
+# Rodada 10: o que o AnimationPlayer não faz (monstro_mod.gd mexe nos ossos)
 #   transformação: 2,6 s de estalos, cabeça jogada para trás e boca escancarada (grito)
 #   andar: torto e arrastado, cabeça deitada; parado: vira a cabeça aos trancos, escutando
 #   correr: tronco inclinado para a frente, cabeça erguida olhando a presa
 #   grito (perseguição, ambiente, captura) e ataque: boca aberta
-static func _ajustar_queimado(g: Node, raiz: Node3D, cb: float) -> void:
+static func _ajustar_magro(g: Node, raiz: Node3D, cb: float) -> void:
 	var mod = raiz.get_meta("mod", null)
 	if mod == null or not is_instance_valid(mod):
 		return
@@ -252,7 +290,7 @@ static func _ajustar_queimado(g: Node, raiz: Node3D, cb: float) -> void:
 	elif g._stun_vis > 0.0:
 		incl = 0.3
 	elif vel > 3.3:
-		inclinar = 0.22
+		inclinar = 0.03                            # o clipe já corre de quatro (mais que isso, os dedos entram no chão)
 		baixa = -0.18                              # cabeça erguida para olhar para frente
 		torto = 0.02 * sin(t * 1.7)
 	elif vel > 0.35:
@@ -260,7 +298,6 @@ static func _ajustar_queimado(g: Node, raiz: Node3D, cb: float) -> void:
 		torto = 0.035 + 0.015 * sin(t * 1.1)
 		incl = 0.07 + 0.03 * sin(t * 0.6)
 		giro = 0.08 * sin(t * 0.35)
-		inclinar = 0.08
 	else:
 		# parado escutando: a cabeça vira aos trancos para um ponto e fica lá
 		var prox: float = raiz.get_meta("giro_t", 0.0) - dt
@@ -502,8 +539,8 @@ static func esticar(g: Node, cb: float) -> void:
 	g._visual.rotation.z += sin(g._anim_t * 37.0) * 0.06 * k
 
 static func animar(g: Node, delta: float, anda: float, cb: float) -> void:
-	if forma == "queimado":
-		_animar_queimado(g, cb)
+	if forma == "magro":
+		_animar_magro(g, cb)
 		return
 	var raiz: Node3D = g._creature_root
 	var t: float = g._anim_t
@@ -747,13 +784,17 @@ static func _queimado_tex() -> Texture2D:
 # ------------------------------------------------------------------------------
 # PADRE HUMANO (rodada 10): sentado no banco e levantando, antes de virar o queimado
 # ------------------------------------------------------------------------------
-# assets/padre_humano/padre_humano.glb: "Corrupted Fallen Priest" (Pigcraft, CC BY 4.0) reduzido para
-# 30 mil triângulos, com esqueleto simples e 3 clipes: sentado (respira), levantar (2,3 s: sobe e estala),
-# em_pe (parado, cabeça dá um tranco). O rosto é liso dentro do capuz: no lugar dos olhos de gente,
-# duas brasas que acendem enquanto ele acorda. Sem o .glb, o ghost.gd usa o corpo antigo.
-const CENA_HUMANO := "res://assets/padre_humano/padre_humano.glb"
+# assets/padre/padre.glb: "Père Matthieu" (CC0), batina preta rasgada, careca, mãos juntas. Esqueleto e
+# clipes por tools/rig_padre_monstro.py: sentado (respira, a cabeça estala), levantar (2,3 s: sobe e
+# estala), em_pe (encara de frente). Os olhos acendem em brasa enquanto ele acorda.
+# Sem o .glb, o ghost.gd usa o corpo antigo.
+const CENA_HUMANO := "res://assets/padre/padre.glb"
 const ESCALA_HUMANO := 0.95            # 1,9 m em pé
 const DESCE_SENTADO := 0.2             # sentado, a origem do padre fica 0,2 m acima do chão
+
+# (tela_fim.gd usa o mesmo tom)
+static func tom_padre(m: Node) -> void:
+	_tom(m, Color(0.55, 0.53, 0.52), 0.25)
 
 static func construir_humano(g: Node) -> Node3D:
 	var cena = load(CENA_HUMANO) if ResourceLoader.exists(CENA_HUMANO) else null
@@ -765,10 +806,7 @@ static func construir_humano(g: Node) -> Node3D:
 	m.scale = Vector3.ONE * ESCALA_HUMANO
 	m.visible = false
 	g._visual.add_child(m)
-	for mi in m.find_children("*", "MeshInstance3D", true, false):
-		var mt = (mi as MeshInstance3D).mesh.surface_get_material(0)
-		if mt is StandardMaterial3D:
-			(mt as StandardMaterial3D).metallic_specular = 0.25   # couro e prata sem estourar na lanterna
+	tom_padre(m)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap:
 		for n in ["sentado", "em_pe"]:
@@ -778,29 +816,10 @@ static func construir_humano(g: Node) -> Node3D:
 		m.set_meta("anim", ap)
 	var esqs := m.find_children("*", "Skeleton3D", true, false)
 	if not esqs.is_empty():
-		var cab := BoneAttachment3D.new()
-		cab.name = "CabecaHumano"
-		cab.bone_name = "cabeca"
-		(esqs[0] as Skeleton3D).add_child(cab)
+		var sk := esqs[0] as Skeleton3D
+		var cab := _preso(sk, "cabeca", "CabecaHumano")
 		m.set_meta("cabeca", cab)
-		# brasas no fundo do capuz (o osso aponta para cima: +Y sobe a cabeça; a frente do modelo é +Z)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(0.0, 0.0, 0.0)   # sem luz: a cor é o brilho (preto apagada, brasa acesa)
-		var esf := SphereMesh.new()
-		esf.radius = 0.012
-		esf.height = 0.024
-		esf.radial_segments = 8
-		esf.rings = 4
-		for sx in [-1.0, 1.0]:
-			var o := MeshInstance3D.new()
-			o.name = "Brasa"
-			o.mesh = esf
-			o.material_override = mat
-			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			o.position = Vector3(sx * 0.035, 0.09, 0.168)   # rosto liso a 0,16 m na frente do osso
-			cab.add_child(o)
-		m.set_meta("brasa", mat)
+		m.set_meta("brasa", _olhos_brasa(sk, cab, OLHOS_HUMANO, 0.008))
 	return m
 
 # Roda todo quadro enquanto o padre não é bicho. sb: 1 sentado, 0 em pé. cb: troca para bicho (0..0,5).
@@ -830,6 +849,8 @@ static func animar_humano(g: Node, h: Node3D, delta: float, sb: float, cb: float
 		h.set_meta("brasa_k", k)
 		var pisca := 0.85 + 0.15 * sin(float(g._anim_t) * 9.0)
 		(mat as StandardMaterial3D).albedo_color = Color(1.0, 0.25, 0.06) * (k * pisca)
+		for o in (h.get_meta("cabeca") as Node3D).get_children():
+			(o as Node3D).visible = k > 0.02
 	# a cabeça do jogo (g._head: olhar, voz, sussurro) segue o osso
 	var cab = h.get_meta("cabeca", null)
 	if cab is Node3D and g._head:

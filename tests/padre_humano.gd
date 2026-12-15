@@ -54,7 +54,7 @@ func _process(_d: float) -> bool:
 		ok(not g._stand_parts.any(func(p): return p.visible), "corpo antigo em pé escondido")
 		fase = 4
 	if fase == 4 and Time.get_ticks_msec() - t0 > 6500:
-		ok(g._creature_root.visible and not g._humano.visible, "virou o queimado (humano escondido)")
+		ok(g._creature_root.visible and not g._humano.visible, "virou o monstro (humano escondido)")
 		print("FALHAS: %d" % falhas)
 		quit()
 	return false

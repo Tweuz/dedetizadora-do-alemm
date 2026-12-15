@@ -62,30 +62,23 @@ Copiados só 12 GLB: `gravestone-bevel`, `-broken`, `-cross`, `-cross-large`, `-
 `pillar-small`, `pillar-square`, `detail-chalice`, `detail-bowl`, `lantern-candle` (velas também no subsolo). Para o exterior: `pillar-obelisk`, `urn-round`, `urn-square`, `cross-column`, `altar-stone`, `rocks`, `rocks-tall`, `trunk`, `trunk-long`, `debris`, `debris-wood`, `gravestone-debris`, `shovel-dirt`, `hay-bale`, `bench-damaged`, `coffin-old`, `lantern-glass`. A `Textures/colormap.png` foi escurecida e dessaturada para o estilo do jogo
 (o original é colorido/cartoon). Usados nos túmulos novos de `mapa_expansao._espalhar_tumulos`.
 
-## Padre queimado (`assets/padre_queimado/`)
-O monstro (forma de bicho do Padre Eugênio, `scripts/padre_monstro.gd`, FORMA "queimado") é baseado em:
+## Padre e monstro (`assets/padre/`, `assets/monstro/`) — CONTEÚDO GERADO POR IA
+- Padre (sentado, levantando e em pé): a partir de "Père Matthieu", de Champ_Here, **CC0**:
+  https://www.meshy.ai/pt-BR/posts/019e6cf0-9aaf-779c-bb75-45d362387dd5
+- Monstro: a partir de "Hollow Stalker", de valaki123654780, **CC0** (o autor também libera o uso em jogos nos comentários):
+  https://www.meshy.ai/pt-BR/posts/019cfc7d-82f5-7b77-ba1d-d30fd94acdc0
 
-This work is based on "Charred Spirit" (https://sketchfab.com/3d-models/charred-spirit-5f6dd73439d54e1384b5a4fab7bcafd7)
-by Vasian-Digital3D (https://sketchfab.com/Vasian-Digital3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Os dois originais foram feitos com Meshy 6 (IA). O download exige conta, então a malha e a textura em uso foram **refeitas a partir
+da imagem pública da página** com o TRELLIS (Microsoft; espaço `trellis-community/TRELLIS` no Hugging Face). Não são os arquivos originais.
+Esqueleto, pesos e animações: próprios (`tools/rig_padre_monstro.py`). Steam: declarar conteúdo gerado por IA.
 
-Mudanças (rodada 9, no Blender): pele trocada por carvão com rachaduras em brasa (texturas novas geradas por código a partir
-das originais), batina rasgada e chamuscada nova (malha e textura próprias, presa no esqueleto), olhos em brasa, movimento de
-raiz tirado e a animação original de 30 s cortada em 5 clipes (parado, andar, correr, atacar, atordoado), cada um virado para
-a frente. Texturas de 1024 px (WebP), ~21 mil triângulos + batina. Licença original em
-`assets/padre_queimado/LICENCA_charred_spirit.txt`; arquivo do Blender em `assets/padre_queimado/fonte/padre_queimado.blend`
-(o download original fica fora do git, em `fonte/charred_spirit_original/`). Crédito também na tela de créditos do menu.
+**PENDENTE ANTES DE VENDER O JOGO:** o TRELLIS é MIT, mas o processo dele usa peças só para uso não comercial (nvdiffrast, da Nvidia,
+cláusula 3.3; e o rasterizador derivado do diff-gaussian-rasterization, da Inria). Não está claro se isso alcança o modelo gerado. Caminho
+seguro: baixar os originais CC0 no Meshy com uma conta, pôr no lugar de `assets/padre/fonte/padre_bruto.glb` e
+`assets/monstro/fonte/monstro_bruto.glb` e rodar `tools/rig_padre_monstro.py` (refaz esqueleto e animações sozinho).
 
-## Padre humano sentado (`assets/padre_humano/`)
-A forma de padre (sentado na cadeira da capela e levantando, antes de virar o queimado; `padre_monstro.construir_humano`) é baseada em:
-
-This work is based on "Corrupted Fallen Priest - Dark Fantasy" (https://sketchfab.com/3d-models/corrupted-fallen-priest-dark-fantasy-1ab734d8c4464ae49d5b5091f3ea2afc)
-by Pigcraft (https://sketchfab.com/s8819296) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-
-(O modelo original foi gerado pelo autor com a ferramenta Tripo e publicado por ele sob CC BY 4.0.)
-Mudanças (rodada 10, no Blender): malha de 1,9 milhão de faces reduzida para 30 mil triângulos, texturas de 2048 px (WebP),
-esqueleto simples novo (19 ossos) com 3 animações próprias (sentado, levantar, em_pe) e brasas no capuz feitas no Godot.
-Licença original em `assets/padre_humano/LICENCA_corrupted_fallen_priest.txt`; arquivo do Blender em
-`assets/padre_humano/fonte/padre_humano.blend` (o download original fica fora do git, em `corrupted_fallen_priest_-_dark_fantasy/`).
+O susto (`assets/susto/rosto_1..3.png`) é renderizado desse monstro por `tools/gerar_rosto_susto.gd`.
+(Os modelos antigos, "Charred Spirit" e "Corrupted Fallen Priest", CC BY, saíram do jogo na rodada 14; estão no histórico do git.)
 
 ## Sons (`audio/`)
 Todos **CC0 1.0** (domínio público). Os arquivos do jogo foram montados a partir destes (mistura, mudança de velocidade,
@@ -157,7 +150,7 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 ## Esconderijos e stamina (rodada 11)
 - `audio/esconderijo/porta_armario.ogg`, `porta_arrancada.ogg`, `respira_abafada.ogg`, `coracao.ogg` `audio/efeitos/folego_leve.ogg` e `audio/efeitos/ofegante.ogg`:
   síntese própria do projeto (sem material de terceiros). Armário: malha feita por código, textura `weathered_brown_planks` (Poly Haven, CC0).
-- Tela de morte (sangue escorrendo) e cutscene do fim: shaders e partículas próprios; a figura do fim usa o modelo do padre humano (Pigcraft, CC BY, acima).
+- Tela de morte (sangue escorrendo) e cutscene do fim: shaders e partículas próprios; a figura do fim usa o modelo do padre (acima).
 
 ## Lembretes
 - Meshy gratuito exige crédito: se usar, pôr "Modelos gerados com Meshy" na tela de créditos.

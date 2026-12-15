@@ -289,7 +289,7 @@ func esconder() -> void:
 # ------------------------------------------------------------------ FIM DO JOGO
 
 const PENT := Vector3(25.0, -3.5, -33.0)   # = puzzles_mundo.PENT_CENTRO (sala x 21..29, z -37,5..-28)
-const CENA_HUMANO := "res://assets/padre_humano/padre_humano.glb"
+const CENA_HUMANO := "res://assets/padre/padre.glb"
 const DURACAO_CENA := 15.0
 # feixe: forte no meio, some nas bordas (silhueta) e no alto/baixo; listras subindo
 const SHADER_FEIXE := """
@@ -309,7 +309,7 @@ const CREDITOS_FIM: Array[String] = [
 	"O Padre Eugênio finalmente descansa.\nOs pertences voltaram aos mortos.",
 	"Vocês saem do cemitério antes do amanhecer.",
 	"DEDETIZADORA DO ALÉM\num jogo de Mateus (Tweuz)",
-	"Modelos: Kenney (CC0), Vasian-Digital3D e Pigcraft (CC BY)\nTexturas: ambientCG e Poly Haven (CC0)\nLista completa em Créditos, no menu.",
+	"Modelos: Kenney, Champ_Here e valaki123654780 (CC0)\nTexturas: ambientCG e Poly Haven (CC0)\nLista completa em Créditos, no menu.",
 	"Obrigado por jogar.",
 ]
 
@@ -412,7 +412,7 @@ func _montar_cena() -> void:
 	_feixe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_feixe.position = PENT + Vector3(0, 1.8, 0)
 	_cena_fim.add_child(_feixe)
-	# a figura encapuzada no meio do pentagrama, de pé, que se desfaz em brasas
+	# a figura do padre no meio do pentagrama, de pé, que se desfaz em brasas
 	var ps = load(CENA_HUMANO) if ResourceLoader.exists(CENA_HUMANO) else null
 	if ps is PackedScene:
 		_figura = (ps as PackedScene).instantiate() as Node3D
@@ -420,6 +420,7 @@ func _montar_cena() -> void:
 		_figura.position = PENT + Vector3(0, -0.2, 0)
 		_figura.rotation.y = 0.0   # o modelo olha para +Z (para a câmera no começo)
 		_cena_fim.add_child(_figura)
+		preload("res://scripts/padre_monstro.gd").tom_padre(_figura)
 		var ap := _figura.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if ap and ap.has_animation("em_pe"):
 			ap.get_animation("em_pe").loop_mode = Animation.LOOP_LINEAR

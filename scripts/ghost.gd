@@ -147,7 +147,7 @@ var _creature_head: Node3D = null
 var _creature_jaw: Node3D = null
 var _creature_blend: float = 0.0
 var _grin_t: float = 0.0
-var _boca_t: float = 0.0        # visual: boca aberta enquanto grita (padre_monstro._ajustar_queimado)
+var _boca_t: float = 0.0        # visual: boca aberta enquanto grita (padre_monstro._ajustar_magro)
 var _head_meshes: Array[Node3D] = []
 var _humano: Node3D = null              # padre humano (modelo 3D, rodada 10): sentado e levantando; null = corpo antigo
 var _wake_timer_visual: float = 0.0   # todos: conta o tempo da cena de acordar (pra só virar bicho depois)
