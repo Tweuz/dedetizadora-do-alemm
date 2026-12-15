@@ -47,7 +47,7 @@ var cutscene_lock: bool = false   # Parado olhando uma cena (ex.: o padre te tra
 
 # Passos
 @export_group("Passos")
-@export var walk_step_interval: float = 0.55
+@export var walk_step_interval: float = 0.42   # igual ao RITMO_ANDAR do corpo_boneco.gd (som junto com o pé)
 @export var sprint_step_interval: float = 0.34
 @export var step_volume_db: float = -6.0
 

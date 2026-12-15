@@ -117,7 +117,8 @@ código, arte original do projeto. Usam só as texturas CC0 já listadas (casca,
 ## Corpo dos jogadores
 - `modelos/jogador/character-keeper.glb` e `Textures/colormap.png`: **Graveyard Kit 5.0**, de **Kenney** (CC0,
   https://kenney.nl/assets/graveyard-kit). `colormap_dedetizador_*.png`: o mesmo colormap recolorido para o projeto.
-  A máscara de gás e a lanterna do corpo são feitas por código (`scripts/corpo_jogador.gd`).
+  Sem uso desde a rodada 13: o corpo do jogador (macacão, máscara, chapéu, tanque, lanterna) e o andar são feitos
+  por código do projeto (`scripts/corpo_boneco.gd`, `scripts/corpo_jogador.gd`), sem material de terceiros.
 
 ## Voz do padre (`audio/voz_padre/`, lista em `scripts/vozes_padre.gd`)
 Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a fase sorteada, vira só ar). Licença conferida na página.

@@ -16,7 +16,7 @@ const PENT := Vector3(25.0, -3.5, -33.0)
 const SOM_APAGA := preload("res://audio/efeitos/vela_apaga.ogg")
 const SOM_ACENDE := preload("res://audio/efeitos/vela_acende.ogg")
 const MAO_LOCAL := Vector3(-0.13, -0.36, -0.5)   # presa na câmera de quem leva (embaixo, um pouco à esquerda; o detector fica mais à esquerda)
-const MAO_CORPO := Vector3(0.24, 1.08, -0.34)     # presa no corpo, para os outros (frente = -Z)
+const MAO_CORPO := Vector3(-0.24, 1.13, -0.34)    # na mão esquerda do corpo, para os outros (frente = -Z; a direita leva a lanterna)
 
 var h: Node = null
 var mundo: Node = null               # puzzles_mundo: `_pronto` false na sincronização inicial (sem som nem fumaça)
@@ -185,6 +185,7 @@ func _pegar(peer: int) -> void:
 	_mao.name = "VelaNaMao"
 	_mao.position = pos
 	pai.add_child(_mao)
+	_mao_do_corpo(p, true)
 	var v := _vela(_mao, Vector3(0, -0.12, 0))
 	v.scale = Vector3.ONE * (0.8 if local else 1.0)
 	if local:
@@ -240,7 +241,15 @@ func _deixar_no_pentagrama() -> void:
 	_luz.light_energy = 1.4
 	set_process(true)
 
+# a mão esquerda do boneco segura a vela (corpo_jogador.gd)
+func _mao_do_corpo(p: Node, segura: bool) -> void:
+	var c := p.get_node_or_null("Corpo") if p else null
+	if c:
+		c.set("com_vela", segura)
+
 func _soltar_vela() -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		_mao_do_corpo(p, false)
 	if is_instance_valid(_mao):
 		_mao.queue_free()
 	_mao = null
