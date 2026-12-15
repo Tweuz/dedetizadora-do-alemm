@@ -51,6 +51,8 @@ const BRILHO_MEDIO := 0.59
 # Só liga na qualidade Média/Alta: no Baixo o material fica sem (PC fraco).
 const PASTA_NORMAL := "res://assets/texturas/normal/"
 const FORCA_NORMAL := 0.8
+# Chão de terra/pedrinha: o relevo gerado inclina ~30 graus em todo lugar e de perto virava gosma ondulada
+const FORCA_POR_TIPO := {"terra": 0.28, "cascalho": 0.3, "chao_floresta": 0.35, "sub_fundo_piso": 0.45}
 const Config := preload("res://scripts/configuracoes.gd")
 
 static var _cache: Dictionary = {}
@@ -83,8 +85,8 @@ static func normal(tipo: String) -> Texture2D:
 static func normal_ligado() -> bool:
 	return Config.qualidade >= 1
 
-# tipos que ganham rugosidade variável (pedra/piso/ferro); madeira, reboco e terra ficam foscos
-const BRILHAM := ["pedra", "cascalho", "piso_capela", "sub_salao_piso", "sub_sul_piso", "sub_leste_piso",
+# tipos que ganham rugosidade variável (pedra/piso/ferro); madeira, reboco, terra e cascalho ficam foscos
+const BRILHAM := ["pedra", "piso_capela", "sub_salao_piso", "sub_sul_piso", "sub_leste_piso",
 	"sub_pent_piso", "sub_fundo_piso", "ferro"]
 # Visual normal (não retrô): filtro suave e rugosidade que varia com a própria textura
 # (as partes escuras ficam um pouco mais lisas, como pedra úmida). No Baixo fica sem a rugosidade.
@@ -131,7 +133,7 @@ static func aplicar(m: StandardMaterial3D, tipo: String, ladrilho_m: float) -> b
 	var n := normal(tipo)
 	if n:
 		m.normal_texture = n
-		m.normal_scale = FORCA_NORMAL
+		m.normal_scale = FORCA_POR_TIPO.get(tipo, FORCA_NORMAL)
 		m.normal_enabled = normal_ligado()
 	_com_normal.append(weakref(m))   # todos: o filtro/rugosidade mudam com retrô e qualidade
 	return true
