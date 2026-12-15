@@ -758,3 +758,12 @@ zip novo no fim.
     host fechava; agora testa o leitor depois de solto e para quando o host sai.
   - [x] tests/mp_host.gd + mp_client.gd atualizados: a captura vem logo depois do teleporte e a jaula fica perto, então o
     host conta a carga desde o teleporte (antes começava tarde e dava 0); a "corda" virou a grade do subsolo. 3 rodadas OK.
+
+## Rodada 13 (Claude Code): corpo, respiração, andar, chão
+- [x] 1 e 3. O boneco do Kenney não servia: olhando para baixo só apareciam o peito e as alças, correndo a câmera entrava no tronco, e sem
+  joelho o andar era sempre igual. Refeito por código (`corpo_boneco.gd`). Mixamo não foi necessário.
+- [x] 2. Respiração refeita por síntese com formantes (`tools/gerar_ofegante.py`). Conferida por espectro e gravando o som do jogo; falta o
+  Mateus ouvir. Se não agradar: gravação CC0 do Freesound.
+- [x] 4. Relevo do caminho e do gramado suavizado (`texturas.FORCA_POR_TIPO`).
+- FPS igual ao da rodada 12 (Baixo 102-167, Médio 56-81; 1280x720, sem vsync). O Alto não foi medido de novo.
+- Continua aberto para o navegador: dica dos retratos desatualizada e falta dica dos espelhos em `historia._proxima_dica`.

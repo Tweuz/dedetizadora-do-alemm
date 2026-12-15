@@ -191,3 +191,12 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
   vela do ritual em `scripts/vela_ritual.gd` (castiçal, mão, fumaça, fica no pentagrama). Sons: `tools/gerar_sons_sino_orgao.py`.
   Testes: tests/vela_ritual.gd, tests/caminho_completo.gd (caminho todo, com tela mede FPS por parada).
 - Voz do padre em português (IA, Kokoro; `audio/voz_padre/fala/`, gerada por `tools/gerar_vozes.py`): `ghost._voz_fala`, teste tests/voz_pt.gd. Steam: declarar IA (assets/LICENCAS.md).
+
+## Corpo do jogador (rodada 13, Claude Code)
+- `scripts/corpo_boneco.gd` = modelo (malhas por código, estáticas) e andar calculado: pé plantado + joelho/cotovelo por duas barras (`_duas_barras`), passo na direção
+  `dir` (frente/costas/lado), corrida, cansado, mãos nos joelhos. Não usa AnimationPlayer nem o modelo do Kenney. `scripts/corpo_jogador.gd` lê o player e chama `mover()`.
+- O dono vê o corpo (`PROPRIO_RECUO`, recua mais ao olhar para baixo; tronco não inclina com `proprio`), a cabeça dele é só sombra. A mão direita segura a lanterna
+  (modelo `LanternaMao`, só um) ou o item (`held_pivot`); a esquerda o detector e a vela do ritual (`com_vela`, ligado por `vela_ritual.gd`).
+- Som do passo e pé andam juntos: `player.walk_step_interval`/`sprint_step_interval` = `RITMO_ANDAR`/`RITMO_CORRER` (mudar um, mudar o outro).
+- Sombra do próprio boneco no Médio/Alto; no Baixo, só a cápsula. Teste: tests/corpo_proprio.gd.
+- Relevo do chão: `texturas.FORCA_POR_TIPO` (terra/cascalho fracos; com 0,8 parecia gosma).
