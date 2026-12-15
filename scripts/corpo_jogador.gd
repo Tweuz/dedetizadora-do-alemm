@@ -32,7 +32,13 @@ const VEL_ANDAR := 0.35         # m/s: abaixo disso, parado
 const VEL_CORRER := 4.6         # m/s: acima disso, correndo (o player corre a ~6)
 const CABECA_AGACHADO := 1.3    # se a cabeça do player descer abaixo disto: agachado
 
+# O jogador VÊ o próprio corpo (pescoço para baixo) ao olhar pra baixo; a cabeça/máscara some e o boneco
+# recua um pouco para a câmera não ficar dentro do peito. Se ficar estranho na tela: PROPRIO_VISIVEL = false.
+const PROPRIO_VISIVEL := true
+const PROPRIO_RECUO := 0.2
+
 var item_mao: String = ""       # sincronizado (autoridade = dono do player)
+var cansado_vis: bool = false   # sincronizado: o dono está sem fôlego (os outros veem o corpo cansado)
 
 var _p: Node3D = null
 var _modelo: Node3D = null
@@ -90,6 +96,9 @@ func _criar_sync() -> void:
 	cfg.add_property(NodePath(".:item_mao"))
 	cfg.property_set_spawn(NodePath(".:item_mao"), true)
 	cfg.property_set_replication_mode(NodePath(".:item_mao"), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	cfg.add_property(NodePath(".:cansado_vis"))
+	cfg.property_set_spawn(NodePath(".:cansado_vis"), true)
+	cfg.property_set_replication_mode(NodePath(".:cansado_vis"), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	var s := MultiplayerSynchronizer.new()
 	s.name = "SyncMao"
 	s.root_path = NodePath("..")
@@ -138,12 +147,19 @@ func _montar() -> void:
 	_equipamento()
 	_lanterna_mao()
 	_sem_sombra(self)
-	# o próprio jogador não vê o próprio corpo (a sombra continua sendo a da cápsula)
+	# o próprio jogador: vê o corpo do pescoço para baixo (sem cabeça/máscara) e não vê o que está na mão dele
+	# do corpo (a lanterna/o item da mão em primeira pessoa são do player). A sombra continua sendo a da cápsula.
 	if _local:
-		pivo.visible = false
-		if _anim:
-			_anim.active = false
-		return
+		if PROPRIO_VISIVEL:
+			var cab0: Node3D = _partes.get("head")
+			if cab0:
+				cab0.visible = false
+			pivo.position.z = PROPRIO_RECUO
+		else:
+			pivo.visible = false
+			if _anim:
+				_anim.active = false
+			return
 	_prev = _p.global_position
 	_tocar("idle")
 
@@ -309,12 +325,22 @@ func _process(dt: float) -> void:
 	# o dono escreve o item da mão (os outros recebem pelo SyncMao)
 	if _local:
 		item_mao = _item_do_dono()
-		return
+		cansado_vis = _p.get("cansado") == true
+		if not PROPRIO_VISIVEL:
+			return
 	var pos := _p.global_position
 	var d := pos - _prev
 	d.y = 0.0
 	_prev = pos
 	_vel = lerpf(_vel, minf(d.length() / dt, 9.0), clampf(dt * 8.0, 0.0, 1.0))
+	# direção do passo em relação ao corpo: frente (+1), costas (-1) ou de lado
+	var yaw: float = _p.global_rotation.y
+	var loc := Vector2(d.x, d.z).rotated(yaw)        # x = direita, y = trás (o corpo olha para -Z)
+	var norma: float = maxf(loc.length(), 0.0001)
+	var frente_k: float = clampf(-loc.y / norma, -1.0, 1.0)
+	var lado_k: float = clampf(loc.x / norma, -1.0, 1.0)
+	_frente_k = lerpf(_frente_k, frente_k if _vel > VEL_ANDAR else 1.0, clampf(dt * 8.0, 0.0, 1.0))
+	_lado_k = lerpf(_lado_k, lado_k if _vel > VEL_ANDAR else 0.0, clampf(dt * 8.0, 0.0, 1.0))
 	var cabeca := _p.get_node_or_null("Head") as Node3D
 	var agachado := cabeca != null and cabeca.position.y < CABECA_AGACHADO
 	var morto: bool = _p.get("is_dead") == true
@@ -327,10 +353,16 @@ func _process(dt: float) -> void:
 	elif _vel > VEL_ANDAR:
 		anim = "walk"
 	_tocar(anim)
+	# cansado: passada curta e arrastada (anda mais devagar de verdade, o player já corta a velocidade)
+	var arrasto: float = 0.78 if cansado_vis else 1.0
+	# de costas a passada toca ao contrário (senão parece andar de frente deslizando para trás)
+	var sentido: float = -1.0 if _frente_k < -0.35 else 1.0
 	if _anim and anim == "walk":
-		_anim.speed_scale = clampf(_vel / 2.6, 0.6, 1.6)
+		_anim.speed_scale = clampf(_vel / 2.6, 0.6, 1.6) * arrasto * sentido
 	elif _anim and anim == "sprint":
-		_anim.speed_scale = clampf(_vel / 4.5, 1.0, 1.6)   # passada acompanha a velocidade (pé não escorrega)
+		_anim.speed_scale = clampf(_vel / 4.5, 1.0, 1.6) * sentido   # passada acompanha a velocidade (pé não escorrega)
+	elif _anim and anim == "crouch":
+		_anim.speed_scale = clampf(_vel / 1.2, 0.5, 1.3) if _vel > VEL_ANDAR else 1.0
 	elif _anim:
 		_anim.speed_scale = 1.0
 	_proporcao()
@@ -340,6 +372,8 @@ func _process(dt: float) -> void:
 	var fl = _p.get("flashlight")
 	if fl is Node3D:
 		lanterna_on = (fl as Node3D).visible
+	if _local:
+		return      # em primeira pessoa quem mostra lanterna/item na mão é o próprio player
 	_lanterna.visible = lanterna_on and item_mao == ""
 	_atualizar_item()
 	if lanterna_on or item_mao != "":
@@ -353,6 +387,8 @@ func _process(dt: float) -> void:
 # no passo (mais na corrida); parado respira e olha em volta devagar; a cabeça segue
 # o olhar do jogador para cima/baixo.
 var _incl := 0.0
+var _frente_k := 1.0
+var _lado_k := 0.0
 var _t := 0.0
 var _olhar := 0.0
 var _olhar_alvo := 0.0
@@ -373,15 +409,25 @@ func _vida(anim: String, dt: float, cabeca: Node3D) -> void:
 		"walk":
 			alvo = 0.07
 			bob = absf(sin(pos * TAU)) * 0.035
+	if cansado_vis:
+		# sem fôlego: corcunda para a frente, passo pesado, peito subindo e descendo rápido
+		alvo = maxf(alvo, 0.0) + 0.1
+		bob *= 1.5
+	if anim == "walk" or anim == "sprint":
+		if _frente_k < -0.35:
+			alvo *= 0.3                  # de costas não se joga o corpo para a frente
 	_incl = lerpf(_incl, alvo, k)
 	rotation.x = -_incl                  # topo para -Z (para a frente)
+	rotation.z = lerpf(rotation.z, -_lado_k * 0.09, k)   # inclina para o lado em que anda
 	position.y = bob
 	position.z = -_incl * 0.35           # o pé fica embaixo do corpo inclinado
 	var tronco: Node3D = _partes.get("torso")
 	var cab: Node3D = _partes.get("head")
+	if cansado_vis and tronco:
+		tronco.scale.y *= 1.0 + 0.04 * sin(_t * 4.0)       # ofegando: peito sobe e desce rápido
 	# parado: respira (peito sobe e desce) e olha para os lados de vez em quando
 	if anim == "idle" or anim == "crouch":
-		if tronco:
+		if tronco and not cansado_vis:
 			tronco.scale.y *= 1.0 + 0.018 * sin(_t * 2.1)
 		_prox_olhar -= dt
 		if _prox_olhar <= 0.0:
@@ -393,7 +439,7 @@ func _vida(anim: String, dt: float, cabeca: Node3D) -> void:
 	if cab:
 		var pitch := cabeca.rotation.x if cabeca else 0.0
 		cab.rotation.y += _olhar
-		cab.rotation.x += -pitch * 0.6 + _incl * 0.5   # na corrida a cabeça olha para a frente
+		cab.rotation.x += -pitch * 0.6 + _incl * 0.5 + (0.3 if cansado_vis else 0.0)   # na corrida a cabeça olha para a frente; cansado, cai
 
 func _tocar(a: String) -> void:
 	if _anim == null or a == _atual or not _anim.has_animation(a):
