@@ -15,14 +15,22 @@ func _ready() -> void:
 	offset_top = -44.0
 	offset_bottom = -44.0 + ALT
 	modulate.a = 0.0
+	_leve = _novo_folego(FOLEGO_LEVE)
+	_ofegante = _novo_folego(OFEGANTE)
 
 # Sensação (só do jogador local): respiração ofegante quando cansado e FOV um pouco maior correndo.
 const FOV_CORRENDO := 5.0     # graus a mais (leve)
 const OFEGANTE := preload("res://audio/efeitos/ofegante.ogg")
+const FOLEGO_LEVE := preload("res://audio/efeitos/folego_leve.ogg")
+const FOLEGO_INICIO := 60.0   # % de stamina em que a respiração começa a aparecer
+const VOL_LEVE := 0.14        # volume (linear) com a stamina quase no fim
+const VOL_OFEGANTE := 0.25    # volume (linear) com a stamina zerada
+var _leve: AudioStreamPlayer
 var _ofegante: AudioStreamPlayer
 var _fov_base: float = -1.0
 var _fov_extra: float = 0.0
-var _ofeg_vol: float = 0.0
+var _leve_k: float = 0.0
+var _ofeg_k: float = 0.0
 
 func _sensacao(dt: float) -> void:
 	var cam: Camera3D = jogador.get("camera") as Camera3D
@@ -33,32 +41,37 @@ func _sensacao(dt: float) -> void:
 		var correndo: bool = Input.is_action_pressed("sprint") and Vector2(vel.x, vel.z).length() > 4.5 			and jogador.get("cutscene_lock") != true
 		_fov_extra = move_toward(_fov_extra, FOV_CORRENDO if correndo else 0.0, dt * (12.0 if correndo else 8.0))
 		cam.fov = _fov_base + _fov_extra
-	# ofegante: entra forte ao zerar e vai sumindo enquanto recupera
+	# respiração: começa bem baixinha quando a stamina passa de FOLEGO_INICIO para baixo e cresce devagar;
+	# zerou: troca para a mais rápida, só um pouco mais alta; recuperando, vai sumindo
 	var st: float = float(jogador.get("stamina"))
-	var alvo: float = 0.0
-	if jogador.get("cansado") == true:
-		alvo = 1.0
-	elif st < 35.0 and _ofeg_vol > 0.0:
-		alvo = 0.4
-	_ofeg_vol = move_toward(_ofeg_vol, alvo, dt * (2.5 if alvo > _ofeg_vol else 0.5))
-	if _ofeg_vol > 0.01:
-		if _ofegante == null:
-			_ofegante = AudioStreamPlayer.new()
-			var s := OFEGANTE.duplicate() as AudioStreamOggVorbis
-			s.loop = true
-			_ofegante.stream = s
-			add_child(_ofegante)
-		if not _ofegante.playing:
-			_ofegante.play()
-		_ofegante.volume_db = linear_to_db(_ofeg_vol) - 8.0
-	elif _ofegante and _ofegante.playing:
-		_ofegante.stop()
+	var cansado: bool = jogador.get("cansado") == true
+	var leve: float = 0.0 if cansado else clampf((FOLEGO_INICIO - st) / FOLEGO_INICIO, 0.0, 1.0)
+	_leve_k = move_toward(_leve_k, leve, dt * 0.6)
+	_ofeg_k = move_toward(_ofeg_k, 1.0 if cansado else 0.0, dt * (0.9 if cansado else 0.45))
+	_tocar_folego(_leve, _leve_k * VOL_LEVE)
+	_tocar_folego(_ofegante, _ofeg_k * VOL_OFEGANTE)
+
+func _novo_folego(som: AudioStream) -> AudioStreamPlayer:
+	var a := AudioStreamPlayer.new()
+	var s := som.duplicate() as AudioStreamOggVorbis
+	s.loop = true
+	a.stream = s
+	add_child(a)
+	return a
+
+func _tocar_folego(a: AudioStreamPlayer, vol: float) -> void:
+	if vol > 0.004:
+		a.volume_db = linear_to_db(vol)
+		if not a.playing:
+			a.play()
+	elif a.playing:
+		a.stop()
 
 func _process(dt: float) -> void:
 	if jogador == null or not is_instance_valid(jogador) or not jogador.is_multiplayer_authority() or jogador.get("is_dead") == true:
 		visible = false
-		if _ofegante and _ofegante.playing:
-			_ofegante.stop()
+		_tocar_folego(_leve, 0.0)
+		_tocar_folego(_ofegante, 0.0)
 		return
 	visible = true
 	_sensacao(dt)
