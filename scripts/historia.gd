@@ -1104,13 +1104,15 @@ func _proxima_dica() -> String:
 	if not tem("cofre_aberto") and not tem("porta_cripta_aberta"):
 		return "Dica: o cofre do cemitério guarda a chave da cripta. Procure bilhetes com os números."
 	if not tem("retratos_ok"):
-		return "Dica: no subsolo, olhe os retratos. Um bilhete diz a ordem em que as vítimas morreram."
+		return "Dica: toque o sino da capela e escute as 4 notas. No subsolo, toque os quadros na mesma ordem (um escuta, outro toca)."
 	if not tem("alavancas_ok"):
 		return "Dica: as alavancas da sala leste do subsolo precisam ser puxadas quase juntas."
 	if not tem("selos_ok"):
 		return "Dica: há quatro selos nas pontas do cemitério; os bilhetes dizem a ordem das peças. Com os quatro acesos e a energia religada, o último pertence aparece no fundo do 2º subsolo."
 	if not tem("fusiveis_ok"):
 		return "Dica: a escada ao norte da sala do pentagrama desce ao 2º subsolo. Ligue os fusíveis como o bilhete manda."
+	if not tem("caixa_aberto"):
+		return "Dica: na sala sul do subsolo, gire os 3 espelhos um de cada vez, do primeiro ao último, até a luz chegar na caixa de ferro."
 	if not tem("pentagrama_cheio"):
 		return "Dica: leve os 5 pertences das vítimas até o pentagrama do subsolo."
 	if not tem("pentagrama_completo"):
