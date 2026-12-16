@@ -1,7 +1,7 @@
 # Testar com um amigo em outro estado
 
 ## 0. Pegar o jogo
-O Mateus manda o arquivo `dedetizadora-teste.zip` (uns 45 MB). Os dois descompactam numa pasta qualquer (não rodar de
+O Mateus manda o arquivo `dedetizadora-teste-v0.1-<versão>.zip` (uns 60 MB). Os dois descompactam numa pasta qualquer (não rodar de
 dentro do zip) e abrem `DedetizadoraDoAlem.exe`. O Windows pode mostrar "O Windows protegeu o computador" (o .exe não
 tem assinatura digital): clicar em **Mais informações** e depois **Executar assim mesmo**.
 Requisito: Windows 10/11 64 bits com placa de vídeo que rode DirectX 12 ou Vulkan (até vídeo integrado de notebook serve).
