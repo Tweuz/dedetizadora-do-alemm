@@ -6,6 +6,7 @@ var arvore: SceneTree
 var p: CharacterBody3D
 var abrir_portas := true
 var motivo := ""
+var rota: PackedVector3Array = []   # cliente não tem navegação: o anfitrião manda o caminho pronto
 
 func _init(t: SceneTree, jogador: CharacterBody3D) -> void:
 	arvore = t
@@ -48,6 +49,8 @@ func ir(alvo: Vector3, perto: float = 0.7, limite: float = 45.0, correr: bool = 
 	var ant: Vector3 = p.global_position
 	var caminho: PackedVector3Array = NavigationServer3D.map_get_path(mapa, p.global_position, alvo, true)
 	var i := 1
+	if not rota.is_empty():
+		caminho = rota
 	motivo = ""
 	while t < limite:
 		if not is_instance_valid(p) or p.is_dead:
@@ -76,8 +79,9 @@ func ir(alvo: Vector3, perto: float = 0.7, limite: float = 45.0, correr: bool = 
 		parado += dt
 		if parado >= 1.5:
 			if p.global_position.distance_to(ant) < 0.25:
-				caminho = NavigationServer3D.map_get_path(mapa, p.global_position, alvo, true)
-				i = 1
+				if rota.is_empty():
+					caminho = NavigationServer3D.map_get_path(mapa, p.global_position, alvo, true)
+					i = 1
 				motivo = "preso em %v" % p.global_position
 			ant = p.global_position
 			parado = 0.0

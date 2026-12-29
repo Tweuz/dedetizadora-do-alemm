@@ -1392,6 +1392,9 @@ func server_pedir_spawn() -> void:
 	var nm = get_tree().current_scene
 	if nm and "spawn_pos_de" in nm and nm.spawn_pos_de.has(quem):
 		rpc_teleport.rpc_id(quem, nm.spawn_pos_de[quem])
+	# O dono replica o próprio nome: sem avisar ele, o "Jogador" padrão dele volta por cima do nome certo
+	if nm and "_nomes" in nm and nm._nomes.has(quem):
+		set_player_name.rpc(nm._nomes[quem])
 
 @rpc("any_peer", "call_local", "reliable")
 func rpc_teleport(target_position: Vector3) -> void:
