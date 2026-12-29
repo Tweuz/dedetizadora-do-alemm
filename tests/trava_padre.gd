@@ -52,6 +52,13 @@ func _process(_d: float) -> bool:
 			ok(d < 1.2, "caso %d chegou" % ci)
 			ci += 1
 			if ci >= casos.size():
+				var nmr: RID = g.nav_agent.get_navigation_map()
+				var rn := 0
+				for r in get_nodes_in_group("rota_cacador"):
+					var qq: Vector3 = NavigationServer3D.map_get_closest_point(nmr, (r as Node3D).global_position)
+					if qq.distance_to((r as Node3D).global_position) > 1.0:
+						rn += 1
+				ok(rn == 0, "todos os pontos da rota ainda têm navegação (%d sem)" % rn)
 				print("TRAVA PADRE: ", "OK" if falhas == 0 else "%d falhas" % falhas)
 				quit(falhas)
 				return true
@@ -66,3 +73,10 @@ func _novo_caso() -> void:
 	g.current_state = g.State.PATROL
 	g._is_waiting_at_point = false
 	g.nav_agent.target_position = casos[ci][1]
+
+func _em_jaula(v: Vector3) -> bool:
+	for j in get_nodes_in_group("jaulas"):
+		var cj: Vector3 = (j as Node3D).global_position
+		if absf(v.x - cj.x) < 0.9 and absf(v.z - cj.z) < 0.9 and absf(v.y - cj.y) < 1.0:
+			return true
+	return false
