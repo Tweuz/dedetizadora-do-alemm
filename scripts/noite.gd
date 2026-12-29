@@ -465,6 +465,8 @@ func _rpc_limpar_chamado(tipo: String) -> void:
 func _limpar_chamado(tipo: String) -> void:
 	chamados.erase(tipo)
 	_rpc_limpar_chamado.rpc(tipo)
+	if tipo == "velas":
+		_vela_acesa.clear()   # falhou com vela acesa: na próxima vez essa vela não acendia e o chamado ficava impossível
 	if tipo == "rezar":
 		_rezar.clear()
 	if tipo == "agua":
