@@ -691,6 +691,8 @@ func _spawn_observador(peer: int, atras: bool) -> void:
 	if j == null or j.get("is_dead") == true:
 		return
 	_obs_pos = _pos_observador(j, atras)
+	if _obs_pos == Vector3.INF:
+		return   # nenhum lugar livre em volta (encostado num canto): melhor não aparecer do que nascer na parede
 	obs.aparecer(peer)
 	diretor.t_obs = 0.0
 	diretor.observador_ocupado = true
@@ -717,6 +719,8 @@ func _pos_observador(j: Node3D, atras: bool) -> Vector3:
 			bons.append(m.global_position)
 		if not bons.is_empty():
 			return bons[_rng.randi() % bons.size()]
+	if monta_casa and is_inside_tree():
+		return _lugar_em_volta(j, cabeca, frente)
 	# Atrás do jogador
 	var alvo: Vector3 = j.global_position - frente * 7.0
 	if is_inside_tree():
@@ -727,6 +731,33 @@ func _pos_observador(j: Node3D, atras: bool) -> Vector3:
 			var ate: float = maxf(3.0, meio.distance_to(hit["position"]) - 0.7)
 			alvo = j.global_position - frente * ate
 	return alvo
+
+# Dentro da casa: chão no mesmo andar, corpo cabendo e à vista do jogador. Atrás primeiro, depois dos lados, por fim na frente.
+func _lugar_em_volta(j: Node3D, cabeca: Vector3, frente: Vector3) -> Vector3:
+	var espaco := get_viewport().world_3d.direct_space_state
+	var forma := CapsuleShape3D.new()
+	forma.radius = 0.3
+	forma.height = 1.7
+	for graus in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 180.0, 150.0, -150.0]:
+		var dir: Vector3 = (-frente).rotated(Vector3.UP, deg_to_rad(graus))
+		for dist in [7.0, 6.0, 5.0, 4.0, 3.2]:
+			var p: Vector3 = j.global_position + dir * dist
+			var chao: Dictionary = _raio(p + Vector3(0, 1.2, 0), p + Vector3(0, -0.8, 0), j)
+			if chao.is_empty() or (chao["normal"] as Vector3).y < 0.95:
+				continue   # buraco da escada, rampa ou dentro de um móvel
+			p = chao["position"]
+			if absf(p.y - j.global_position.y) > 0.35:
+				continue   # em cima de móvel
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = forma
+			q.collision_mask = 1
+			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.95, 0))
+			if not espaco.intersect_shape(q, 1).is_empty():
+				continue
+			if _raio_bloqueado(cabeca, p + Vector3(0, 1.4, 0), j):
+				continue
+			return p
+	return Vector3.INF
 
 func _tick_observador(delta: float) -> void:
 	if not obs.ativo():
