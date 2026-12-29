@@ -33,6 +33,7 @@ const MAX_PLAYERS: int = 4
 # Variáveis globais de partida
 var _next_spawn_index: int = 0
 var _my_player_name: String = "Jogador"
+var _nomes: Dictionary = {}   # servidor: peer -> nome que ele registrou
 var gate_slammed_time: float = -1.0 # Momento (segundos) em que o portão bateu
 var _items_already_spawned: bool = false
 var _spawned_items_data: Array[Dictionary] = [] # Salva para sincronizar clientes que conectam depois
@@ -179,7 +180,7 @@ func _on_peer_connected(id: int) -> void:
 # Parte do servidor depois que o cliente já pode nascer
 func _concluir_entrada(id: int) -> void:
 	if multiplayer.is_server():
-		_spawn_player(id)
+		_spawn_player(id, _nomes.get(id, "Jogador"))
 		var hist = get_node_or_null("Historia")
 		if hist:
 			hist.enviar_estado_para(id)
@@ -238,6 +239,7 @@ func server_register_player_name(peer_id: int, p_name: String) -> void:
 	var limpo: String = p_name.strip_edges().left(20)
 	if limpo == "":
 		limpo = "Jogador"
+	_nomes[real] = limpo   # na Vigília o nome chega antes do jogador nascer (ele ainda está montando a casa)
 	var player_node = players_container.get_node_or_null(str(real))
 	if player_node and player_node.has_method("set_player_name"):
 		player_node.set_player_name.rpc(limpo)
