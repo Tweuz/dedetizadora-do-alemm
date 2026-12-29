@@ -248,7 +248,10 @@ func _spawn_pilhas(qtd: int) -> void:
 	var pontos: Array = get_tree().get_nodes_in_group("ponto_item")
 	if pontos.is_empty():
 		return
-	var ordem: Array = pontos.duplicate()
+	# ponto que já tem item não recebe outro (nasciam pilhas uma dentro da outra)
+	var itens: Array = get_tree().get_nodes_in_group("items")
+	var ordem: Array = pontos.filter(func(m: Node3D) -> bool:
+		return itens.all(func(i) -> bool: return not (i is Node3D) or i.global_position.distance_to(m.global_position) > 0.6))
 	Catalogo._embaralhar(ordem, _rng)
 	var nm: Node = get_parent()
 	for i in mini(qtd, ordem.size()):
