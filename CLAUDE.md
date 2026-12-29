@@ -249,3 +249,9 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
 - Jogadores não se bloqueiam (collision_mask = 1 em modo noite).
 - Na casa: 4 jaulas no porão (varredura física em `Noite._montar_jaulas`), 4 pés de cabra, esconderijos (`EsconderijosMundo.modo_casa`). `Historia.jaula_livre` ignora a trava `porta_subsolo_aberta` em modo noite.
 - Testes: noite_casa, noite_captura (captura → jaula do porão), mp_casa e mp_noite (host+cliente).
+
+### Velas e balde da Vigília (Claude Code)
+- Chamado das velas: na casa, `ch_vela_0..2` são os 3 castiçais altos na frente do caixão (z -1,8; marcador em z -1,2). `_rpc_capela(false)` apaga as velas da capela
+  (`casa_luz.velas_do_comodo`) quando o chamado abre; só `_concluir` reacende (falhou = fica escura). `_capela_apagada` vai para quem entra no meio.
+- Balde: `scripts/balde_mao.gd`. O servidor compara `_agua` com `_baldes` e manda `_rpc_baldes(peers)`; nunca mexer no balde direto. Mão: `corpo_jogador.com_balde`.
+- Testes de rede em paralelo: copiar o projeto para uma pasta temporária e trocar `PORT` no network_manager da cópia.

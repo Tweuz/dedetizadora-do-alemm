@@ -114,6 +114,7 @@ func _run() -> void:
 	ok(n.chamados.has("velas") and n.chamados.velas.acesas == 1, "todos na mesma vela: conta 1 (%s)" % [n.chamados.get("velas", {}).get("acesas")])
 	e = await perguntar(ids[0], "estado")
 	ok(e.acesas == 1, "cliente vê 1 vela acesa")
+	ok(e.capela_apagada, "cliente vê a capela apagada durante o chamado")
 	jog(ids[0]).is_dead = true
 	cmd.faz.rpc_id(ids[0], "pedir", ["ch_vela_1"])
 	await esperar(0.5)
@@ -138,6 +139,9 @@ func _run() -> void:
 	cmd.faz.rpc_id(ids[0], "pedir", ["ch_poco"])
 	await esperar(0.5)
 	ok(n._agua.get(ids[0], -1.0) >= 0.0, "cliente pegou a água")
+	for id in ids:
+		e = await perguntar(id, "estado")
+		ok(e.baldes == [ids[0]], "cliente %d vê o balde na mão de quem pegou: %s" % [id, e.baldes])
 	var r = await perguntar(ids[0], "ir", [rota(ids[0], altar), altar, false], "ir")
 	ok(r != null and r[0] and n._agua.get(ids[0], -1.0) >= 0.0, "cliente ANDOU até o altar sem derramar %s" % [r])
 	cmd.faz.rpc_id(ids[0], "teleporte", [poco + Vector3(0, 0.1, 1.0)])
@@ -146,6 +150,8 @@ func _run() -> void:
 	await esperar(0.5)
 	r = await perguntar(ids[0], "ir", [rota(ids[0], altar), altar, true], "ir")
 	ok(n._agua.get(ids[0], 0.0) < 0.0, "cliente CORREU: derramou %s" % [r])
+	e = await perguntar(ids[0], "estado")
+	ok(e.baldes == [], "derramou: o balde some no cliente")
 	# Observador no cliente + quem sai com água e com o Observador mirando nele
 	n._spawn_observador(ids[-1], true)
 	await esperar(0.5)
@@ -180,7 +186,7 @@ func _run() -> void:
 		var novo: int = prontos.keys()[-1]
 		jog(novo)._em_captura = true
 		e = await perguntar(novo, "estado")
-		ok(e.hora == n.hora and "ch_vela_0" in e.ids and e.acesas == 1 and porta in e.portas, "vê hora %d, velas %s (%d acesa) e porta aberta" % [e.hora, e.ids, e.acesas])
+		ok(e.hora == n.hora and "ch_vela_0" in e.ids and e.acesas == 1 and e.capela_apagada and porta in e.portas, "vê hora %d, velas %s (%d acesa) e porta aberta" % [e.hora, e.ids, e.acesas])
 		ok("Jogador" not in e.nomes, "nomes: %s" % [e.nomes])
 		ids.append(novo)
 	# morte de um: vira espectador e a noite segue; morte de todos: tela para todos

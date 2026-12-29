@@ -17,6 +17,7 @@ const ObsLogica := preload("res://scripts/observador_logica.gd")
 const SoundBank := preload("res://scripts/sound_bank.gd")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const ObsCena := preload("res://scenes/observador.tscn")
+const BaldeMao := preload("res://scripts/balde_mao.gd")
 const CasaVelorio := preload("res://scripts/casa_velorio.gd")
 
 signal hora_mudou(hora: int)
@@ -61,6 +62,7 @@ var _obs_pos: Vector3 = Vector3.ZERO
 var _agenda_obs: Dictionary = {}
 var _rezar: Dictionary = {}
 var _agua: Dictionary = {}          # peer -> tempo correndo com a água (-1 = sem água)
+var _baldes: Array = []             # peers que todos já veem com o balde na mão
 var _capela_apagada: bool = false   # velas da capela: apagam no chamado e só voltam quando ele é cumprido
 var _pos_ant: Dictionary = {}
 var _vel: Dictionary = {}
@@ -106,6 +108,7 @@ func _enviar_chamados(peer: int) -> void:
 				_rpc_vela.rpc_id(peer, i)
 	if _capela_apagada:
 		_rpc_capela.rpc_id(peer, false)
+	_rpc_baldes.rpc_id(peer, _baldes)
 	if obs.estado == ObsLogica.Estado.ENCARANDO:
 		var j: Node3D = _jogador(obs.alvo)
 		_rpc_obs_aparecer.rpc_id(peer, _obs_pos, j.global_position if j else _obs_pos + Vector3(0, 0, 1))
@@ -607,6 +610,20 @@ func _rpc_capela(acesas: bool) -> void:
 	l.velas_do_comodo("capela", CasaVelorio.CAPELA, acesas)
 	_tocar_som("res://audio/efeitos/vela_%s.ogg" % ("acende" if acesas else "apaga"), Vector3(5.0, 1.6, -2.6), 0.0, true)
 
+@rpc("authority", "call_local", "reliable")
+func _rpc_baldes(peers: Array) -> void:
+	BaldeMao.atualizar(get_tree(), peers, multiplayer.get_unique_id())
+
+# Todos veem o balde na mão de quem leva a água (e some se derramar, entregar, morrer ou sair)
+func _mostrar_baldes() -> void:
+	var agora: Array = []
+	for peer in _agua:
+		if float(_agua[peer]) >= 0.0:
+			agora.append(int(peer))
+	if agora != _baldes:
+		_baldes = agora
+		_rpc_baldes.rpc(_baldes)
+
 func _criar_inter(id: String, texto: String, pos: Vector3, area := Vector3(1.6, 1.6, 1.6), area_y := 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.set_script(Interagivel)
@@ -654,6 +671,7 @@ func _limpar_chamado(tipo: String) -> void:
 		_rezar.clear()
 	if tipo == "agua":
 		_agua.clear()
+		_mostrar_baldes()
 
 func _concluir(tipo: String) -> void:
 	if not chamados.has(tipo):
@@ -808,6 +826,10 @@ func _tick_agua(delta: float) -> void:
 	for peer in _agua.keys():
 		if float(_agua[peer]) < 0.0:
 			continue
+		var j: Node3D = _jogador(int(peer))
+		if j == null or j.get("is_dead") == true:
+			_agua.erase(peer)      # morreu ou saiu com a água: o balde some
+			continue
 		if float(_vel.get(peer, 0.0)) > VEL_CORRENDO:
 			_agua[peer] = float(_agua[peer]) + delta
 			if float(_agua[peer]) >= 0.3:
@@ -816,6 +838,7 @@ func _tick_agua(delta: float) -> void:
 				_ruido(int(peer), 18.0)
 		else:
 			_agua[peer] = 0.0
+	_mostrar_baldes()
 
 # ==============================================================================
 # REGRA DA NOITE

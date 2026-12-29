@@ -39,6 +39,7 @@ const OMBRO_CAM := Vector3(0.21, -0.3, 0.04)
 
 var item_mao: String = ""       # sincronizado (autoridade = dono do player)
 var cansado_vis: bool = false   # sincronizado: o dono está sem fôlego (os outros veem o corpo cansado)
+var com_balde: bool = false     # este jogador leva o balde da água benta (balde_mao.gd)
 var com_vela: bool = false      # este jogador leva a vela do ritual (vela_ritual.gd)
 
 var _p: Node3D = null
@@ -264,6 +265,9 @@ func _maos_proprias(e: Dictionary, lanterna_on: bool) -> void:
 	if com_vela:
 		e["mao_e"] = para * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.13, -0.5, -0.43))
 		e["ombro_e"] = para * ombro_e
+	elif com_balde:
+		e["mao_e"] = para * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.36, -0.13, -0.66))
+		e["ombro_e"] = para * ombro_e
 	elif det and det.visible:
 		e["mao_e"] = para * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), det.position + Vector3(0.0, -0.12, 0.06))
 		e["ombro_e"] = para * ombro_e
@@ -276,6 +280,8 @@ func _maos_de_fora(e: Dictionary, lanterna_on: bool, pitch: float) -> void:
 		e["mao_d"] = Transform3D(g, Vector3(0.21, 1.4 - frente, -frente) + g * Vector3(0, -0.13, -0.34))
 	if com_vela:
 		e["mao_e"] = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.24, 0.99, -0.27))
+	elif com_balde:
+		e["mao_e"] = Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(-0.33, 0.9, -0.14))
 
 func _item_do_dono() -> String:
 	if _p.get("_hands_empty") != false:
