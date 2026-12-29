@@ -275,3 +275,4 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
 - Fusíveis abertos = lâmpada do porão apagada (`casa_luz.lampada`), luz vermelha no quadro. `casa_som.tocar_horas` no meio de outra batida soma as badaladas; `badalou` balança a sineta.
 - Sons: `tools/gerar_sons_chamados.py` -> `audio/chamados/`. Teste: `tests/chamados_visual.gd` (`--fixed-fps 60`).
 - Pendente: o padre às vezes fica > 10 s preso em (-0.9, 3.36, -4.8) e (0.1, -3, -4.8), perto das escadas; `noite_solo` falha de vez em quando por isso.
+- Padre travado (rodada 18): em modo noite `_check_stuck` age após 2 s e, na 1ª trava, empurra 0,7 m pro próximo ponto do caminho; na 2ª, recoloca na navmesh e manda para ponto do mesmo andar. Jaulas do porão ficam ≥1,5 m de qualquer reta entre pontos de rota (cage no corredor travava o padre). Teste: tests/trava_padre.gd.

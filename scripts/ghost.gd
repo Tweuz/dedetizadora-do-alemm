@@ -1114,7 +1114,8 @@ func _check_stuck(delta: float) -> void:
 		return
 
 	_stuck_timer += delta
-	if _stuck_timer >= stuck_time_threshold:
+	var limite_trava: float = 2.0 if Engine.get_meta("modo_noite", false) else stuck_time_threshold
+	if _stuck_timer >= limite_trava:
 		var moved_dist = global_position.distance_to(_last_stuck_check_pos)
 		if moved_dist < stuck_dist_threshold:
 			print("[FANTASMA] travado, trocando de ponto")
@@ -1126,6 +1127,17 @@ func _check_stuck(delta: float) -> void:
 			else:
 				_travadas_seguidas = 1
 			_ultimo_travou = global_position
+			if Engine.get_meta("modo_noite", false) and _travadas_seguidas == 1 and current_state != State.CHASE:
+				# 1ª trava: empurra 0,7 m para o próximo ponto do caminho (sai da quina)
+				var np: Vector3 = nav_agent.get_next_path_position()
+				if np.distance_to(global_position) < 3.0 and absf(np.y - global_position.y) < 1.2:
+					var nm1: RID = nav_agent.get_navigation_map()
+					var alvo_p: Vector3 = NavigationServer3D.map_get_closest_point(nm1, global_position.move_toward(np, 0.7))
+					if alvo_p.distance_to(global_position) < 1.5:
+						global_position = alvo_p + Vector3(0, 0.05, 0)
+						velocity = Vector3.ZERO
+						_last_stuck_check_pos = global_position
+						return
 			if _travadas_seguidas >= 2 and Engine.get_meta("modo_noite", false):
 				_travadas_seguidas = 0
 				var nm: RID = nav_agent.get_navigation_map()

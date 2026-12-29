@@ -122,7 +122,8 @@ func _radio_ligado(sim: bool) -> void:
 	_radio_mostrador.visible = sim
 	if sim:
 		var s: AudioStream = load(DIR + "radio_estatica.ogg")
-		(s as AudioStreamOggVorbis).loop = true
+		if s is AudioStreamOggVorbis:
+			(s as AudioStreamOggVorbis).loop = true
 		_radio.stream = s
 		_radio.play(randf() * 12.0)
 	elif _radio.playing:

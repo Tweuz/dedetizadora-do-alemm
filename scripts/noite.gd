@@ -226,6 +226,23 @@ func _montar_jaulas(main: Node) -> void:
 					longe = minf(longe, Vector2(rp.x, rp.z).distance_to(Vector2(c.x, c.z)))
 			if longe < 1.8 or Vector2(c.x - 1.4, c.z + 0.5).length() < 4.0:
 				continue
+			# também longe dos TRECHOS entre pontos de rota seguidos (o padre anda em linha reta entre eles)
+			var no_trecho := false
+			for ri in rota.size() * rota.size():
+				var ra: Vector3 = (rota[ri / rota.size()] as Node3D).global_position
+				var rb: Vector3 = (rota[ri % rota.size()] as Node3D).global_position
+				if ri / rota.size() >= ri % rota.size() or absf(ra.y - c.y) > 1.5 or absf(rb.y - c.y) > 1.5:
+					continue
+				var pa := Vector2(ra.x, ra.z)
+				var pb := Vector2(rb.x, rb.z)
+				var cc := Vector2(c.x, c.z)
+				var ab := pb - pa
+				var tt: float = clampf((cc - pa).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				if (pa + ab * tt).distance_to(cc) < 1.5:
+					no_trecho = true
+					break
+			if no_trecho:
+				continue
 			var perto_esc := false
 			for em in get_tree().get_nodes_in_group("esconderijo"):
 				var en := em as Node3D
