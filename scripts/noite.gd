@@ -89,6 +89,18 @@ func _on_peer_connected(peer: int) -> void:
 	# Com a casa: quem recebe o estado é o preparar_cliente (depois de montar o mundo lá)
 	if ativa and multiplayer.is_server() and not monta_casa:
 		_rpc_estado.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
+		_enviar_chamados(peer)
+
+# Quem entra no meio da noite vê os objetos dos chamados abertos, as velas já acesas e o Observador
+func _enviar_chamados(peer: int) -> void:
+	for tipo in chamados:
+		_rpc_montar_chamado.rpc_id(peer, tipo, chamados[tipo]["centro"], chamados[tipo]["extra"])
+		if tipo == "velas":
+			for i in _vela_acesa:
+				_rpc_vela.rpc_id(peer, i)
+	if obs.estado == ObsLogica.Estado.ENCARANDO:
+		var j: Node3D = _jogador(obs.alvo)
+		_rpc_obs_aparecer.rpc_id(peer, _obs_pos, j.global_position if j else _obs_pos + Vector3(0, 0, 1))
 
 # ==============================================================================
 # INÍCIO
@@ -211,6 +223,7 @@ func preparar_cliente(peer: int) -> void:
 	if nm and nm.has_method("_concluir_entrada"):
 		nm._concluir_entrada(peer)
 	_rpc_estado.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
+	_enviar_chamados(peer)
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_montar_mundo(sem: int, r: String, dif: int, h: int, lista: Array) -> void:
