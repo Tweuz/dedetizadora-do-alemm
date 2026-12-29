@@ -186,7 +186,11 @@ func todos_morreram() -> void:
 	_titulo.add_theme_font_size_override("font_size", 84)
 	_y_titulo(_meio() - 140.0)
 	_titulo.modulate.a = 1.0
-	_sub.text = "Ninguém saiu do cemitério."
+	var noite := _nm().get_node_or_null("Noite") if _nm() else null
+	var vigilia: bool = noite != null and noite.get("ativa") == true
+	_sub.text = "Ninguém viu o amanhecer." if vigilia else "Ninguém saiu do cemitério."
+	if vigilia:
+		noite.encerrar()   # o relógio para: senão amanhecia por cima da tela de morte
 	_sub.visible = true
 	_dica.visible = false
 	_caixa_botoes.visible = true

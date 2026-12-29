@@ -322,6 +322,12 @@ func _acordar_padre() -> void:
 	if g and g.has_method("provoke"):
 		g.provoke(null, "primeira badalada")
 
+# A noite acaba nesta máquina sem amanhecer (todos morreram)
+func encerrar() -> void:
+	ativa = false
+	if _hud:
+		_hud.visible = false
+
 func _amanhecer() -> void:
 	for tipo in chamados.keys():
 		_limpar_chamado(tipo)
