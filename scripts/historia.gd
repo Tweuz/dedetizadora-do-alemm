@@ -346,6 +346,12 @@ func _id_valido(id: String) -> bool:
 func _servidor_processa(id: String, remetente: int) -> void:
 	if not _id_valido(id):
 		return
+	# Chamados da noite (Vigília): quem decide é o nó "Noite"
+	if id.begins_with("ch_"):
+		var noite: Node = get_parent().get_node_or_null("Noite") if get_parent() else null
+		if noite and noite.has_method("processar"):
+			noite.processar(id, remetente)
+		return
 	var jogador: Node = _jogador(remetente)
 	if id == "esc_sair":
 		_pedido_esc_sair(jogador)

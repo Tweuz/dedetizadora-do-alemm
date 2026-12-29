@@ -1,0 +1,851 @@
+extends Node
+
+# ==============================================================================
+# NOITE (Vigília): relógio, chamados, Observador e diretor de medo
+# ==============================================================================
+# O SERVIDOR decide tudo; os clientes só mostram (sons, luzes, HUD, Observador visual).
+# O nó se chama "Noite" e fica ao lado do "Historia" (mesmo nome em todos os PCs, por causa
+# dos RPCs). Só liga se a partida for iniciada em modo noite (iniciar()). Sem isso, não faz nada.
+#
+# Fluxo: 0h calma -> a cada badalada (1h..5h) nasce 1 chamado (2 se 3+ jogadores) -> 6h amanhece.
+# Chamado não cumprido a tempo = "pressao" sobe (sinal pressao_mudou) e as luzes caem.
+# Contrato com a casa (marcadores em grupos): ver docs/PLANO_VIGILIA.md, seção 20.
+
+const Catalogo := preload("res://scripts/noite_catalogo.gd")
+const Diretor := preload("res://scripts/diretor_medo.gd")
+const ObsLogica := preload("res://scripts/observador_logica.gd")
+const SoundBank := preload("res://scripts/sound_bank.gd")
+const Interagivel := preload("res://scripts/interagivel.gd")
+const ObsCena := preload("res://scenes/observador.tscn")
+
+signal hora_mudou(hora: int)
+signal chamado_novo(tipo: String)
+signal chamado_concluido(tipo: String)
+signal chamado_falhou(tipo: String)
+signal amanheceu
+signal pressao_mudou(nivel: int)
+signal luzes_piscaram
+signal evento_disparado(id: String, alvo: int)
+
+const HORAS := 6
+const PRIMEIRA_BADALADA := 60.0
+const BADALADA := [210.0, 180.0, 150.0]   # segundos por hora (casual, médio, pesadelo)
+const ALCANCE := 5.0
+const REZAR_TEMPO := 8.0
+const VEL_CORRENDO := 4.8                 # m/s (andar é 3,5; correr é 6)
+
+var ativa: bool = false
+var hora: int = 0
+var t_noite: float = 0.0
+var t_prox: float = PRIMEIRA_BADALADA
+var semente: int = 0
+var dificuldade: int = 1
+var solo: bool = true
+var regra: String = ""
+var pressao: int = 0
+var escala_tempo: float = 1.0
+var chamados: Dictionary = {}       # tipo -> {restante, centro, extra, ...}
+var info_teste: Array = []          # testes: jogadores falsos para o diretor (vazio = jogadores reais)
+
+var diretor = Diretor.new()
+var obs = ObsLogica.new()
+var _fila: Array = []
+var _rng := RandomNumberGenerator.new()
+var _t_diretor: float = 0.0
+var _obs_pos: Vector3 = Vector3.ZERO
+var _agenda_obs: Dictionary = {}
+var _rezar: Dictionary = {}
+var _agua: Dictionary = {}          # peer -> tempo correndo com a água (-1 = sem água)
+var _pos_ant: Dictionary = {}
+var _vel: Dictionary = {}
+var _correndo_t: Dictionary = {}
+var _barulho_cd: Dictionary = {}
+var _sozinho_t: Dictionary = {}
+var _vela_acesa: Dictionary = {}
+var _ghost_provocado: bool = false
+
+# Só cliente/visual
+var _obs_no: Node3D = null
+var _interativos: Dictionary = {}   # tipo -> Array de nós
+var _hud: Label = null
+var _hud_lista: Array = []          # [{nome, restante}]
+var _hud_hora: int = 0
+
+func _ready() -> void:
+	_montar_hud()
+	multiplayer.peer_connected.connect(_on_peer_connected)
+
+# Pedido por argumento de linha de comando: godot -- --noite
+static func modo_noite_pedido() -> bool:
+	return "--noite" in OS.get_cmdline_user_args() or "--noite" in OS.get_cmdline_args()
+
+func _on_peer_connected(peer: int) -> void:
+	if ativa and multiplayer.is_server():
+		_rpc_estado.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
+
+# ==============================================================================
+# INÍCIO
+# ==============================================================================
+
+func iniciar(sem: int, dif: int, modo_solo: bool) -> void:
+	if not multiplayer.is_server():
+		return
+	semente = sem if sem != 0 else randi() % 900000 + 100000
+	dificuldade = clampi(dif, 0, 2)
+	solo = modo_solo
+	hora = 0
+	t_noite = 0.0
+	t_prox = PRIMEIRA_BADALADA
+	pressao = 0
+	chamados.clear()
+	_rezar.clear()
+	_agua.clear()
+	_agenda_obs.clear()
+	_ghost_provocado = false
+	_rng.seed = semente + 99
+	_fila = Catalogo.sortear_chamados(semente, 12)
+	regra = Catalogo.sortear_regra(semente, 1 if solo else 2)
+	diretor.iniciar(semente, dificuldade)
+	obs = ObsLogica.new()
+	ativa = true
+	print("[NOITE] semente=%d dif=%d solo=%s regra=%s fila=%s" % [semente, dificuldade, solo, regra, _fila.slice(0, 6)])
+	_rpc_estado.rpc(semente, regra, dificuldade, 0, [])
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_estado(sem: int, r: String, dif: int, h: int, lista: Array) -> void:
+	semente = sem
+	regra = r
+	dificuldade = dif
+	ativa = true
+	_hud_hora = h
+	_hud_lista = lista
+	_atualizar_hud()
+	var txt: String = Catalogo.REGRAS.get(r, {}).get("texto", "")
+	_aviso("Vigília. Sobrevivam até o amanhecer.\nRegra da noite: %s" % txt, 7.0)
+
+# ==============================================================================
+# RELÓGIO
+# ==============================================================================
+
+func _process(delta: float) -> void:
+	if ativa and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		_avancar(delta * escala_tempo)
+	# Cliente: contagem regressiva do HUD
+	if ativa:
+		for c in _hud_lista:
+			c["restante"] = maxf(0.0, float(c["restante"]) - delta)
+		_atualizar_hud()
+
+func _avancar(delta: float) -> void:
+	if not ativa:
+		return
+	t_noite += delta
+	t_prox -= delta
+	if t_prox <= 0.0:
+		t_prox += BADALADA[dificuldade]
+		_badalada()
+		if not ativa:
+			return
+	for tipo in chamados.keys():
+		if chamados.has(tipo):
+			chamados[tipo]["restante"] = float(chamados[tipo]["restante"]) - delta
+			if float(chamados[tipo]["restante"]) <= 0.0:
+				_falhar(tipo)
+	_atualizar_jogadores(delta)
+	_tick_rezar(delta)
+	_tick_agua(delta)
+	_tick_regra(delta)
+	_tick_observador(delta)
+	_tick_agenda(delta)
+	_t_diretor += delta
+	if _t_diretor >= 0.5:
+		var passo: float = _t_diretor
+		_t_diretor = 0.0
+		diretor.observador_ocupado = obs.ativo()
+		for d in diretor.atualizar(passo, _jogadores_info()):
+			_executar_evento(d["id"], int(d["alvo"]))
+
+func _badalada() -> void:
+	hora += 1
+	print("[NOITE] %dh" % hora)
+	hora_mudou.emit(hora)
+	_rpc_badalada.rpc(hora)
+	if hora == 1:
+		_acordar_padre()
+	if hora >= HORAS:
+		_amanhecer()
+		return
+	var qtd: int = 2 if _jogadores_vivos().size() >= 3 else 1
+	var feitos := 0
+	var tentativas := 0
+	while feitos < qtd and tentativas < 12:
+		tentativas += 1
+		var tipo: String = _fila.pop_front()
+		_fila.append(tipo)
+		if chamados.has(tipo):
+			continue
+		_novo_chamado(tipo)
+		feitos += 1
+	_rpc_hud.rpc(hora, _lista_hud())
+
+func _acordar_padre() -> void:
+	var g: Node = get_tree().get_first_node_in_group("ghost") if is_inside_tree() else null
+	if g and g.has_method("provoke"):
+		g.provoke(null, "primeira badalada")
+
+func _amanhecer() -> void:
+	for tipo in chamados.keys():
+		_limpar_chamado(tipo)
+	ativa = false
+	print("[NOITE] Amanheceu.")
+	amanheceu.emit()
+	_rpc_amanheceu.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_badalada(h: int) -> void:
+	_hud_hora = h
+	_tocar_som("res://audio/efeitos/sino.ogg", Vector3.ZERO, -2.0, false)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_amanheceu() -> void:
+	ativa = false
+	if _hud:
+		_hud.text = "06:00"
+	_aviso("Amanheceu. Vocês sobreviveram à vigília.", 10.0)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_hud(h: int, lista: Array) -> void:
+	_hud_hora = h
+	_hud_lista = lista
+	_atualizar_hud()
+
+func _lista_hud() -> Array:
+	var r: Array = []
+	for tipo in chamados:
+		r.append({"nome": Catalogo.CHAMADOS[tipo]["nome"], "restante": float(chamados[tipo]["restante"])})
+	return r
+
+# ==============================================================================
+# CHAMADOS
+# ==============================================================================
+
+func _novo_chamado(tipo: String) -> void:
+	var def: Dictionary = Catalogo.CHAMADOS[tipo]
+	var lugar: Dictionary = _lugar_do_chamado(tipo)
+	chamados[tipo] = {"restante": float(def["limite"]), "centro": lugar["centro"], "extra": lugar["extra"], "acesas": 0}
+	if tipo == "agua":
+		for p in _jogadores_vivos():
+			_agua[int(str(p.name))] = -1.0
+	print("[NOITE] chamado novo: %s em %v" % [tipo, lugar["centro"]])
+	chamado_novo.emit(tipo)
+	_rpc_montar_chamado.rpc(tipo, lugar["centro"], lugar["extra"])
+	_rpc_aviso.rpc("Chamado: %s\n%s" % [def["nome"], def["dica"]], 6.0)
+
+# Onde fica o chamado: marcador do grupo (se a casa já tiver) ou um lugar perto de um jogador
+func _lugar_do_chamado(tipo: String) -> Dictionary:
+	var def: Dictionary = Catalogo.CHAMADOS[tipo]
+	var centro: Vector3 = Vector3.ZERO
+	var extra: Vector3 = Vector3.ZERO
+	var achou := false
+	var marcadores: Array = get_tree().get_nodes_in_group(def["grupo"]) if is_inside_tree() else []
+	if not marcadores.is_empty():
+		var m: Node3D = marcadores[_rng.randi() % marcadores.size()]
+		centro = m.global_position
+		achou = true
+	if tipo == "agua":
+		var altares: Array = get_tree().get_nodes_in_group("chamado_altar") if is_inside_tree() else []
+		if not altares.is_empty():
+			extra = (altares[0] as Node3D).global_position
+		elif achou:
+			extra = centro + Vector3(14, 0, 0)
+	if not achou:
+		var base: Vector3 = Vector3.ZERO
+		var frente: Vector3 = Vector3(0, 0, -1)
+		var vivos: Array = _jogadores_vivos()
+		if not vivos.is_empty():
+			var p: Node3D = vivos[_rng.randi() % vivos.size()]
+			base = p.global_position
+			frente = _frente_horizontal(p)
+		centro = base + frente * 9.0
+		if tipo == "agua":
+			extra = base - frente * 9.0
+	return {"centro": centro, "extra": extra}
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_montar_chamado(tipo: String, centro: Vector3, extra: Vector3) -> void:
+	_limpar_nos(tipo)
+	var nos: Array = []
+	match tipo:
+		"velas":
+			var offs := [Vector3(-1.3, 0, 0), Vector3(0, 0, 1.1), Vector3(1.3, 0, 0)]
+			for i in 3:
+				nos.append(_criar_inter("ch_vela_%d" % i, "Acender a vela", centro + offs[i], Color(0.9, 0.85, 0.7), 0.35))
+		"rezar":
+			nos.append(_criar_inter("ch_rezar", "Rezar", centro, Color(0.45, 0.4, 0.35), 1.0))
+		"agua":
+			nos.append(_criar_inter("ch_poco", "Pegar a água benta", centro, Color(0.2, 0.3, 0.4), 0.8))
+			nos.append(_criar_inter("ch_agua_altar", "Entregar a água benta", extra, Color(0.45, 0.4, 0.35), 1.0))
+	_interativos[tipo] = nos
+
+func _criar_inter(id: String, texto: String, pos: Vector3, cor: Color, altura: float) -> Node3D:
+	var n := Node3D.new()
+	n.set_script(Interagivel)
+	n.set("id", id)
+	n.set("prompt_text", texto)
+	n.position = pos
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 0.12
+	cil.bottom_radius = 0.16
+	cil.height = altura
+	mi.mesh = cil
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = cor
+	mat.roughness = 0.9
+	mi.material_override = mat
+	mi.position = Vector3(0, altura * 0.5, 0)
+	n.add_child(mi)
+	add_child(n)
+	return n
+
+func _limpar_nos(tipo: String) -> void:
+	for n in _interativos.get(tipo, []):
+		if is_instance_valid(n):
+			n.queue_free()
+	_interativos.erase(tipo)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_limpar_chamado(tipo: String) -> void:
+	_limpar_nos(tipo)
+
+func _limpar_chamado(tipo: String) -> void:
+	chamados.erase(tipo)
+	_rpc_limpar_chamado.rpc(tipo)
+	if tipo == "rezar":
+		_rezar.clear()
+	if tipo == "agua":
+		_agua.clear()
+
+func _concluir(tipo: String) -> void:
+	if not chamados.has(tipo):
+		return
+	var peer_obs: int = 0
+	_limpar_chamado(tipo)
+	print("[NOITE] chamado cumprido: %s" % tipo)
+	chamado_concluido.emit(tipo)
+	_rpc_aviso.rpc("Cumprido: %s" % Catalogo.CHAMADOS[tipo]["nome"], 3.0)
+	_rpc_hud.rpc(hora, _lista_hud())
+	# O momento clássico: terminou a tarefa, vira, ele está atrás de você
+	var vivos: Array = _jogadores_vivos()
+	if not vivos.is_empty() and not obs.ativo() and diretor.t_obs > 40.0 and _rng.randf() < 0.5:
+		peer_obs = int(str(vivos[_rng.randi() % vivos.size()].name))
+		_agenda_obs = {"t": _rng.randf_range(1.5, 3.0), "peer": peer_obs}
+
+func _falhar(tipo: String) -> void:
+	if not chamados.has(tipo):
+		return
+	_limpar_chamado(tipo)
+	pressao += 1
+	print("[NOITE] chamado FALHOU: %s (pressão %d)" % [tipo, pressao])
+	chamado_falhou.emit(tipo)
+	pressao_mudou.emit(pressao)
+	_rpc_aviso.rpc("Vocês demoraram. A casa fica pior.", 4.0)
+	_rpc_piscar.rpc(Vector3.ZERO, 0.0, 2.5)
+	_rpc_hud.rpc(hora, _lista_hud())
+
+# ==============================================================================
+# PEDIDOS DOS JOGADORES (chega do Historia.pedir com ids "ch_*")
+# ==============================================================================
+
+func processar(id: String, peer: int) -> void:
+	if not ativa or not multiplayer.is_server():
+		return
+	var jogador: Node3D = _jogador(peer)
+	if jogador == null or jogador.get("is_dead") == true:
+		return
+	if not _perto_de(id, jogador):
+		return
+	if id.begins_with("ch_vela_"):
+		_pedido_vela(id, peer)
+	elif id == "ch_rezar":
+		_pedido_rezar(peer, jogador)
+	elif id == "ch_poco":
+		_pedido_poco(peer)
+	elif id == "ch_agua_altar":
+		_pedido_agua_altar(peer)
+
+func _perto_de(id: String, jogador: Node3D) -> bool:
+	for n in get_children():
+		if n is Node3D and n.get("id") == id:
+			return jogador.global_position.distance_to((n as Node3D).global_position) <= ALCANCE
+	return false
+
+func _pedido_vela(id: String, peer: int) -> void:
+	if not chamados.has("velas"):
+		return
+	var partes: PackedStringArray = id.split("_")
+	if partes.size() != 3 or not partes[2].is_valid_int():
+		return
+	var i: int = partes[2].to_int()
+	if i < 0 or i > 2 or _vela_acesa.get(i, false) == true:
+		return
+	_vela_acesa[i] = true
+	chamados["velas"]["acesas"] = int(chamados["velas"]["acesas"]) + 1
+	_rpc_vela.rpc(i)
+	_ruido(peer, 12.0)
+	if int(chamados["velas"]["acesas"]) >= 3:
+		_vela_acesa.clear()
+		_concluir("velas")
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_vela(i: int) -> void:
+	var nos: Array = _interativos.get("velas", [])
+	if i < nos.size() and is_instance_valid(nos[i]):
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.65, 0.3)
+		luz.light_energy = 1.6
+		luz.omni_range = 6.0
+		luz.position = Vector3(0, 0.5, 0)
+		nos[i].add_child(luz)
+		nos[i].set("enabled", false)
+
+func _pedido_rezar(peer: int, jogador: Node3D) -> void:
+	if not chamados.has("rezar") or _rezar.has(peer):
+		return
+	_rezar[peer] = {"t": 0.0, "dir": _frente_horizontal(jogador), "centro": jogador.global_position}
+	_aviso_peer(peer, "Reze. Fique parado e não olhe pra trás.", 3.0)
+
+func _tick_rezar(delta: float) -> void:
+	for peer in _rezar.keys():
+		var j: Node3D = _jogador(int(peer))
+		if j == null or j.get("is_dead") == true:
+			_rezar.erase(peer)
+			continue
+		var r: Dictionary = _rezar[peer]
+		r["t"] = float(r["t"]) + delta
+		if j.global_position.distance_to(r["centro"]) > 3.5:
+			_rezar.erase(peer)
+			_aviso_peer(int(peer), "Você saiu do altar. Recomece.", 3.0)
+			continue
+		if _frente_horizontal(j).dot(r["dir"]) < 0.17:
+			_rezar.erase(peer)
+			_aviso_peer(int(peer), "Você olhou pra trás.", 3.0)
+			_spawn_observador(int(peer), true)
+			continue
+		if float(r["t"]) >= REZAR_TEMPO:
+			_rezar.erase(peer)
+			_concluir("rezar")
+			return
+
+func _pedido_poco(peer: int) -> void:
+	if not chamados.has("agua"):
+		return
+	_agua[peer] = 0.0
+	_aviso_peer(peer, "Você pegou a água benta. Não corra.", 3.0)
+
+func _pedido_agua_altar(peer: int) -> void:
+	if not chamados.has("agua"):
+		return
+	if float(_agua.get(peer, -1.0)) < 0.0:
+		_aviso_peer(peer, "Falta a água benta. Pegue no poço.", 3.0)
+		return
+	_concluir("agua")
+
+func _tick_agua(delta: float) -> void:
+	for peer in _agua.keys():
+		if float(_agua[peer]) < 0.0:
+			continue
+		if float(_vel.get(peer, 0.0)) > VEL_CORRENDO:
+			_agua[peer] = float(_agua[peer]) + delta
+			if float(_agua[peer]) >= 0.3:
+				_agua[peer] = -1.0
+				_aviso_peer(int(peer), "A água derramou. Volte ao poço e não corra.", 4.0)
+				_ruido(int(peer), 18.0)
+		else:
+			_agua[peer] = 0.0
+
+# ==============================================================================
+# REGRA DA NOITE
+# ==============================================================================
+
+func _tick_regra(delta: float) -> void:
+	for p in _jogadores_vivos():
+		var peer: int = int(str(p.name))
+		match regra:
+			"nao_correr":
+				if float(_vel.get(peer, 0.0)) > VEL_CORRENDO:
+					_correndo_t[peer] = float(_correndo_t.get(peer, 0.0)) + delta
+					_barulho_cd[peer] = float(_barulho_cd.get(peer, 0.0)) - delta
+					if float(_correndo_t[peer]) > 0.5 and float(_barulho_cd[peer]) <= 0.0:
+						_barulho_cd[peer] = 3.0
+						_ruido(peer, 26.0)
+				else:
+					_correndo_t[peer] = 0.0
+			"nao_sozinho":
+				var sozinho := true
+				for q in _jogadores_vivos():
+					if q != p and q.global_position.distance_to(p.global_position) < 15.0:
+						sozinho = false
+				_sozinho_t[peer] = (float(_sozinho_t.get(peer, 0.0)) + delta) if sozinho else 0.0
+				if float(_sozinho_t[peer]) > 45.0:
+					_sozinho_t[peer] = 0.0
+					_spawn_observador(peer, true)
+
+func _ruido(peer: int, raio: float) -> void:
+	var g: Node = get_tree().get_first_node_in_group("ghost") if is_inside_tree() else null
+	var j: Node3D = _jogador(peer)
+	if g and j and g.has_method("hear_noise"):
+		g.hear_noise(j.global_position, raio)
+
+# ==============================================================================
+# OBSERVADOR
+# ==============================================================================
+
+func _spawn_observador(peer: int, atras: bool) -> void:
+	if obs.ativo():
+		return
+	var j: Node3D = _jogador(peer)
+	if j == null or j.get("is_dead") == true:
+		return
+	_obs_pos = _pos_observador(j, atras)
+	obs.aparecer(peer)
+	diretor.t_obs = 0.0
+	diretor.observador_ocupado = true
+	print("[NOITE] Observador aparece em %v para %d" % [_obs_pos, peer])
+	_rpc_obs_aparecer.rpc(_obs_pos, j.global_position)
+
+func _pos_observador(j: Node3D, atras: bool) -> Vector3:
+	var cabeca: Vector3 = j.global_position + Vector3(0, 1.5, 0)
+	var frente: Vector3 = _frente_horizontal(j)
+	if not atras and is_inside_tree():
+		var bons: Array = []
+		for m in get_tree().get_nodes_in_group("ponto_observador"):
+			if not (m is Node3D):
+				continue
+			var d: Vector3 = m.global_position - j.global_position
+			var dist: float = d.length()
+			if dist < 7.0 or dist > 28.0:
+				continue
+			d.y = 0.0
+			if d.length() > 0.1 and frente.dot(d.normalized()) > 0.35:
+				continue   # dentro da visão: o susto seria ver ele aparecer
+			if _raio_bloqueado(cabeca, m.global_position + Vector3(0, 1.2, 0), j):
+				continue   # sem linha de visão: ele nunca seria visto
+			bons.append(m.global_position)
+		if not bons.is_empty():
+			return bons[_rng.randi() % bons.size()]
+	# Atrás do jogador
+	var alvo: Vector3 = j.global_position - frente * 7.0
+	if is_inside_tree():
+		var meio: Vector3 = j.global_position + Vector3(0, 1.0, 0)
+		var fim: Vector3 = alvo + Vector3(0, 1.0, 0)
+		var hit: Dictionary = _raio(meio, fim, j)
+		if not hit.is_empty():
+			var ate: float = maxf(3.0, meio.distance_to(hit["position"]) - 0.7)
+			alvo = j.global_position - frente * ate
+	return alvo
+
+func _tick_observador(delta: float) -> void:
+	if not obs.ativo():
+		return
+	var j: Node3D = _jogador(obs.alvo)
+	if j == null or j.get("is_dead") == true:
+		obs.estado = ObsLogica.Estado.AUSENTE
+		diretor.observador_ocupado = false
+		_rpc_obs_sumiu.rpc(false)
+		return
+	var dist: float = j.global_position.distance_to(_obs_pos)
+	var r: String = obs.atualizar(delta, _olha_para(j, _obs_pos + Vector3(0, 1.4, 0)), dist)
+	match r:
+		"desvanecer":
+			_rpc_obs_desvanecer.rpc(ObsLogica.DURACAO_FADE)
+		"sumiu":
+			diretor.observador_ocupado = false
+			_rpc_obs_sumiu.rpc(true)
+			luzes_piscaram.emit()
+		"ignorado":
+			diretor.observador_ocupado = false
+			diretor.tensao[obs.alvo] = minf(100.0, diretor.tensao_de(obs.alvo) + 15.0)
+			_rpc_obs_sumiu.rpc(false)
+
+func _tick_agenda(delta: float) -> void:
+	if _agenda_obs.is_empty():
+		return
+	_agenda_obs["t"] = float(_agenda_obs["t"]) - delta
+	if float(_agenda_obs["t"]) <= 0.0:
+		var peer: int = int(_agenda_obs["peer"])
+		_agenda_obs = {}
+		_spawn_observador(peer, true)
+
+# O jogador está olhando para o ponto (cone de ~20 graus) e a parede não atrapalha?
+func _olha_para(j: Node3D, ponto: Vector3) -> bool:
+	var cam := j.get_node_or_null("Head/Camera3D") as Camera3D
+	var origem: Vector3 = cam.global_position if cam else j.global_position + Vector3(0, 1.6, 0)
+	var dir: Vector3 = (ponto - origem)
+	var dist: float = dir.length()
+	if dist < 0.1 or dist > 40.0:
+		return false
+	dir /= dist
+	var frente: Vector3 = -cam.global_transform.basis.z if cam else -j.global_transform.basis.z
+	if frente.dot(dir) < 0.93:
+		return false
+	return not _raio_bloqueado(origem, ponto, j)
+
+func _raio(de: Vector3, ate: Vector3, ignorar: Node) -> Dictionary:
+	if not is_inside_tree() or get_viewport() == null or get_viewport().world_3d == null:
+		return {}
+	var q := PhysicsRayQueryParameters3D.create(de, ate, 1)
+	if ignorar is CollisionObject3D:
+		q.exclude = [(ignorar as CollisionObject3D).get_rid()]
+	return get_viewport().world_3d.direct_space_state.intersect_ray(q)
+
+func _raio_bloqueado(de: Vector3, ate: Vector3, ignorar: Node) -> bool:
+	return not _raio(de, ate, ignorar).is_empty()
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_obs_aparecer(pos: Vector3, pos_alvo: Vector3) -> void:
+	_remover_obs_visual()
+	var n: Node3D = ObsCena.instantiate()
+	add_child(n)
+	n.global_position = pos
+	if n.has_method("encarar"):
+		n.encarar(pos_alvo)
+	_obs_no = n
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_obs_desvanecer(dur: float) -> void:
+	if _obs_no and is_instance_valid(_obs_no) and _obs_no.has_method("desvanecer"):
+		_obs_no.desvanecer(dur)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_obs_sumiu(piscar: bool) -> void:
+	_remover_obs_visual()
+	if piscar:
+		_piscar_luzes(Vector3.ZERO, 0.0, 1.4)
+
+func _remover_obs_visual() -> void:
+	if _obs_no and is_instance_valid(_obs_no):
+		_obs_no.queue_free()
+	_obs_no = null
+
+# ==============================================================================
+# EVENTOS DO DIRETOR (ver diretor_medo.gd)
+# ==============================================================================
+
+func _executar_evento(id: String, peer: int) -> void:
+	var j: Node3D = _jogador(peer)
+	if j == null:
+		return
+	print("[NOITE] evento %s -> %d" % [id, peer])
+	evento_disparado.emit(id, peer)
+	var pos: Vector3 = _pos_em_volta(j, _rng.randf_range(9.0, 16.0))
+	match id:
+		"passos":
+			_rpc_som.rpc("passos", pos + Vector3(0, 3.2, 0), -3.0)
+		"rangido":
+			_rpc_som.rpc("rangido", pos, -2.0)
+		"sussurro":
+			_rpc_som.rpc("sussurro", _pos_em_volta(j, 3.5), -4.0)
+		"pancada":
+			_rpc_som.rpc("pancada", pos, 0.0)
+		"vento":
+			_rpc_som.rpc("vento", pos, -4.0)
+		"luz_piscar_local":
+			_rpc_piscar.rpc(j.global_position, 14.0, 1.2)
+		"apagao":
+			_rpc_piscar.rpc(Vector3.ZERO, 0.0, 4.0)
+		"observador":
+			_spawn_observador(peer, false)
+
+func _pos_em_volta(j: Node3D, dist: float) -> Vector3:
+	var a: float = _rng.randf() * TAU
+	return j.global_position + Vector3(cos(a), 0, sin(a)) * dist
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_som(nome: String, pos: Vector3, vol: float) -> void:
+	var st: AudioStream = SoundBank.get_sound(nome)
+	if st == null or not is_inside_tree() or get_tree().current_scene == null:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = st
+	p.volume_db = vol
+	p.max_distance = 45.0
+	p.unit_size = 6.0
+	get_tree().current_scene.add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
+	p.play()
+
+func _tocar_som(caminho: String, pos: Vector3, vol: float, em_3d: bool) -> void:
+	if not ResourceLoader.exists(caminho) or not is_inside_tree() or get_tree().current_scene == null:
+		return
+	var st: AudioStream = load(caminho)
+	if em_3d:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.stream = st
+		p3.volume_db = vol
+		get_tree().current_scene.add_child(p3)
+		p3.global_position = pos
+		p3.finished.connect(p3.queue_free)
+		p3.play()
+	else:
+		var p := AudioStreamPlayer.new()
+		p.stream = st
+		p.volume_db = vol
+		get_tree().current_scene.add_child(p)
+		p.finished.connect(p.queue_free)
+		p.play()
+
+# Luzes do grupo "luz_piscar" (a casa marca; sem a casa usa os postes). raio 0 = todas.
+@rpc("authority", "call_local", "reliable")
+func _rpc_piscar(centro: Vector3, raio: float, duracao: float) -> void:
+	_piscar_luzes(centro, raio, duracao)
+
+func _piscar_luzes(centro: Vector3, raio: float, duracao: float) -> void:
+	if not is_inside_tree():
+		return
+	var nos: Array = get_tree().get_nodes_in_group("luz_piscar")
+	if nos.is_empty():
+		nos = get_tree().get_nodes_in_group("street_lights")
+	var luzes: Array = []
+	for n in nos:
+		_coletar_luzes(n, luzes)
+	for l in luzes:
+		var luz: Light3D = l
+		if raio > 0.0 and luz.global_position.distance_to(centro) > raio:
+			continue
+		var tw_antigo = luz.get_meta("noite_tw", null)
+		if tw_antigo is Tween and (tw_antigo as Tween).is_valid():
+			(tw_antigo as Tween).kill()
+		if not luz.has_meta("noite_e0"):
+			luz.set_meta("noite_e0", luz.light_energy)
+		var e0: float = float(luz.get_meta("noite_e0"))
+		var tw: Tween = luz.create_tween()
+		luz.set_meta("noite_tw", tw)
+		for k in 3:
+			tw.tween_property(luz, "light_energy", 0.0, 0.05)
+			tw.tween_interval(randf_range(0.05, 0.12))
+			tw.tween_property(luz, "light_energy", e0 * 0.6, 0.04)
+			tw.tween_interval(randf_range(0.04, 0.1))
+		tw.tween_property(luz, "light_energy", 0.0, 0.05)
+		tw.tween_interval(maxf(0.1, duracao - 1.0))
+		tw.tween_property(luz, "light_energy", e0, 0.25)
+
+func _coletar_luzes(n: Node, saida: Array) -> void:
+	if n is Light3D:
+		saida.append(n)
+	for c in n.get_children():
+		_coletar_luzes(c, saida)
+
+# ==============================================================================
+# JOGADORES
+# ==============================================================================
+
+func _jogador(peer: int) -> Node3D:
+	if not is_inside_tree():
+		return null
+	for p in get_tree().get_nodes_in_group("players"):
+		if str(p.name).to_int() == peer:
+			return p as Node3D
+	return null
+
+func _jogadores_vivos() -> Array:
+	var r: Array = []
+	if not is_inside_tree():
+		return r
+	for p in get_tree().get_nodes_in_group("players"):
+		if p is Node3D and p.get("is_dead") != true:
+			r.append(p)
+	return r
+
+func _frente_horizontal(j: Node3D) -> Vector3:
+	var cam := j.get_node_or_null("Head/Camera3D") as Camera3D
+	var f: Vector3 = -cam.global_transform.basis.z if cam else -j.global_transform.basis.z
+	f.y = 0.0
+	return f.normalized() if f.length() > 0.01 else Vector3(0, 0, -1)
+
+func _atualizar_jogadores(delta: float) -> void:
+	for p in _jogadores_vivos():
+		var peer: int = int(str(p.name))
+		var pos: Vector3 = (p as Node3D).global_position
+		if _pos_ant.has(peer) and delta > 0.0:
+			var d: Vector3 = pos - _pos_ant[peer]
+			d.y = 0.0
+			var v: float = d.length() / delta
+			if v > 15.0:
+				v = 0.0   # teletransporte (renascer, esconderijo): não é correr
+			_vel[peer] = lerpf(float(_vel.get(peer, 0.0)), v, 0.4)
+		_pos_ant[peer] = pos
+
+func _jogadores_info() -> Array:
+	if not info_teste.is_empty():
+		return info_teste
+	var r: Array = []
+	var g: Node3D = get_tree().get_first_node_in_group("ghost") as Node3D if is_inside_tree() else null
+	var vivos: Array = _jogadores_vivos()
+	for p in vivos:
+		var pn := p as Node3D
+		var perseguido := false
+		if g:
+			perseguido = g.get("current_state") == 1 and (g.get("_current_target_player") == p)
+		var sozinho := true
+		for q in vivos:
+			if q != p and (q as Node3D).global_position.distance_to(pn.global_position) < 15.0:
+				sozinho = false
+		var luz = p.get("flashlight")
+		r.append({
+			"id": int(str(p.name)),
+			"vivo": true,
+			"distancia_cacador": pn.global_position.distance_to(g.global_position) if g else 999.0,
+			"perseguido": perseguido,
+			"escondido": p.get("escondido_em") != null and int(p.get("escondido_em")) >= 0,
+			"no_escuro": luz != null and not luz.visible,
+			"sozinho": sozinho and vivos.size() > 1,
+		})
+	return r
+
+# ==============================================================================
+# HUD (cliente): relógio e chamados, discreto no canto
+# ==============================================================================
+
+func _montar_hud() -> void:
+	var camada := CanvasLayer.new()
+	camada.layer = 5
+	add_child(camada)
+	_hud = Label.new()
+	_hud.anchor_left = 1.0
+	_hud.anchor_right = 1.0
+	_hud.offset_left = -360.0
+	_hud.offset_right = -16.0
+	_hud.offset_top = 14.0
+	_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hud.add_theme_font_size_override("font_size", 18)
+	_hud.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7, 0.75))
+	_hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_hud.visible = false
+	camada.add_child(_hud)
+
+func _atualizar_hud() -> void:
+	if _hud == null:
+		return
+	_hud.visible = ativa
+	var t: String = "%02d:00" % _hud_hora
+	for c in _hud_lista:
+		var s: int = int(ceil(float(c["restante"])))
+		t += "\n%s (%d:%02d)" % [c["nome"], s / 60, s % 60]
+	_hud.text = t
+
+func _aviso(texto: String, segundos: float) -> void:
+	var h: Node = get_parent().get_node_or_null("Historia") if get_parent() else null
+	if h and h.has_method("mostrar_aviso"):
+		h.mostrar_aviso(texto, segundos)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_aviso(texto: String, segundos: float) -> void:
+	_aviso(texto, segundos)
+
+func _aviso_peer(peer: int, texto: String, segundos: float) -> void:
+	if peer == multiplayer.get_unique_id():
+		_aviso(texto, segundos)
+	else:
+		_rpc_aviso.rpc_id(peer, texto, segundos)
