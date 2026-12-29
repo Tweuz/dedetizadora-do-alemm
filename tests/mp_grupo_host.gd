@@ -152,6 +152,27 @@ func _run() -> void:
 	ok(n._agua.get(ids[0], 0.0) < 0.0, "cliente CORREU: derramou %s" % [r])
 	e = await perguntar(ids[0], "estado")
 	ok(e.baldes == [], "derramou: o balde some no cliente")
+	# visual dos chamados novos no cliente (espelho coberto, alavanca em cima, rádio ligado, sineta balançando)
+	n._fus_ordem = [0, 1, 2]
+	for tipo in ["espelhos", "radio", "fusiveis"]:
+		n._novo_chamado(tipo)
+	n._fus_ordem = [0, 1, 2]
+	await esperar(0.5)
+	e = await perguntar(ids[0], "estado")
+	ok(e.vis.panos == [false, false] and e.vis.radio and e.vis.alav == [false, false, false], "cliente vê os chamados abertos: %s" % [e.vis])
+	for id in ["ch_esp_1", "ch_fus_0"]:
+		cmd.faz.rpc_id(ids[0], "teleporte", [no(id).global_position + (Vector3(0, 0.1, 1.2) if id == "ch_esp_1" else Vector3(1.2, 0.1, 0))])
+		await esperar(0.6)
+		cmd.faz.rpc_id(ids[0], "pedir", [id])
+		await esperar(0.6)
+	n._limpar_chamado("radio")
+	n._rpc_sineta.rpc()
+	await esperar(0.5)
+	for id in ids:
+		e = await perguntar(id, "estado")
+		ok(e.vis.panos == [false, true] and not e.vis.radio and e.vis.alav == [true, false, false] and e.vis.sino, "cliente %d vê o que foi feito: %s" % [id, e.vis])
+	n._limpar_chamado("espelhos")
+	n._limpar_chamado("fusiveis")
 	# Observador no cliente + quem sai com água e com o Observador mirando nele
 	n._spawn_observador(ids[-1], true)
 	await esperar(0.5)

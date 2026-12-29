@@ -29,7 +29,12 @@ func estado() -> Dictionary:
 	var tf: Node = get_first_node_in_group("tela_fim")
 	var p := eu()
 	var capela: Node = main.get_node_or_null("CasaVelorio/Luzes/capela_altar")
-	return {"baldes": get_nodes_in_group("balde_na_mao").filter(func(b): return not b.is_queued_for_deletion()).map(func(b): return b.peer),
+	var cv: Node = main.get_node_or_null("CasaVelorio/Chamados")
+	var vis := {}
+	if cv:
+		vis = {"panos": cv._panos.map(func(q): return q.visible), "radio": cv._radio_mostrador.visible,
+			"alav": cv._alavancas.map(func(q): return q.rotation.z > 0.0), "sino": cv._sino_t < 5.0}
+	return {"vis": vis, "baldes": get_nodes_in_group("balde_na_mao").filter(func(b): return not b.is_queued_for_deletion()).map(func(b): return b.peer),
 		"capela_apagada": capela != null and not capela.visible, "hora": n._hud_hora, "ids": ids, "acesas": luzes, "hud": n._hud.text, "ativa": n.ativa,
 		"obs": n._obs_no != null, "obs_pos": n._obs_no.global_position if n._obs_no else Vector3.ZERO,
 		"portas": get_nodes_in_group("porta_casa").filter(func(d): return d.aberta).map(func(d): return str(d.name)),

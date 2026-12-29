@@ -129,7 +129,7 @@ func _cumprir(tipo: String, robo) -> bool:
 		"fusiveis":
 			for k in 3:
 				var f := _no("ch_fus_%d" % int(n._fus_ordem[k]))
-				if f == null or not await robo.ir(f.global_position, 1.2) or not await robo.usar(f, 0.2):
+				if f == null or not await robo.ir(f.global_position + Vector3(1.4, 0, 0), 0.4) or not await robo.usar(f, 0.2):
 					return false
 		"rezar":
 			var a := _no("ch_rezar")
