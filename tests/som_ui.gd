@@ -44,7 +44,7 @@ func _process(_d: float) -> bool:
 		var bs: Array = menu.find_children("*", "Button", true, false)
 		var b: Button = null
 		for x in bs:
-			if x.text == "JOGAR SOLO": b = x
+			if x.text == "NOVA NOITE (VIGÍLIA) SOLO": b = x
 		b.pressed.emit()
 		_checa(_tocando().has("ui_%s_clique.ogg" % SomUI.KIT), "botão apertado = clique")
 	if f == 8:
