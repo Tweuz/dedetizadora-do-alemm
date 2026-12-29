@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3tehqus0nf6l"
-path="res://.godot/imported/jug_01_jug_01_diff_1k.webp-364c5845f9ab74af55e9cb47d530314e.ctex"
+path.s3tc="res://.godot/imported/jug_01_jug_01_diff_1k.webp-364c5845f9ab74af55e9cb47d530314e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a99cec8ade09f0d5910fb6577a26b5e7"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/jug_01_jug_01_diff_1k.webp"
-dest_files=["res://.godot/imported/jug_01_jug_01_diff_1k.webp-364c5845f9ab74af55e9cb47d530314e.ctex"]
+dest_files=["res://.godot/imported/jug_01_jug_01_diff_1k.webp-364c5845f9ab74af55e9cb47d530314e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

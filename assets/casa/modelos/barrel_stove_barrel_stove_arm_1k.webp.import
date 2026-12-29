@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsxcn6up5q74n"
-path="res://.godot/imported/barrel_stove_barrel_stove_arm_1k.webp-78deb88633dfa223e4cea7f0a0e70805.ctex"
+path.s3tc="res://.godot/imported/barrel_stove_barrel_stove_arm_1k.webp-78deb88633dfa223e4cea7f0a0e70805.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b7bbbdda4db9d2e37d98f081b50347d0"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/barrel_stove_barrel_stove_arm_1k.webp"
-dest_files=["res://.godot/imported/barrel_stove_barrel_stove_arm_1k.webp-78deb88633dfa223e4cea7f0a0e70805.ctex"]
+dest_files=["res://.godot/imported/barrel_stove_barrel_stove_arm_1k.webp-78deb88633dfa223e4cea7f0a0e70805.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

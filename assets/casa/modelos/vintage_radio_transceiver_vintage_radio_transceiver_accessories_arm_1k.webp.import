@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bguo7hv6658d2"
-path="res://.godot/imported/vintage_radio_transceiver_vintage_radio_transceiver_accessories_arm_1k.webp-1fd036868ab67eeb54dc933f4e6de6c7.ctex"
+path.s3tc="res://.godot/imported/vintage_radio_transceiver_vintage_radio_transceiver_accessories_arm_1k.webp-1fd036868ab67eeb54dc933f4e6de6c7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "44ef978dad07ea517d1a53d8974d0f65"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_radio_transceiver_vintage_radio_transceiver_accessories_arm_1k.webp"
-dest_files=["res://.godot/imported/vintage_radio_transceiver_vintage_radio_transceiver_accessories_arm_1k.webp-1fd036868ab67eeb54dc933f4e6de6c7.ctex"]
+dest_files=["res://.godot/imported/vintage_radio_transceiver_vintage_radio_transceiver_accessories_arm_1k.webp-1fd036868ab67eeb54dc933f4e6de6c7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -114,6 +114,8 @@ static func aplicar_ao_vivo(arvore: SceneTree) -> void:
 		if env:
 			env.adjustment_brightness = brilho
 			env.ssao_enabled = efeitos
+			if w.has_meta("ssao_so_alto"):
+				env.ssao_enabled = efeitos and qualidade >= 2   # casa da Vigília: no Médio o SSAO custava metade do FPS
 			env.volumetric_fog_enabled = false   # tirada (véu cinza); "efeitos" = só a oclusão
 			# visual normal: bloom bem discreto nas luzes fortes (no retrô some no pixel)
 			env.glow_bloom = 0.0 if retro else 0.03

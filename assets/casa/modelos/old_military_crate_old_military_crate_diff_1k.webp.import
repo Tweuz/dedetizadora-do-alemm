@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clbv1l1cha5vv"
-path="res://.godot/imported/old_military_crate_old_military_crate_diff_1k.webp-d8e847e86fd9cecaf5fac859a2fb19bb.ctex"
+path.s3tc="res://.godot/imported/old_military_crate_old_military_crate_diff_1k.webp-d8e847e86fd9cecaf5fac859a2fb19bb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a111dd602034669eefde09dc07163b2f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/old_military_crate_old_military_crate_diff_1k.webp"
-dest_files=["res://.godot/imported/old_military_crate_old_military_crate_diff_1k.webp-d8e847e86fd9cecaf5fac859a2fb19bb.ctex"]
+dest_files=["res://.godot/imported/old_military_crate_old_military_crate_diff_1k.webp-d8e847e86fd9cecaf5fac859a2fb19bb.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

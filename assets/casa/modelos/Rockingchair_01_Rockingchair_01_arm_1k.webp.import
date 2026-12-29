@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkvgvdni7yk7i"
-path="res://.godot/imported/Rockingchair_01_Rockingchair_01_arm_1k.webp-5821bd1941c4e81784b745c427949d15.ctex"
+path.s3tc="res://.godot/imported/Rockingchair_01_Rockingchair_01_arm_1k.webp-5821bd1941c4e81784b745c427949d15.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3599441b062c2a93291475c82b20399e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/Rockingchair_01_Rockingchair_01_arm_1k.webp"
-dest_files=["res://.godot/imported/Rockingchair_01_Rockingchair_01_arm_1k.webp-5821bd1941c4e81784b745c427949d15.ctex"]
+dest_files=["res://.godot/imported/Rockingchair_01_Rockingchair_01_arm_1k.webp-5821bd1941c4e81784b745c427949d15.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

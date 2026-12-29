@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btq02yeoybm8s"
-path="res://.godot/imported/vintage_suitcase_vintage_suitcase_02_arm_1k.webp-7371b3cd024f24c5e5f9fee310063580.ctex"
+path.s3tc="res://.godot/imported/vintage_suitcase_vintage_suitcase_02_arm_1k.webp-7371b3cd024f24c5e5f9fee310063580.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aa6e7b6569568ae5b03de9378626ef29"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_suitcase_vintage_suitcase_02_arm_1k.webp"
-dest_files=["res://.godot/imported/vintage_suitcase_vintage_suitcase_02_arm_1k.webp-7371b3cd024f24c5e5f9fee310063580.ctex"]
+dest_files=["res://.godot/imported/vintage_suitcase_vintage_suitcase_02_arm_1k.webp-7371b3cd024f24c5e5f9fee310063580.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

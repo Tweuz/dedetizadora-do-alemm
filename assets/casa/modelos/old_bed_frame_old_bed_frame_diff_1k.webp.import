@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://borilped5ortl"
-path="res://.godot/imported/old_bed_frame_old_bed_frame_diff_1k.webp-2575ae4034b7b55fa8874b8bc070a150.ctex"
+path.s3tc="res://.godot/imported/old_bed_frame_old_bed_frame_diff_1k.webp-2575ae4034b7b55fa8874b8bc070a150.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1cad37e35b66b0465ae88749a71632ea"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/old_bed_frame_old_bed_frame_diff_1k.webp"
-dest_files=["res://.godot/imported/old_bed_frame_old_bed_frame_diff_1k.webp-2575ae4034b7b55fa8874b8bc070a150.ctex"]
+dest_files=["res://.godot/imported/old_bed_frame_old_bed_frame_diff_1k.webp-2575ae4034b7b55fa8874b8bc070a150.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

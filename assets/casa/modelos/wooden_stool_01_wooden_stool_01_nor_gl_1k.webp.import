@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b58ttuo8ku7l3"
-path="res://.godot/imported/wooden_stool_01_wooden_stool_01_nor_gl_1k.webp-2a82c4c2d5b5292c04b327ed4e70abdb.ctex"
+path.s3tc="res://.godot/imported/wooden_stool_01_wooden_stool_01_nor_gl_1k.webp-2a82c4c2d5b5292c04b327ed4e70abdb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8ec9c6d9041e949c68ccebb79a7cb1e8"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wooden_stool_01_wooden_stool_01_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/wooden_stool_01_wooden_stool_01_nor_gl_1k.webp-2a82c4c2d5b5292c04b327ed4e70abdb.ctex"]
+dest_files=["res://.godot/imported/wooden_stool_01_wooden_stool_01_nor_gl_1k.webp-2a82c4c2d5b5292c04b327ed4e70abdb.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

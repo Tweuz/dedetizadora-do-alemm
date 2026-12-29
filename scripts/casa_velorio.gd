@@ -102,6 +102,7 @@ class Acc:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
+	var tg := PackedFloat32Array()
 
 var _acc: Dictionary = {}          # material -> Acc
 var _mats: Dictionary = {}
@@ -814,7 +815,7 @@ func _porta(nome: String, eixo: String, fixo: float, s0: float, s1: float, y0: f
 	p.largura = absf(s1 - s0) - 0.03
 	p.altura = ALT_PORTA - 0.03
 	p.abertura_graus = graus
-	p.material = _mat("porta")
+	p.material = _mat_porta()
 	var sinal := signf(s1 - s0)
 	if eixo == "x":
 		p.position = Vector3(s0 + 0.015 * sinal, y0 + 0.01, fixo)
@@ -1457,6 +1458,10 @@ func _mv_torto(nome: String, pos: Vector3, graus: Vector3, esc: float = 1.0, col
 	n.rotation_degrees = graus
 	n.scale = Vector3.ONE * esc
 	_moveis.add_child(n)
+	# objeto pequeno não faz sombra (as sombras das velas renderizam a cena 2x por luz: corta muito triângulo)
+	if _aabb(nome).size.length() * esc < 0.9:
+		for g in n.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if colide:
 		var ab := _aabb(nome)
 		if ab.size.length() * esc > 0.4:
@@ -1571,11 +1576,32 @@ func _face(mat: String, pts: Array, n: Vector3, uvs: Array = []) -> void:
 			q = uvs.duplicate()
 			q.reverse()
 	n = n.normalized()
+	# sem UV dada: projeção de caixa em coordenadas de mundo (1 unidade = 1 m; o material escala).
+	# Antes era triplanar no material: 3 leituras por textura em cada pixel (o mais caro da casa na GPU integrada).
+	var ax := absf(n.x)
+	var ay := absf(n.y)
+	var az := absf(n.z)
+	var tan_u: Vector3
+	var dir_v: Vector3
+	if ay >= ax and ay >= az:
+		tan_u = Vector3(1, 0, 0)
+		dir_v = Vector3(0, 0, 1)
+	elif ax >= az:
+		tan_u = Vector3(0, 0, -signf(n.x))
+		dir_v = Vector3(0, -1, 0)
+	else:
+		tan_u = Vector3(signf(n.z), 0, 0)
+		dir_v = Vector3(0, -1, 0)
+	var w := signf(n.cross(tan_u).dot(dir_v))
+	if w == 0.0:
+		w = 1.0
 	for i in range(1, p.size() - 1):
 		for k in [0, i, i + 1]:
-			a.v.append(p[k])
+			var pk: Vector3 = p[k]
+			a.v.append(pk)
 			a.n.append(n)
-			a.uv.append(q[k] if not q.is_empty() else Vector2.ZERO)
+			a.uv.append(q[k] if not q.is_empty() else Vector2(pk.dot(tan_u), pk.dot(dir_v)))
+			a.tg.append_array([tan_u.x, tan_u.y, tan_u.z, w])
 
 
 func _fechar_malhas() -> void:
@@ -1589,6 +1615,7 @@ func _fechar_malhas() -> void:
 		arr[Mesh.ARRAY_VERTEX] = a.v
 		arr[Mesh.ARRAY_NORMAL] = a.n
 		arr[Mesh.ARRAY_TEX_UV] = a.uv
+		arr[Mesh.ARRAY_TANGENT] = a.tg
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new()
@@ -1631,9 +1658,6 @@ func _mat(chave: String) -> Material:
 			m.normal_enabled = true
 			m.normal_texture = nm
 	if m.albedo_texture:
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_triplanar_sharpness = 4.0
 		m.uv1_scale = Vector3.ONE / float(d[2])
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	match chave:
@@ -1653,12 +1677,21 @@ func _mat(chave: String) -> Material:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.alpha_scissor_threshold = 0.35
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			m.uv1_triplanar = false
 			m.uv1_scale = Vector3.ONE
 		"cera":
 			m.subsurf_scatter_enabled = false
 			m.rim_enabled = false
 	_mats[chave] = m
+	return m
+
+
+## Folha da porta (BoxMesh: UV em grade 3x2, uma face inteira por textura de porta).
+func _mat_porta() -> Material:
+	if _mats.has("_porta_box"):
+		return _mats["_porta_box"]
+	var m := (_mat("porta") as StandardMaterial3D).duplicate() as StandardMaterial3D
+	m.uv1_scale = Vector3(3, 2, 1)
+	_mats["_porta_box"] = m
 	return m
 
 

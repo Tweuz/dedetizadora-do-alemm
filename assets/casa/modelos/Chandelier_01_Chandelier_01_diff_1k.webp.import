@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1ao71lqc607y"
-path="res://.godot/imported/Chandelier_01_Chandelier_01_diff_1k.webp-737efefda67bf57e41885d65aa6213d5.ctex"
+path.s3tc="res://.godot/imported/Chandelier_01_Chandelier_01_diff_1k.webp-737efefda67bf57e41885d65aa6213d5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "abcedde8667dfc857e9e7814837dab4a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/Chandelier_01_Chandelier_01_diff_1k.webp"
-dest_files=["res://.godot/imported/Chandelier_01_Chandelier_01_diff_1k.webp-737efefda67bf57e41885d65aa6213d5.ctex"]
+dest_files=["res://.godot/imported/Chandelier_01_Chandelier_01_diff_1k.webp-737efefda67bf57e41885d65aa6213d5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

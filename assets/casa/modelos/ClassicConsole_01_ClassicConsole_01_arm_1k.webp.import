@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://boar5138y7i4a"
-path="res://.godot/imported/ClassicConsole_01_ClassicConsole_01_arm_1k.webp-d27e5eab1da1bbed4677ffff77bef031.ctex"
+path.s3tc="res://.godot/imported/ClassicConsole_01_ClassicConsole_01_arm_1k.webp-d27e5eab1da1bbed4677ffff77bef031.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d6f09c900bcba9368cde71fac2f14ce9"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/ClassicConsole_01_ClassicConsole_01_arm_1k.webp"
-dest_files=["res://.godot/imported/ClassicConsole_01_ClassicConsole_01_arm_1k.webp-d27e5eab1da1bbed4677ffff77bef031.ctex"]
+dest_files=["res://.godot/imported/ClassicConsole_01_ClassicConsole_01_arm_1k.webp-d27e5eab1da1bbed4677ffff77bef031.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

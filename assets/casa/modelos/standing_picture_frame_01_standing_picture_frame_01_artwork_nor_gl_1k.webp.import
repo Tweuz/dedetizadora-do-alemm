@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2je2m5axfcif"
-path="res://.godot/imported/standing_picture_frame_01_standing_picture_frame_01_artwork_nor_gl_1k.webp-26e2c5fb9f32b13a3779679689659753.ctex"
+path.s3tc="res://.godot/imported/standing_picture_frame_01_standing_picture_frame_01_artwork_nor_gl_1k.webp-26e2c5fb9f32b13a3779679689659753.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "898d48b83da348dbe9b7c4de47d5d537"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/standing_picture_frame_01_standing_picture_frame_01_artwork_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/standing_picture_frame_01_standing_picture_frame_01_artwork_nor_gl_1k.webp-26e2c5fb9f32b13a3779679689659753.ctex"]
+dest_files=["res://.godot/imported/standing_picture_frame_01_standing_picture_frame_01_artwork_nor_gl_1k.webp-26e2c5fb9f32b13a3779679689659753.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

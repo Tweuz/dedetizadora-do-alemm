@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjvwn3yyx62au"
-path="res://.godot/imported/wine_barrel_01_wine_barrel_01_diff_1k.webp-d7363ff0ec1df134b60f64db4558cf4d.ctex"
+path.s3tc="res://.godot/imported/wine_barrel_01_wine_barrel_01_diff_1k.webp-d7363ff0ec1df134b60f64db4558cf4d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d4cf8f505e77c4c6c90de964baed7e3f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wine_barrel_01_wine_barrel_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wine_barrel_01_wine_barrel_01_diff_1k.webp-d7363ff0ec1df134b60f64db4558cf4d.ctex"]
+dest_files=["res://.godot/imported/wine_barrel_01_wine_barrel_01_diff_1k.webp-d7363ff0ec1df134b60f64db4558cf4d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

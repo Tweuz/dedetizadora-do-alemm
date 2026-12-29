@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvuj5pybvtjmp"
-path="res://.godot/imported/ArmChair_01_Armchair_01_diff_1k.webp-9a4e9042c474c817f9c314fdb1ed8a72.ctex"
+path.s3tc="res://.godot/imported/ArmChair_01_Armchair_01_diff_1k.webp-9a4e9042c474c817f9c314fdb1ed8a72.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "43def9b357abcfd23d9318258cdc519a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/ArmChair_01_Armchair_01_diff_1k.webp"
-dest_files=["res://.godot/imported/ArmChair_01_Armchair_01_diff_1k.webp-9a4e9042c474c817f9c314fdb1ed8a72.ctex"]
+dest_files=["res://.godot/imported/ArmChair_01_Armchair_01_diff_1k.webp-9a4e9042c474c817f9c314fdb1ed8a72.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

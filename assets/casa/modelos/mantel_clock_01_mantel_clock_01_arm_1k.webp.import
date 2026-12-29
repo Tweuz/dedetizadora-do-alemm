@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://x0yaqdxsf1kq"
-path="res://.godot/imported/mantel_clock_01_mantel_clock_01_arm_1k.webp-875baca7c9759da6dc08586c916f5bde.ctex"
+path.s3tc="res://.godot/imported/mantel_clock_01_mantel_clock_01_arm_1k.webp-875baca7c9759da6dc08586c916f5bde.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2e7d8dbbb6f82dc5a8c48571857b479e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/mantel_clock_01_mantel_clock_01_arm_1k.webp"
-dest_files=["res://.godot/imported/mantel_clock_01_mantel_clock_01_arm_1k.webp-875baca7c9759da6dc08586c916f5bde.ctex"]
+dest_files=["res://.godot/imported/mantel_clock_01_mantel_clock_01_arm_1k.webp-875baca7c9759da6dc08586c916f5bde.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgnrs6323l2xt"
-path="res://.godot/imported/wine_bottles_01_wine_bottles_01_label_ftero_vinea_01_arm_1k.webp-3880df3fd1bba1d070bd9c825ea3e2ea.ctex"
+path.s3tc="res://.godot/imported/wine_bottles_01_wine_bottles_01_label_ftero_vinea_01_arm_1k.webp-3880df3fd1bba1d070bd9c825ea3e2ea.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df5b09cd6e131480632145a4f7f3777d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wine_bottles_01_wine_bottles_01_label_ftero_vinea_01_arm_1k.webp"
-dest_files=["res://.godot/imported/wine_bottles_01_wine_bottles_01_label_ftero_vinea_01_arm_1k.webp-3880df3fd1bba1d070bd9c825ea3e2ea.ctex"]
+dest_files=["res://.godot/imported/wine_bottles_01_wine_bottles_01_label_ftero_vinea_01_arm_1k.webp-3880df3fd1bba1d070bd9c825ea3e2ea.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

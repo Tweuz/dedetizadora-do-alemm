@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgqpf6ef8s2dk"
-path="res://.godot/imported/brass_pot_01_brass_pot_01_arm_1k.webp-01ea3e2f1f453f94c9ed5203d9e1d75b.ctex"
+path.s3tc="res://.godot/imported/brass_pot_01_brass_pot_01_arm_1k.webp-01ea3e2f1f453f94c9ed5203d9e1d75b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "61ba78c29dde9b6584d54c113d908de6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/brass_pot_01_brass_pot_01_arm_1k.webp"
-dest_files=["res://.godot/imported/brass_pot_01_brass_pot_01_arm_1k.webp-01ea3e2f1f453f94c9ed5203d9e1d75b.ctex"]
+dest_files=["res://.godot/imported/brass_pot_01_brass_pot_01_arm_1k.webp-01ea3e2f1f453f94c9ed5203d9e1d75b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

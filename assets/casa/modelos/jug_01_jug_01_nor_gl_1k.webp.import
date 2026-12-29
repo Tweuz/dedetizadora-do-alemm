@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd14icrpsyj04"
-path="res://.godot/imported/jug_01_jug_01_nor_gl_1k.webp-8964ae48e10fd6ac2ab4ffe33c5cf664.ctex"
+path.s3tc="res://.godot/imported/jug_01_jug_01_nor_gl_1k.webp-8964ae48e10fd6ac2ab4ffe33c5cf664.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d220afcff585b4b95c83f2f79085c7df"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/jug_01_jug_01_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/jug_01_jug_01_nor_gl_1k.webp-8964ae48e10fd6ac2ab4ffe33c5cf664.ctex"]
+dest_files=["res://.godot/imported/jug_01_jug_01_nor_gl_1k.webp-8964ae48e10fd6ac2ab4ffe33c5cf664.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

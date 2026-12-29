@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bogcilk647vud"
-path="res://.godot/imported/hanging_picture_frame_02_hanging_picture_frame_02_artwork_roughness_1k.webp-6073ce7bfca925c6cd9d29086a09af21.ctex"
+path.s3tc="res://.godot/imported/hanging_picture_frame_02_hanging_picture_frame_02_artwork_roughness_1k.webp-6073ce7bfca925c6cd9d29086a09af21.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b427a33ec480fac23289de3ad2be9eca"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/hanging_picture_frame_02_hanging_picture_frame_02_artwork_roughness_1k.webp"
-dest_files=["res://.godot/imported/hanging_picture_frame_02_hanging_picture_frame_02_artwork_roughness_1k.webp-6073ce7bfca925c6cd9d29086a09af21.ctex"]
+dest_files=["res://.godot/imported/hanging_picture_frame_02_hanging_picture_frame_02_artwork_roughness_1k.webp-6073ce7bfca925c6cd9d29086a09af21.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

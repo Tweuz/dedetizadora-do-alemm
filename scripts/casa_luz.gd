@@ -66,6 +66,7 @@ func _criar(d: Array) -> void:
 	l.omni_attenuation = 1.4
 	l.light_specular = 0.35
 	l.shadow_bias = 0.06
+	l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID   # 2 passes em vez de 6 (cubo)
 	l.shadow_normal_bias = 1.5
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 22.0
@@ -93,8 +94,12 @@ func aplicar_qualidade() -> void:
 		l.shadow_enabled = quer and Config.sombras
 	var lua := get_node_or_null("Lua") as DirectionalLight3D
 	if lua:
-		lua.set_meta("sombra_base", Config.qualidade >= 1)
-		lua.shadow_enabled = Config.qualidade >= 1 and Config.sombras
+		# dentro da casa a sombra da lua quase não aparece: só no Alto
+		lua.set_meta("sombra_base", Config.qualidade >= 2)
+		lua.shadow_enabled = Config.qualidade >= 2 and Config.sombras
+	var we := get_node_or_null("AmbienteCasa") as WorldEnvironment
+	if we:
+		we.environment.ssao_enabled = Config.efeitos and Config.qualidade >= 2
 
 
 func _process(delta: float) -> void:
@@ -266,10 +271,11 @@ func _ambiente() -> void:
 	env.glow_hdr_threshold = 0.85
 	env.adjustment_enabled = true
 	env.adjustment_brightness = Config.brilho
-	env.ssao_enabled = Config.efeitos
+	env.ssao_enabled = Config.efeitos and Config.qualidade >= 2
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.6
 	we.environment = env
+	we.set_meta("ssao_so_alto", true)
 	add_child(we)
 	var lua := DirectionalLight3D.new()
 	lua.name = "Lua"

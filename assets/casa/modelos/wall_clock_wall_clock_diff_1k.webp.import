@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://15depq5fkqgb"
-path="res://.godot/imported/wall_clock_wall_clock_diff_1k.webp-aca4eba1bab38d3da6189d2c503033e4.ctex"
+path.s3tc="res://.godot/imported/wall_clock_wall_clock_diff_1k.webp-aca4eba1bab38d3da6189d2c503033e4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "38130bd8978cae587fe2b5f649fd50d6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wall_clock_wall_clock_diff_1k.webp"
-dest_files=["res://.godot/imported/wall_clock_wall_clock_diff_1k.webp-aca4eba1bab38d3da6189d2c503033e4.ctex"]
+dest_files=["res://.godot/imported/wall_clock_wall_clock_diff_1k.webp-aca4eba1bab38d3da6189d2c503033e4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

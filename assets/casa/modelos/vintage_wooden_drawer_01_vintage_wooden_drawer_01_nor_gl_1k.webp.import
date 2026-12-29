@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eqe5vuvfq4vv"
-path="res://.godot/imported/vintage_wooden_drawer_01_vintage_wooden_drawer_01_nor_gl_1k.webp-8b1169f1bef604245a55d380f7521443.ctex"
+path.s3tc="res://.godot/imported/vintage_wooden_drawer_01_vintage_wooden_drawer_01_nor_gl_1k.webp-8b1169f1bef604245a55d380f7521443.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec1cd88b7d543fd6a357c253b70ea830"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_wooden_drawer_01_vintage_wooden_drawer_01_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/vintage_wooden_drawer_01_vintage_wooden_drawer_01_nor_gl_1k.webp-8b1169f1bef604245a55d380f7521443.ctex"]
+dest_files=["res://.godot/imported/vintage_wooden_drawer_01_vintage_wooden_drawer_01_nor_gl_1k.webp-8b1169f1bef604245a55d380f7521443.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

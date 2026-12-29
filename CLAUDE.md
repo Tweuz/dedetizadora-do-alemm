@@ -204,3 +204,13 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Som do passo e pé andam juntos: `player.walk_step_interval`/`sprint_step_interval` = `RITMO_ANDAR`/`RITMO_CORRER` (mudar um, mudar o outro).
 - Sombra do próprio boneco no Médio/Alto; no Baixo, só a cápsula. Teste: tests/corpo_proprio.gd.
 - Relevo do chão: `texturas.FORCA_POR_TIPO` (terra/cascalho fracos; com 0,8 parecia gosma).
+
+## Vigília: casa de velório (rodada 16, Claude Code)
+- `scenes/casa_velorio.tscn` (`scripts/casa_velorio.gd`): casa montada por código (malha por material, UV de caixa em mundo, sem triplanar),
+  72 modelos Poly Haven em `assets/casa/modelos`, texturas PBR em `assets/casa/texturas` (os `.import` PRECISAM de mipmaps + VRAM comprimida;
+  copiar textura por fora do editor importa sem isso e derruba o FPS). Portas: `scripts/porta_casa.gd` (servidor manda).
+- Marcadores do contrato (grupos `spawn_jogador`, `chamado_*`, `ponto_observador`, `esconderijo`, `ponto_item`, `rota_cacador` com meta `ordem`,
+  `luz_piscar`) no nó `Marcadores`; navegação assada no servidor com agente 0,25 m (0,45 não passa nas portas). Teste: tests/casa_velorio.gd.
+- Luz `scripts/casa_luz.gd` (sombra: Baixo 0 / Médio 3 / Alto 7; SSAO da casa só no Alto, meta `ssao_so_alto`), som `scripts/casa_som.gd`
+  (`tocar_horas(n)`), pós `scripts/pos_processo.gd` (`Config.pos_processo`; também faz o PS1). Observador: `scenes/observador.tscn`
+  (`desvanecer(d)` -> `sumiu`). Relatório e FPS: docs/RELATORIO_RODADA_16.md.

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ydb4ntdfe30k"
-path="res://.godot/imported/WoodenChair_01_WoodenChair_01_arm_1k.webp-74216682caf7d1aa5fa3b472c924bf17.ctex"
+path.s3tc="res://.godot/imported/WoodenChair_01_WoodenChair_01_arm_1k.webp-74216682caf7d1aa5fa3b472c924bf17.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e424f4728a957a4b9fc7c3036cb545df"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/WoodenChair_01_WoodenChair_01_arm_1k.webp"
-dest_files=["res://.godot/imported/WoodenChair_01_WoodenChair_01_arm_1k.webp-74216682caf7d1aa5fa3b472c924bf17.ctex"]
+dest_files=["res://.godot/imported/WoodenChair_01_WoodenChair_01_arm_1k.webp-74216682caf7d1aa5fa3b472c924bf17.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

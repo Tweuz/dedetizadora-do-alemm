@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2nf17qc7hcem"
-path="res://.godot/imported/dining_table_dining_table_diff_1k.webp-8f0a670c73356c9aca75bf8938a8e3ea.ctex"
+path.s3tc="res://.godot/imported/dining_table_dining_table_diff_1k.webp-8f0a670c73356c9aca75bf8938a8e3ea.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b8e65da6ff3d312b0d42dc1f950d2aaa"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/dining_table_dining_table_diff_1k.webp"
-dest_files=["res://.godot/imported/dining_table_dining_table_diff_1k.webp-8f0a670c73356c9aca75bf8938a8e3ea.ctex"]
+dest_files=["res://.godot/imported/dining_table_dining_table_diff_1k.webp-8f0a670c73356c9aca75bf8938a8e3ea.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

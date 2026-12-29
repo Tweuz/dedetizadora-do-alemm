@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c83l46gtphvjk"
-path="res://.godot/imported/spinning_wheel_01_spinning_wheel_01_arm_1k.webp-aef694e3feec30f82d6c870b516cad5d.ctex"
+path.s3tc="res://.godot/imported/spinning_wheel_01_spinning_wheel_01_arm_1k.webp-aef694e3feec30f82d6c870b516cad5d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "12b4c9652b04d0ea06c6b3a3a3d21234"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/spinning_wheel_01_spinning_wheel_01_arm_1k.webp"
-dest_files=["res://.godot/imported/spinning_wheel_01_spinning_wheel_01_arm_1k.webp-aef694e3feec30f82d6c870b516cad5d.ctex"]
+dest_files=["res://.godot/imported/spinning_wheel_01_spinning_wheel_01_arm_1k.webp-aef694e3feec30f82d6c870b516cad5d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

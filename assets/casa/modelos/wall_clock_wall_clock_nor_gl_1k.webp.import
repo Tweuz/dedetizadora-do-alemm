@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4h0xswggk6m"
-path="res://.godot/imported/wall_clock_wall_clock_nor_gl_1k.webp-d06d254b27dd492ce73c79082740c1e6.ctex"
+path.s3tc="res://.godot/imported/wall_clock_wall_clock_nor_gl_1k.webp-d06d254b27dd492ce73c79082740c1e6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "359fa59e211fa55b1aae5980525c74fd"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wall_clock_wall_clock_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/wall_clock_wall_clock_nor_gl_1k.webp-d06d254b27dd492ce73c79082740c1e6.ctex"]
+dest_files=["res://.godot/imported/wall_clock_wall_clock_nor_gl_1k.webp-d06d254b27dd492ce73c79082740c1e6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

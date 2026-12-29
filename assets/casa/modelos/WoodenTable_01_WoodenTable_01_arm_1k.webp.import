@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://sd16ie6m1kfg"
-path="res://.godot/imported/WoodenTable_01_WoodenTable_01_arm_1k.webp-1b474a424cc98e177ffc65d620d66688.ctex"
+path.s3tc="res://.godot/imported/WoodenTable_01_WoodenTable_01_arm_1k.webp-1b474a424cc98e177ffc65d620d66688.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8c9020720fa64e2dd99324dfa3e36569"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/WoodenTable_01_WoodenTable_01_arm_1k.webp"
-dest_files=["res://.godot/imported/WoodenTable_01_WoodenTable_01_arm_1k.webp-1b474a424cc98e177ffc65d620d66688.ctex"]
+dest_files=["res://.godot/imported/WoodenTable_01_WoodenTable_01_arm_1k.webp-1b474a424cc98e177ffc65d620d66688.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

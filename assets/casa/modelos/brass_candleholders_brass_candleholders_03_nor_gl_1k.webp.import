@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fkc2t62mqj5v"
-path="res://.godot/imported/brass_candleholders_brass_candleholders_03_nor_gl_1k.webp-57d5c0924194b80a9ffec76a181ad38b.ctex"
+path.s3tc="res://.godot/imported/brass_candleholders_brass_candleholders_03_nor_gl_1k.webp-57d5c0924194b80a9ffec76a181ad38b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d6caa15f9f68250f9ef995e07d831d4b"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/brass_candleholders_brass_candleholders_03_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/brass_candleholders_brass_candleholders_03_nor_gl_1k.webp-57d5c0924194b80a9ffec76a181ad38b.ctex"]
+dest_files=["res://.godot/imported/brass_candleholders_brass_candleholders_03_nor_gl_1k.webp-57d5c0924194b80a9ffec76a181ad38b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

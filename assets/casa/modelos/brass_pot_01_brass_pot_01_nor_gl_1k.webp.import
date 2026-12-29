@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cf080teu1f35j"
-path="res://.godot/imported/brass_pot_01_brass_pot_01_nor_gl_1k.webp-92b90cc0a2df25a86d4c43f1fa2a057f.ctex"
+path.s3tc="res://.godot/imported/brass_pot_01_brass_pot_01_nor_gl_1k.webp-92b90cc0a2df25a86d4c43f1fa2a057f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "043fa3c4aa74a6d2d704fa9b8380657b"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/brass_pot_01_brass_pot_01_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/brass_pot_01_brass_pot_01_nor_gl_1k.webp-92b90cc0a2df25a86d4c43f1fa2a057f.ctex"]
+dest_files=["res://.godot/imported/brass_pot_01_brass_pot_01_nor_gl_1k.webp-92b90cc0a2df25a86d4c43f1fa2a057f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

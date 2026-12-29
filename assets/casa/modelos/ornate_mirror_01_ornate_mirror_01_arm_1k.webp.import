@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmlu2htm57cv8"
-path="res://.godot/imported/ornate_mirror_01_ornate_mirror_01_arm_1k.webp-6db96ae7105f3ee58c5b74f7396a9378.ctex"
+path.s3tc="res://.godot/imported/ornate_mirror_01_ornate_mirror_01_arm_1k.webp-6db96ae7105f3ee58c5b74f7396a9378.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bbdd4e2742f064696cd64f99c462387f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/ornate_mirror_01_ornate_mirror_01_arm_1k.webp"
-dest_files=["res://.godot/imported/ornate_mirror_01_ornate_mirror_01_arm_1k.webp-6db96ae7105f3ee58c5b74f7396a9378.ctex"]
+dest_files=["res://.godot/imported/ornate_mirror_01_ornate_mirror_01_arm_1k.webp-6db96ae7105f3ee58c5b74f7396a9378.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

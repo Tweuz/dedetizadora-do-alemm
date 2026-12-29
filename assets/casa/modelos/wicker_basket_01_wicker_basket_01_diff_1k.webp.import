@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctl3po3geywra"
-path="res://.godot/imported/wicker_basket_01_wicker_basket_01_diff_1k.webp-f9860502344a9ec1ade19718ab34ce5e.ctex"
+path.s3tc="res://.godot/imported/wicker_basket_01_wicker_basket_01_diff_1k.webp-f9860502344a9ec1ade19718ab34ce5e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7576f9ffe07260a5d6a227f1a0ded025"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wicker_basket_01_wicker_basket_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wicker_basket_01_wicker_basket_01_diff_1k.webp-f9860502344a9ec1ade19718ab34ce5e.ctex"]
+dest_files=["res://.godot/imported/wicker_basket_01_wicker_basket_01_diff_1k.webp-f9860502344a9ec1ade19718ab34ce5e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

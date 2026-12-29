@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7c231ldwp57x"
-path="res://.godot/imported/wooden_bucket_01_wooden_bucket_01_diff_1k.webp-551bc9c94aa33fa65b029436a4188f8e.ctex"
+path.s3tc="res://.godot/imported/wooden_bucket_01_wooden_bucket_01_diff_1k.webp-551bc9c94aa33fa65b029436a4188f8e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bb9f07116ed5a362e0efd4da50776658"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wooden_bucket_01_wooden_bucket_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wooden_bucket_01_wooden_bucket_01_diff_1k.webp-551bc9c94aa33fa65b029436a4188f8e.ctex"]
+dest_files=["res://.godot/imported/wooden_bucket_01_wooden_bucket_01_diff_1k.webp-551bc9c94aa33fa65b029436a4188f8e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

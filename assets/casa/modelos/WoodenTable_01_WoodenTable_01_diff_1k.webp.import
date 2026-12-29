@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0uyt3rkqdy2g"
-path="res://.godot/imported/WoodenTable_01_WoodenTable_01_diff_1k.webp-33416855ce188daaa1921d0b5c811941.ctex"
+path.s3tc="res://.godot/imported/WoodenTable_01_WoodenTable_01_diff_1k.webp-33416855ce188daaa1921d0b5c811941.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8d2b201cf1563715262e4931891b00d3"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/WoodenTable_01_WoodenTable_01_diff_1k.webp"
-dest_files=["res://.godot/imported/WoodenTable_01_WoodenTable_01_diff_1k.webp-33416855ce188daaa1921d0b5c811941.ctex"]
+dest_files=["res://.godot/imported/WoodenTable_01_WoodenTable_01_diff_1k.webp-33416855ce188daaa1921d0b5c811941.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

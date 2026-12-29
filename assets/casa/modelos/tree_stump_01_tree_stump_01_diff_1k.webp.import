@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2bcsxlfeux6p"
-path="res://.godot/imported/tree_stump_01_tree_stump_01_diff_1k.webp-c2cb66cb6517afe364fddcb99f0d7bfc.ctex"
+path.s3tc="res://.godot/imported/tree_stump_01_tree_stump_01_diff_1k.webp-c2cb66cb6517afe364fddcb99f0d7bfc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a127dda4d3b6141920c83e20affdb9b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/tree_stump_01_tree_stump_01_diff_1k.webp"
-dest_files=["res://.godot/imported/tree_stump_01_tree_stump_01_diff_1k.webp-c2cb66cb6517afe364fddcb99f0d7bfc.ctex"]
+dest_files=["res://.godot/imported/tree_stump_01_tree_stump_01_diff_1k.webp-c2cb66cb6517afe364fddcb99f0d7bfc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

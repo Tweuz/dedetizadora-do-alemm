@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7cv16jpcy74"
-path="res://.godot/imported/vintage_day_bed_vintage_day_bed_nor_gl_1k.webp-bccca2b2bb4625ed29f04a5067e9fba6.ctex"
+path.s3tc="res://.godot/imported/vintage_day_bed_vintage_day_bed_nor_gl_1k.webp-bccca2b2bb4625ed29f04a5067e9fba6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "869d2709e615fe8db8b74e12b9feec51"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_day_bed_vintage_day_bed_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/vintage_day_bed_vintage_day_bed_nor_gl_1k.webp-bccca2b2bb4625ed29f04a5067e9fba6.ctex"]
+dest_files=["res://.godot/imported/vintage_day_bed_vintage_day_bed_nor_gl_1k.webp-bccca2b2bb4625ed29f04a5067e9fba6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

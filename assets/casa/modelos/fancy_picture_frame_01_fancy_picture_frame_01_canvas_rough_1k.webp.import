@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciw1bm3savhai"
-path="res://.godot/imported/fancy_picture_frame_01_fancy_picture_frame_01_canvas_rough_1k.webp-527f3e6d5128e909b7d975868b2d1d54.ctex"
+path.s3tc="res://.godot/imported/fancy_picture_frame_01_fancy_picture_frame_01_canvas_rough_1k.webp-527f3e6d5128e909b7d975868b2d1d54.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f542cea72e81bbcfe47c2b5d52bda1e0"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/fancy_picture_frame_01_fancy_picture_frame_01_canvas_rough_1k.webp"
-dest_files=["res://.godot/imported/fancy_picture_frame_01_fancy_picture_frame_01_canvas_rough_1k.webp-527f3e6d5128e909b7d975868b2d1d54.ctex"]
+dest_files=["res://.godot/imported/fancy_picture_frame_01_fancy_picture_frame_01_canvas_rough_1k.webp-527f3e6d5128e909b7d975868b2d1d54.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn83iulu5ne1p"
-path="res://.godot/imported/dining_chair_02_dining_chair_02_arm_1k.webp-3cc694e62eeaa9e22ffae97c7b34907e.ctex"
+path.s3tc="res://.godot/imported/dining_chair_02_dining_chair_02_arm_1k.webp-3cc694e62eeaa9e22ffae97c7b34907e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2cff1a188a2628931cefb21326b03972"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/dining_chair_02_dining_chair_02_arm_1k.webp"
-dest_files=["res://.godot/imported/dining_chair_02_dining_chair_02_arm_1k.webp-3cc694e62eeaa9e22ffae97c7b34907e.ctex"]
+dest_files=["res://.godot/imported/dining_chair_02_dining_chair_02_arm_1k.webp-3cc694e62eeaa9e22ffae97c7b34907e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

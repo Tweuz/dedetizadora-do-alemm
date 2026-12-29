@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0gqlbwo5xnow"
-path="res://.godot/imported/vintage_oil_lamp_vintage_oil_lamp_flame_diff_1k.webp-2364a65c5ff6b52c3f49a8dfe72fbbb5.ctex"
+path.s3tc="res://.godot/imported/vintage_oil_lamp_vintage_oil_lamp_flame_diff_1k.webp-2364a65c5ff6b52c3f49a8dfe72fbbb5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df5af4628bb13d2afc68510130046201"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_oil_lamp_vintage_oil_lamp_flame_diff_1k.webp"
-dest_files=["res://.godot/imported/vintage_oil_lamp_vintage_oil_lamp_flame_diff_1k.webp-2364a65c5ff6b52c3f49a8dfe72fbbb5.ctex"]
+dest_files=["res://.godot/imported/vintage_oil_lamp_vintage_oil_lamp_flame_diff_1k.webp-2364a65c5ff6b52c3f49a8dfe72fbbb5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

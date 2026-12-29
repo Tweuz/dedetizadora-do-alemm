@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drlsh251h1wer"
-path="res://.godot/imported/wine_bottles_01_wine_bottles_01_diff_1k.webp-01c7fecb67501de6bf8a944bb3f22a3f.ctex"
+path.s3tc="res://.godot/imported/wine_bottles_01_wine_bottles_01_diff_1k.webp-01c7fecb67501de6bf8a944bb3f22a3f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e9833309bff93c909f8e25b0d70e9063"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wine_bottles_01_wine_bottles_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wine_bottles_01_wine_bottles_01_diff_1k.webp-01c7fecb67501de6bf8a944bb3f22a3f.ctex"]
+dest_files=["res://.godot/imported/wine_bottles_01_wine_bottles_01_diff_1k.webp-01c7fecb67501de6bf8a944bb3f22a3f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

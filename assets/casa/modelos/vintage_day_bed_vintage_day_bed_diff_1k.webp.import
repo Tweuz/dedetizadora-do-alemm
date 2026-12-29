@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bccks3uy3qmm4"
-path="res://.godot/imported/vintage_day_bed_vintage_day_bed_diff_1k.webp-b4418c8fd9466b86d44d2d0ad0be319e.ctex"
+path.s3tc="res://.godot/imported/vintage_day_bed_vintage_day_bed_diff_1k.webp-b4418c8fd9466b86d44d2d0ad0be319e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f1b5711155091661269eefa96769400d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_day_bed_vintage_day_bed_diff_1k.webp"
-dest_files=["res://.godot/imported/vintage_day_bed_vintage_day_bed_diff_1k.webp-b4418c8fd9466b86d44d2d0ad0be319e.ctex"]
+dest_files=["res://.godot/imported/vintage_day_bed_vintage_day_bed_diff_1k.webp-b4418c8fd9466b86d44d2d0ad0be319e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

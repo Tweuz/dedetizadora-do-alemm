@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buq5iffon175o"
-path="res://.godot/imported/Sofa_01_Sofa_01_nor_gl_1k.webp-613e7ec0d9d7fb4fb575d7adc9d7c687.ctex"
+path.s3tc="res://.godot/imported/Sofa_01_Sofa_01_nor_gl_1k.webp-613e7ec0d9d7fb4fb575d7adc9d7c687.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "724bb177750ce80e4a45452d9dfd4037"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/Sofa_01_Sofa_01_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/Sofa_01_Sofa_01_nor_gl_1k.webp-613e7ec0d9d7fb4fb575d7adc9d7c687.ctex"]
+dest_files=["res://.godot/imported/Sofa_01_Sofa_01_nor_gl_1k.webp-613e7ec0d9d7fb4fb575d7adc9d7c687.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

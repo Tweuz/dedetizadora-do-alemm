@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gv0ukxu56uch"
-path="res://.godot/imported/vintage_crutches_01_vintage_crutches_01_diff_1k.webp-9b45ccc9d1839a9ef8316db66c71adaa.ctex"
+path.s3tc="res://.godot/imported/vintage_crutches_01_vintage_crutches_01_diff_1k.webp-9b45ccc9d1839a9ef8316db66c71adaa.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "555dc3408c961d18d8922009c6237ba8"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_crutches_01_vintage_crutches_01_diff_1k.webp"
-dest_files=["res://.godot/imported/vintage_crutches_01_vintage_crutches_01_diff_1k.webp-9b45ccc9d1839a9ef8316db66c71adaa.ctex"]
+dest_files=["res://.godot/imported/vintage_crutches_01_vintage_crutches_01_diff_1k.webp-9b45ccc9d1839a9ef8316db66c71adaa.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dckbr7njf7ox3"
-path="res://.godot/imported/wine_bottles_01_wine_bottles_01_label_intertwine_01_diff_1k.webp-550c45e005c4d2ea4d40bdd816da764c.ctex"
+path.s3tc="res://.godot/imported/wine_bottles_01_wine_bottles_01_label_intertwine_01_diff_1k.webp-550c45e005c4d2ea4d40bdd816da764c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "49653746fa6401118ee2e7ef44ce9a0d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wine_bottles_01_wine_bottles_01_label_intertwine_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wine_bottles_01_wine_bottles_01_label_intertwine_01_diff_1k.webp-550c45e005c4d2ea4d40bdd816da764c.ctex"]
+dest_files=["res://.godot/imported/wine_bottles_01_wine_bottles_01_label_intertwine_01_diff_1k.webp-550c45e005c4d2ea4d40bdd816da764c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

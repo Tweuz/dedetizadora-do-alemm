@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cas3ma6jjxc5a"
-path="res://.godot/imported/rusted_spade_01_rusted_spade_01_diff_1k.webp-5e7540830d69aa687ebc559b50667ea4.ctex"
+path.s3tc="res://.godot/imported/rusted_spade_01_rusted_spade_01_diff_1k.webp-5e7540830d69aa687ebc559b50667ea4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "57bb62834d483c85a4f3bb74e67678ea"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/rusted_spade_01_rusted_spade_01_diff_1k.webp"
-dest_files=["res://.godot/imported/rusted_spade_01_rusted_spade_01_diff_1k.webp-5e7540830d69aa687ebc559b50667ea4.ctex"]
+dest_files=["res://.godot/imported/rusted_spade_01_rusted_spade_01_diff_1k.webp-5e7540830d69aa687ebc559b50667ea4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

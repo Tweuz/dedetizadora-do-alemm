@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bocejax4341sk"
-path="res://.godot/imported/GothicCommode_01_GothicCommode_01_arm_1k.webp-dd6e83d9f011767e0b70c66fe835094a.ctex"
+path.s3tc="res://.godot/imported/GothicCommode_01_GothicCommode_01_arm_1k.webp-dd6e83d9f011767e0b70c66fe835094a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "351884aff99d7f0769bef726cf174a28"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/GothicCommode_01_GothicCommode_01_arm_1k.webp"
-dest_files=["res://.godot/imported/GothicCommode_01_GothicCommode_01_arm_1k.webp-dd6e83d9f011767e0b70c66fe835094a.ctex"]
+dest_files=["res://.godot/imported/GothicCommode_01_GothicCommode_01_arm_1k.webp-dd6e83d9f011767e0b70c66fe835094a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

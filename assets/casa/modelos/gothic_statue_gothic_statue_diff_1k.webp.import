@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ojyui6j8ebo0"
-path="res://.godot/imported/gothic_statue_gothic_statue_diff_1k.webp-e14bf778dad21d3d294f09290a9972d1.ctex"
+path.s3tc="res://.godot/imported/gothic_statue_gothic_statue_diff_1k.webp-e14bf778dad21d3d294f09290a9972d1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "afb9237ad43d434c7a59351fae2c0c9b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/gothic_statue_gothic_statue_diff_1k.webp"
-dest_files=["res://.godot/imported/gothic_statue_gothic_statue_diff_1k.webp-e14bf778dad21d3d294f09290a9972d1.ctex"]
+dest_files=["res://.godot/imported/gothic_statue_gothic_statue_diff_1k.webp-e14bf778dad21d3d294f09290a9972d1.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

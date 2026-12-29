@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsabks83q40he"
-path="res://.godot/imported/tea_set_01_tea_set_01_arm_1k.webp-fca259678f64828bdf8457513230486f.ctex"
+path.s3tc="res://.godot/imported/tea_set_01_tea_set_01_arm_1k.webp-fca259678f64828bdf8457513230486f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "93c0aedf50ebdf00c85cf76214005a50"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/tea_set_01_tea_set_01_arm_1k.webp"
-dest_files=["res://.godot/imported/tea_set_01_tea_set_01_arm_1k.webp-fca259678f64828bdf8457513230486f.ctex"]
+dest_files=["res://.godot/imported/tea_set_01_tea_set_01_arm_1k.webp-fca259678f64828bdf8457513230486f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

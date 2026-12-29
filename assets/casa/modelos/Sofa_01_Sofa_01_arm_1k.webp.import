@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2qh7w8xhssqp"
-path="res://.godot/imported/Sofa_01_Sofa_01_arm_1k.webp-74c8e26e0839d456e9b77c61d530f8b5.ctex"
+path.s3tc="res://.godot/imported/Sofa_01_Sofa_01_arm_1k.webp-74c8e26e0839d456e9b77c61d530f8b5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8443b66e6ea0f9a5c82fb968ea40c0f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/Sofa_01_Sofa_01_arm_1k.webp"
-dest_files=["res://.godot/imported/Sofa_01_Sofa_01_arm_1k.webp-74c8e26e0839d456e9b77c61d530f8b5.ctex"]
+dest_files=["res://.godot/imported/Sofa_01_Sofa_01_arm_1k.webp-74c8e26e0839d456e9b77c61d530f8b5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

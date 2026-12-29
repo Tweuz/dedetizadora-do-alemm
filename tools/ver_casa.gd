@@ -49,7 +49,9 @@ func _initialize() -> void:
 		modo = args[1]
 	if args.size() > 2:
 		Config.carregar()
-		Config.qualidade = int(args[2])
+		Config.aplicar_preset(int(args[2]))
+		Config.tela_cheia = false   # medir na resolução pedida (o save do jogador pode estar em tela cheia)
+		Config.vsync = false
 		Config.aplicar(self)
 	medir = args.size() > 3 and args[3] == "fps"
 	DirAccess.make_dir_recursive_absolute(pasta)

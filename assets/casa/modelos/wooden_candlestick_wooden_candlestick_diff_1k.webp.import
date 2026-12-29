@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dryhe4yh3yrd6"
-path="res://.godot/imported/wooden_candlestick_wooden_candlestick_diff_1k.webp-2bbe8dc114d0fb6287ed61686b9f250a.ctex"
+path.s3tc="res://.godot/imported/wooden_candlestick_wooden_candlestick_diff_1k.webp-2bbe8dc114d0fb6287ed61686b9f250a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8fbbc255372111f188b0a7a9750b98d9"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wooden_candlestick_wooden_candlestick_diff_1k.webp"
-dest_files=["res://.godot/imported/wooden_candlestick_wooden_candlestick_diff_1k.webp-2bbe8dc114d0fb6287ed61686b9f250a.ctex"]
+dest_files=["res://.godot/imported/wooden_candlestick_wooden_candlestick_diff_1k.webp-2bbe8dc114d0fb6287ed61686b9f250a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

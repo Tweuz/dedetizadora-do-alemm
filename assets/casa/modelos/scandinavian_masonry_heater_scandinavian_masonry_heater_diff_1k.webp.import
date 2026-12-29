@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6c5y0qvax3e3"
-path="res://.godot/imported/scandinavian_masonry_heater_scandinavian_masonry_heater_diff_1k.webp-9dca71691b4c915eeafbc2a3f869b6a0.ctex"
+path.s3tc="res://.godot/imported/scandinavian_masonry_heater_scandinavian_masonry_heater_diff_1k.webp-9dca71691b4c915eeafbc2a3f869b6a0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8573e82a9933fb74e6a2f281eac558d6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/scandinavian_masonry_heater_scandinavian_masonry_heater_diff_1k.webp"
-dest_files=["res://.godot/imported/scandinavian_masonry_heater_scandinavian_masonry_heater_diff_1k.webp-9dca71691b4c915eeafbc2a3f869b6a0.ctex"]
+dest_files=["res://.godot/imported/scandinavian_masonry_heater_scandinavian_masonry_heater_diff_1k.webp-9dca71691b4c915eeafbc2a3f869b6a0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

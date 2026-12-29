@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://coanpo7qbbu4i"
-path="res://.godot/imported/wooden_crate_01_wooden_crate_01_diff_1k.webp-0118543c1acfbc2d8b4eadb174bd13d4.ctex"
+path.s3tc="res://.godot/imported/wooden_crate_01_wooden_crate_01_diff_1k.webp-0118543c1acfbc2d8b4eadb174bd13d4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "58f5daabc6500b7131fef3a46b3c1418"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wooden_crate_01_wooden_crate_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wooden_crate_01_wooden_crate_01_diff_1k.webp-0118543c1acfbc2d8b4eadb174bd13d4.ctex"]
+dest_files=["res://.godot/imported/wooden_crate_01_wooden_crate_01_diff_1k.webp-0118543c1acfbc2d8b4eadb174bd13d4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

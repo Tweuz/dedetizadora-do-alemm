@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btqdcxuj1h1bx"
-path="res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.webp-733dfba9471ba82b1a487ab77e3e322b.ctex"
+path.s3tc="res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.webp-733dfba9471ba82b1a487ab77e3e322b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a969f0dcbf9cfe756286eec97d9c9875"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/marble_bust_01_marble_bust_01_rough_1k.webp"
-dest_files=["res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.webp-733dfba9471ba82b1a487ab77e3e322b.ctex"]
+dest_files=["res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.webp-733dfba9471ba82b1a487ab77e3e322b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

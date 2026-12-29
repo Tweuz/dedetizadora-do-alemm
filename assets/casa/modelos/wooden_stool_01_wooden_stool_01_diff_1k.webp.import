@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d14bm8dvd0ery"
-path="res://.godot/imported/wooden_stool_01_wooden_stool_01_diff_1k.webp-2c996b2df896d170ecbe005f597bf1de.ctex"
+path.s3tc="res://.godot/imported/wooden_stool_01_wooden_stool_01_diff_1k.webp-2c996b2df896d170ecbe005f597bf1de.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cd38199895c6bb25013f3ab9ef54af2f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wooden_stool_01_wooden_stool_01_diff_1k.webp"
-dest_files=["res://.godot/imported/wooden_stool_01_wooden_stool_01_diff_1k.webp-2c996b2df896d170ecbe005f597bf1de.ctex"]
+dest_files=["res://.godot/imported/wooden_stool_01_wooden_stool_01_diff_1k.webp-2c996b2df896d170ecbe005f597bf1de.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

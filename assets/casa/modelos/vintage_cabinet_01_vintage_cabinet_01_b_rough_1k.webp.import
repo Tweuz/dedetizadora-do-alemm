@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtov85817crp6"
-path="res://.godot/imported/vintage_cabinet_01_vintage_cabinet_01_b_rough_1k.webp-fe9cf4009595368fcfe285ef92e06f49.ctex"
+path.s3tc="res://.godot/imported/vintage_cabinet_01_vintage_cabinet_01_b_rough_1k.webp-fe9cf4009595368fcfe285ef92e06f49.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ab3a9f180a00ad0e647a2eb92fc8cc5d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_cabinet_01_vintage_cabinet_01_b_rough_1k.webp"
-dest_files=["res://.godot/imported/vintage_cabinet_01_vintage_cabinet_01_b_rough_1k.webp-fe9cf4009595368fcfe285ef92e06f49.ctex"]
+dest_files=["res://.godot/imported/vintage_cabinet_01_vintage_cabinet_01_b_rough_1k.webp-fe9cf4009595368fcfe285ef92e06f49.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

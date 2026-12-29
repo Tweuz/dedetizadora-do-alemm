@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0dwdagto04re"
-path="res://.godot/imported/wooden_candlestick_wooden_candlestick_nor_gl_1k.webp-7f2ed2d8d444dfe9c16c087f0b77d5b1.ctex"
+path.s3tc="res://.godot/imported/wooden_candlestick_wooden_candlestick_nor_gl_1k.webp-7f2ed2d8d444dfe9c16c087f0b77d5b1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "266367f7f0035844cf363c0b2303ef00"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/wooden_candlestick_wooden_candlestick_nor_gl_1k.webp"
-dest_files=["res://.godot/imported/wooden_candlestick_wooden_candlestick_nor_gl_1k.webp-7f2ed2d8d444dfe9c16c087f0b77d5b1.ctex"]
+dest_files=["res://.godot/imported/wooden_candlestick_wooden_candlestick_nor_gl_1k.webp-7f2ed2d8d444dfe9c16c087f0b77d5b1.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

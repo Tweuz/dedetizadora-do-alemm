@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://venjwcrmxhv4"
-path="res://.godot/imported/vintage_grandfather_clock_01_vintage_grandfather_clock_01_diff_1k.webp-24e63b6b86bc6271d2806dedf106064f.ctex"
+path.s3tc="res://.godot/imported/vintage_grandfather_clock_01_vintage_grandfather_clock_01_diff_1k.webp-24e63b6b86bc6271d2806dedf106064f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e4f6f4ce75a1dbaeb4dc42093fd4627e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/vintage_grandfather_clock_01_vintage_grandfather_clock_01_diff_1k.webp"
-dest_files=["res://.godot/imported/vintage_grandfather_clock_01_vintage_grandfather_clock_01_diff_1k.webp-24e63b6b86bc6271d2806dedf106064f.ctex"]
+dest_files=["res://.godot/imported/vintage_grandfather_clock_01_vintage_grandfather_clock_01_diff_1k.webp-24e63b6b86bc6271d2806dedf106064f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

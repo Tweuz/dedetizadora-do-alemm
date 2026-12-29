@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di1603fx7h8qo"
-path="res://.godot/imported/pot_enamel_01_pot_enamel_01_arm_1k.webp-bdb41819ef0c3240838f9f162b099321.ctex"
+path.s3tc="res://.godot/imported/pot_enamel_01_pot_enamel_01_arm_1k.webp-bdb41819ef0c3240838f9f162b099321.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "587a69b0c003e99e438f3f6e55e44224"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/pot_enamel_01_pot_enamel_01_arm_1k.webp"
-dest_files=["res://.godot/imported/pot_enamel_01_pot_enamel_01_arm_1k.webp-bdb41819ef0c3240838f9f162b099321.ctex"]
+dest_files=["res://.godot/imported/pot_enamel_01_pot_enamel_01_arm_1k.webp-bdb41819ef0c3240838f9f162b099321.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tug53jetwim5"
-path="res://.godot/imported/dead_tree_trunk_dead_tree_trunk_arm_1k.webp-2bd87c44c722f0f477d66eddf7d5c0cb.ctex"
+path.s3tc="res://.godot/imported/dead_tree_trunk_dead_tree_trunk_arm_1k.webp-2bd87c44c722f0f477d66eddf7d5c0cb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7c721ef994ff038e7cad8d9e18e5a896"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/casa/modelos/dead_tree_trunk_dead_tree_trunk_arm_1k.webp"
-dest_files=["res://.godot/imported/dead_tree_trunk_dead_tree_trunk_arm_1k.webp-2bd87c44c722f0f477d66eddf7d5c0cb.ctex"]
+dest_files=["res://.godot/imported/dead_tree_trunk_dead_tree_trunk_arm_1k.webp-2bd87c44c722f0f477d66eddf7d5c0cb.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
