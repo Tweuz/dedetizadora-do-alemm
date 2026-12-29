@@ -17,6 +17,7 @@ const ObsLogica := preload("res://scripts/observador_logica.gd")
 const SoundBank := preload("res://scripts/sound_bank.gd")
 const Interagivel := preload("res://scripts/interagivel.gd")
 const ObsCena := preload("res://scenes/observador.tscn")
+const CasaVelorio := preload("res://scripts/casa_velorio.gd")
 
 signal hora_mudou(hora: int)
 signal chamado_novo(tipo: String)
@@ -60,6 +61,7 @@ var _obs_pos: Vector3 = Vector3.ZERO
 var _agenda_obs: Dictionary = {}
 var _rezar: Dictionary = {}
 var _agua: Dictionary = {}          # peer -> tempo correndo com a água (-1 = sem água)
+var _capela_apagada: bool = false   # velas da capela: apagam no chamado e só voltam quando ele é cumprido
 var _pos_ant: Dictionary = {}
 var _vel: Dictionary = {}
 var _vel_t: Dictionary = {}
@@ -102,6 +104,8 @@ func _enviar_chamados(peer: int) -> void:
 		if tipo == "velas":
 			for i in _vela_acesa:
 				_rpc_vela.rpc_id(peer, i)
+	if _capela_apagada:
+		_rpc_capela.rpc_id(peer, false)
 	if obs.estado == ObsLogica.Estado.ENCARANDO:
 		var j: Node3D = _jogador(obs.alvo)
 		_rpc_obs_aparecer.rpc_id(peer, _obs_pos, j.global_position if j else _obs_pos + Vector3(0, 0, 1))
@@ -528,6 +532,9 @@ func _novo_chamado(tipo: String) -> void:
 	if tipo == "agua":
 		for p in _jogadores_vivos():
 			_agua[int(str(p.name))] = -1.0
+	if tipo == "velas":
+		_capela_apagada = true
+		_rpc_capela.rpc(false)
 	print("[NOITE] chamado novo: %s em %v" % [tipo, lugar["centro"]])
 	chamado_novo.emit(tipo)
 	_rpc_montar_chamado.rpc(tipo, lugar["centro"], lugar["extra"])
@@ -569,6 +576,12 @@ func _rpc_montar_chamado(tipo: String, centro: Vector3, extra: Vector3) -> void:
 	var nos: Array = []
 	match tipo:
 		"velas":
+			if _luzes_da_casa():
+				# na casa as velas são os três castiçais altos na frente do caixão
+				for i in 3:
+					nos.append(_criar_inter("ch_vela_%d" % i, "Acender a vela", centro + Vector3(-1.45 + 1.45 * i, 0, -0.6), Vector3(1.1, 1.9, 1.1), 0.95))
+				_interativos[tipo] = nos
+				return
 			var offs := [Vector3(-1.3, 0, 0), Vector3(0, 0, 1.1), Vector3(1.3, 0, 0)]
 			for i in 3:
 				var v := _criar_inter("ch_vela_%d" % i, "Acender a vela", centro + offs[i])
@@ -583,13 +596,26 @@ func _rpc_montar_chamado(tipo: String, centro: Vector3, extra: Vector3) -> void:
 			nos.append(_criar_inter("ch_agua_altar", "Entregar a água benta", extra))
 	_interativos[tipo] = nos
 
-func _criar_inter(id: String, texto: String, pos: Vector3) -> Node3D:
+func _luzes_da_casa() -> Node:
+	return get_parent().get_node_or_null("CasaVelorio/Luzes") if get_parent() else null
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_capela(acesas: bool) -> void:
+	var l: Node = _luzes_da_casa()
+	if l == null:
+		return
+	l.velas_do_comodo("capela", CasaVelorio.CAPELA, acesas)
+	_tocar_som("res://audio/efeitos/vela_%s.ogg" % ("acende" if acesas else "apaga"), Vector3(5.0, 1.6, -2.6), 0.0, true)
+
+func _criar_inter(id: String, texto: String, pos: Vector3, area := Vector3(1.6, 1.6, 1.6), area_y := 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.set_script(Interagivel)
 	n.set("id", id)
 	n.set("prompt_text", texto)
+	n.set("area_size", area)
 	n.position = pos
 	add_child(n)
+	n.get_node("InteractionArea").position.y = area_y
 	return n
 
 func _malha(pai: Node3D, r_topo: float, r_base: float, altura: float, y: float, cor: Color) -> MeshInstance3D:
@@ -634,6 +660,9 @@ func _concluir(tipo: String) -> void:
 		return
 	var peer_obs: int = 0
 	_limpar_chamado(tipo)
+	if tipo == "velas":
+		_capela_apagada = false
+		_rpc_capela.rpc(true)
 	print("[NOITE] chamado cumprido: %s" % tipo)
 	chamado_concluido.emit(tipo)
 	_rpc_aviso.rpc("Cumprido: %s" % Catalogo.CHAMADOS[tipo]["nome"], 3.0)
@@ -713,12 +742,23 @@ func _rpc_vela(i: int) -> void:
 		luz.omni_range = 6.0
 		luz.position = Vector3(0, 0.5, 0)
 		nos[i].add_child(luz)
+		nos[i].set("enabled", false)
+		var casa: Node = _luzes_da_casa()
+		if casa:
+			luz.position.y = 1.72
+			luz.light_energy = 0.9
+			luz.omni_range = 5.0
+			var ch: MeshInstance3D = casa.nova_chama()
+			ch.position = Vector3(0, 1.655, 0)
+			ch.visible = true
+			nos[i].add_child(ch)
+			_tocar_som("res://audio/efeitos/vela_acende.ogg", nos[i].global_position + Vector3(0, 1.6, 0), 0.0, true)
+			return
 		var chama := _malha(nos[i], 0.002, 0.014, 0.07, 0.36, Color(1.0, 0.75, 0.35))
 		var m := chama.material_override as StandardMaterial3D
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = Color(1.0, 0.8, 0.45)
 		chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		nos[i].set("enabled", false)
 
 func _pedido_rezar(peer: int, jogador: Node3D) -> void:
 	if not chamados.has("rezar") or _rezar.has(peer):

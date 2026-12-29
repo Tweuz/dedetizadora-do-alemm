@@ -162,6 +162,21 @@ func _chamas_visuais(velas: Array) -> void:
 		_chamas.append(m)
 
 
+## Apaga ou acende as velas de um cômodo (o chamado das velas apaga a capela, noite.gd). `area` = planta do cômodo.
+func velas_do_comodo(comodo: String, area: Rect2, acesas: bool) -> void:
+	for l in luzes:
+		if l.get_meta("comodo") == comodo:
+			l.visible = acesas
+	for c in _chamas:
+		if c.position.y > 0.0 and c.position.y < 3.3 and area.has_point(Vector2(c.position.x, c.position.z)):
+			c.visible = acesas
+
+
+## Uma chama igual às da casa, para pôr em outro nó.
+func nova_chama() -> MeshInstance3D:
+	return _chamas[0].duplicate() as MeshInstance3D
+
+
 func _textura_chama() -> Texture2D:
 	var w := 32
 	var h := 64

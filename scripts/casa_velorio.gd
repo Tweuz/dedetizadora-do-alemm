@@ -674,7 +674,7 @@ func _marcadores() -> void:
 	for p: Vector3 in [Vector3(-0.8, yt, 4.8), Vector3(0.8, yt, 4.8), Vector3(-0.8, yt, 3.6), Vector3(0.8, yt, 3.6)]:
 		_marcador(raiz, "spawn_jogador", p, p + Vector3(0, 0, -1))
 	# --- chamados (onde a tarefa acontece; o marcador olha para o objeto)
-	_marcador(raiz, "chamado_velas", Vector3(5.0, yt, -4.75), Vector3(5.0, yt, -5.6))
+	_marcador(raiz, "chamado_velas", Vector3(5.0, yt, -1.2), Vector3(5.0, yt, -1.8))
 	_marcador(raiz, "chamado_sino", SINO + Vector3(0, 0, 0.9), SINO)
 	_marcador(raiz, "chamado_espelhos", Vector3(4.7, yc, -1.0), Vector3(4.7, yc, 0))
 	_marcador(raiz, "chamado_fusiveis", Vector3(2.9, yp, -3.96), Vector3(2.0, yp, -3.96))
@@ -903,8 +903,8 @@ func _mobiliar_terreo() -> void:
 	for vx: float in [4.66, 5.0, 5.34]:
 		_vela_pura(Vector3(vx, cy + 1.0 + 0.6, -5.6))
 	_caixao(Vector3(5.0, cy, -2.6))
-	for c: Vector3 in [Vector3(3.55, cy, -3.4), Vector3(6.45, cy, -3.4), Vector3(3.55, cy, -1.8), Vector3(6.45, cy, -1.8)]:
-		_castical_alto(c)
+	for c: Vector3 in [Vector3(3.55, cy, -3.4), Vector3(6.45, cy, -3.4), Vector3(3.55, cy, -1.8), Vector3(5.0, cy, -1.8), Vector3(6.45, cy, -1.8)]:
+		_castical_alto(c)   # os três da frente (z -1,8) são os do chamado das velas (noite.gd)
 	_coroa(Vector3(3.05, cy, -4.6), 35)
 	_coroa(Vector3(7.35, cy, -3.3), -60)
 	_retrato_morto(Vector3(7.3, cy, -1.4), -100)

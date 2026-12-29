@@ -11,7 +11,7 @@ const CHAMADOS := {
 		"nome": "Acender as velas do velório",
 		"grupo": "chamado_velas",
 		"limite": 150.0,
-		"dica": "As velas da capela se apagaram. Acenda as três, atrás do caixão.",
+		"dica": "As velas da capela se apagaram. Acenda as três na frente do caixão.",
 		"pronto": true,
 	},
 	"rezar": {
