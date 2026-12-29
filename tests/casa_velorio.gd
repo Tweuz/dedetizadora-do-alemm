@@ -82,6 +82,17 @@ func _marcadores() -> void:
 		if l.get_meta("sombra_base"):
 			com_sombra += 1
 	_ok(com_sombra <= 7, "luzes com sombra (qualidade atual): %d" % com_sombra)
+	# som de ambiente em 3D
+	var som := casa.get_node_or_null("Som")
+	_ok(som != null and som.find_children("*", "AudioStreamPlayer3D", false, false).size() >= 9, "som em 3D")
+	var tocando := 0
+	for p in som.find_children("*", "AudioStreamPlayer3D", false, false):
+		if p.playing:
+			tocando += 1
+	_ok(tocando >= 5, "vento e relógio tocando (%d)" % tocando)
+	for i in range(1, 7):
+		_ok(ResourceLoader.exists("res://audio/casa/badalada_%d.ogg" % i), "badalada %d" % i)
+	_ok(som.has_method("tocar_horas"), "tocar_horas()")
 	# observador, chamados e esconderijos alcançáveis (perto da malha)
 	var longe := []
 	for g in ["ponto_observador", "chamado_velas", "chamado_sino", "chamado_espelhos", "chamado_fusiveis",

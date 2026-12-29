@@ -97,6 +97,12 @@ Baixadas em 1k; cor (`_diff`), normal OpenGL (`_nor`) e AO/aspereza/metal (`_arm
 
 Manchas de sujeira (Decal) e chamas: geradas por código (`casa_velorio._textura_mancha`, `casa_luz._textura_chama`).
 
+## Casa de velório: sons (`audio/casa/`) — rodada 16
+
+Síntese própria (`tools/gerar_sons_casa.py`, numpy/scipy), sem material de terceiros: vento nas frestas, rangidos
+de madeira, goteiras, tique-taque do relógio, 6 badaladas do sino das horas (parciais de sino de bronze com eco
+diferente em cada uma), porta abrindo e fechando. Uso livre no jogo.
+
 ## Modelos dos itens
 Feitos por código (`scripts/item_modelos.gd`), arte original do projeto, sem material de terceiros além das texturas
 CC0 acima (ferro, madeira).
