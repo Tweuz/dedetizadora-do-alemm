@@ -333,6 +333,10 @@ func _amanhecer() -> void:
 		_limpar_chamado(tipo)
 	ativa = false
 	print("[NOITE] Amanheceu.")
+	# O padre some com o sol: solto, ele ainda pegava alguém nos segundos antes da tela final
+	var g: Node = get_tree().get_first_node_in_group("ghost") if is_inside_tree() else null
+	if g and g.get("current_phase") != null:
+		g.set("current_phase", 0)   # 0 = CALM: parado, invisível, sem colisão
 	amanheceu.emit()
 	_rpc_amanheceu.rpc()
 
