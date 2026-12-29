@@ -235,3 +235,10 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
 - Amanhecer: `ui/tela_fim.gd.amanheceu()` (AMANHECEU + jogar de novo/menu/sair). Tela de morte é a de sempre.
 - Testes: `tests/noite_casa.gd`, par `tests/mp_casa_host.gd` + `tests/mp_casa_client.gd`.
 - Falta: efeito da `pressao` no padre, chamados que usam os marcadores `chamado_sino/espelhos/fusiveis/radio`, loja/dinheiro, voz do Observador, escolha entre o filtro velho e o novo (na casa só o novo liga).
+
+### Rodada 17: testes da Vigília (Claude Code)
+- Robô `tests/robo.gd` (anda pelos comandos de verdade). `noite_solo`, `noite_captura` e `noite_soak` rodam com `--fixed-fps 60`; grupo: `mp_grupo_host.gd -- N [tardio]` + `mp_grupo_client.gd -- Nome`; `mp_soak_host`, `mp_fps_host`. Todos usam a porta 7777: um de cada vez.
+- Escadas: a laje passa 0,1 m da borda, então a rampa termina 0,1 m antes (`casa_velorio._escada`); mexeu na escada, rode `noite_solo`.
+- Na casa o padre usa cápsula 0,26 x 1,7, pé no chão (`_chao_off` 0) e `path_desired_distance` 0,25 (`Noite.preparar_padre`); a malha tem raio 0,3 e degrau 0,1.
+- Velocidade do jogador na noite: janelas de 0,25 s (`_atualizar_jogadores`). Nome do cliente: `network_manager._nomes`.
+- Pendente (docs/RELATORIO_RODADA_17.md): barulho de andar alto demais na casa, sem jaula nem esconderijo na casa, `tocar_horas` não é chamado.
