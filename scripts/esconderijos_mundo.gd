@@ -49,6 +49,8 @@ func _ready() -> void:
 	for c in CAMADAS_Y:
 		_cand.append([])
 
+const ALTURA_OLHO := 1.6   # Head do player.tscn
+
 # Vigília: usa os marcadores "esconderijo" da casa (já fora da passagem), sem varrer a casa
 func _montar_dos_marcadores() -> void:
 	var k := 0
@@ -60,6 +62,10 @@ func _montar_dos_marcadores() -> void:
 		f.y = 0.0
 		f = f.normalized()
 		var lug := {"pos": mk.global_position, "frente": f, "yaw": atan2(-f.x, -f.z), "id": "esc_%d" % k}
+		# quem se esconde fica na altura do móvel (o player põe o olho 1,6 m acima da posição dele)
+		var olho: Vector2 = mk.get_meta("olho", Vector2(0.0, 1.65))
+		lug["dentro"] = mk.global_position + f * olho.x + Vector3(0, olho.y - ALTURA_OLHO, 0)
+		lug["saida"] = mk.get_meta("saida", mk.global_position + f * 1.1)
 		k += 1
 		lugares.append(lug)
 		_construir(lug)
@@ -217,9 +223,9 @@ func _construir(l: Dictionary) -> void:
 		inter0.set("id", l.id)
 		inter0.set("prompt_text", "Esconder-se")
 		inter0.set("area_size", Vector3(1.2, 1.8, 0.9))
-		inter0.position = Vector3(0, 1.0, -0.8)
-		inter0.set_meta("dentro", (l.pos as Vector3) + Vector3(0, 0.05, 0))
-		inter0.set_meta("frente_pos", (l.pos as Vector3) + (l.frente as Vector3) * 1.1)
+		inter0.position = Vector3(0, 1.0, -0.3)   # em cima do móvel: de dentro da área a mira não pega
+		inter0.set_meta("dentro", l.dentro)
+		inter0.set_meta("frente_pos", l.saida)
 		inter0.set_meta("yaw", l.yaw)
 		raiz.add_child(inter0)
 		return
@@ -416,9 +422,36 @@ func _process_visual(dt: float) -> void:
 					_portas(a, 1.1, 0.3, 0.35)
 					_tocar(a, SOM_PORTA, -2.0)
 			_antes[p] = k
+			if modo_casa and p.is_multiplayer_authority():
+				_mostrar_fresta(k)
 		if p.is_multiplayer_authority():
 			local = p
 	_som_de_dentro(local, dt)
+
+# Fresta por onde o próprio jogador espia (a câmera fica parada enquanto ele está escondido)
+var _fresta: MeshInstance3D = null
+
+func _mostrar_fresta(k: int) -> void:
+	if _fresta == null:
+		_fresta = MeshInstance3D.new()
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_caixa(st, Vector3(0, 0.6, -0.2), Vector3(2.4, 1.0, 0.002), 0.0)     # de cima até 0,1 acima do olho
+		_caixa(st, Vector3(0, -0.57, -0.2), Vector3(2.4, 1.0, 0.002), 0.0)   # de baixo até 0,07 abaixo
+		for s: int in [-1, 1]:
+			_caixa(st, Vector3(s * 0.83, 0, -0.2), Vector3(1.1, 0.4, 0.002), 0.0)
+		_fresta.mesh = st.commit()
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.012, 0.01, 0.009)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_fresta.material_override = mat
+		_fresta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_fresta)
+	_fresta.visible = k >= 0 and k < lugares.size()
+	if _fresta.visible:
+		var l: Dictionary = lugares[k]
+		_fresta.global_transform = Transform3D(Basis(Vector3.UP, float(l.yaw)), (l.dentro as Vector3) + Vector3(0, ALTURA_OLHO, 0))
 
 func _som_de_dentro(p: Node, dt: float) -> void:
 	var dentro: bool = p != null and int(p.get("escondido_em")) >= 0 and p.get("is_dead") != true

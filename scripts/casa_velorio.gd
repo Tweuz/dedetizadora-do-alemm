@@ -702,20 +702,23 @@ func _marcadores() -> void:
 	]
 	for o: Array in obs:
 		_marcador(raiz, "ponto_observador", o[0], o[1])
-	# --- esconderijos (centro do móvel/vão; olham para fora)
+	# --- esconderijos: [centro do móvel, para onde olha, olho, saída]. O olho de quem está escondido fica a `x` m do
+	# centro (para a frente) e a `y` m do chão; a saída é onde a pessoa reaparece e onde o padre para (chão livre).
 	var esc := [
-		[Vector3(-2.67, yc, 1.2), Vector3(-5, yc, 1.2)],        # guarda-roupa do casal
-		[Vector3(-2.45, yt, -4.4), Vector3(-5, yt, -4.4)],      # cristaleira da cozinha
-		[Vector3(-4.0, yc, -5.25), Vector3(-4, yc, -3)],        # móvel coberto na rouparia
-		[Vector3(5.0, yt, -2.6), Vector3(5, yt, -5)],           # debaixo da essa do caixão (entra pelo pé/fundo, longe das velas da frente)
-		[Vector3(7.45, yc, -1.75), Vector3(5, yc, -1.75)],      # banheira
-		[Vector3(-7.4, yp, 2.2), Vector3(-5, yp, 2.2)],         # caixote militar do depósito
-		[Vector3(7.1, yp, -2.4), Vector3(4, yp, -2.4)],         # atrás da caldeira
-		[Vector3(6.5, yc, 1.1), Vector3(6.5, yc, 3)],           # debaixo da cama do falecido
-		[Vector3(-7.0, yp, 5.0), Vector3(-5, yp, 3)],           # entre os barris
+		[Vector3(-2.67, yc, 1.2), Vector3(-5, yc, 1.2), Vector2(0.5, 1.5), Vector3(-3.77, yc, 1.2)],       # guarda-roupa do casal
+		[Vector3(-2.45, yt, -4.4), Vector3(-5, yt, -4.4), Vector2(0.35, 1.5), Vector3(-3.55, yt, -4.4)],   # cristaleira da cozinha
+		[Vector3(-4.0, yc, -5.25), Vector3(-4, yc, -3), Vector2(0.2, 1.45), Vector3(-4.5, yc, -4.45)],     # móvel coberto na rouparia
+		[Vector3(5.0, yt, -2.6), Vector3(5, yt, -5), Vector2(0.48, 0.4), Vector3(5.0, yt, -3.7)],          # debaixo da essa do caixão (pelos fundos, longe das velas)
+		[Vector3(7.45, yc, -1.75), Vector3(5, yc, -1.75), Vector2(0.05, 0.85), Vector3(6.45, yc, -1.75)],  # deitado na banheira, olhando por cima da borda
+		[Vector3(-7.4, yp, 2.2), Vector3(-5, yp, 2.2), Vector2(0.45, 0.35), Vector3(-6.4, yp, 2.2)],       # caixote militar do depósito
+		[Vector3(7.1, yp, -2.4), Vector3(7.1, yp, 0), Vector2(0.0, 1.4), Vector3(7.1, yp, -1.4)],          # atrás da caldeira (o vão entre ela e a parede)
+		[Vector3(6.5, yc, 1.1), Vector3(5, yc, 1.1), Vector2(0.5, 0.25), Vector3(5.5, yc, 1.1)],           # debaixo da cama do falecido (pela lateral)
+		[Vector3(-7.0, yp, 5.0), Vector3(-5, yp, 3), Vector2(0.3, 0.95), Vector3(-6.4, yp, 4.2)],          # entre os barris
 	]
 	for e: Array in esc:
-		_marcador(raiz, "esconderijo", e[0], e[1])
+		var me := _marcador(raiz, "esconderijo", e[0], e[1])
+		me.set_meta("olho", e[2])
+		me.set_meta("saida", e[3])
 	# --- pontos de item (em cima de móveis ou no chão)
 	var itens := [
 		Vector3(1.62, yt + 0.95, 0.9), Vector3(-2.42, yt + 1.21, 1.15), Vector3(-5.3, yt + 0.41, 3.6),

@@ -201,7 +201,7 @@ func _process(dt: float) -> void:
 		cansado_vis = _p.get("cansado") == true
 		if not PROPRIO_VISIVEL:
 			return
-	visible = _p.get("is_dead") != true
+	visible = _p.get("is_dead") != true and int(_p.get("escondido_em")) < 0   # escondido: senão ficava em pé atravessando o móvel
 	_medir(dt)
 	if not visible or not _p.is_visible_in_tree():
 		return

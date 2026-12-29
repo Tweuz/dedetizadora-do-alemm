@@ -255,3 +255,9 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
   (`casa_luz.velas_do_comodo`) quando o chamado abre; só `_concluir` reacende (falhou = fica escura). `_capela_apagada` vai para quem entra no meio.
 - Balde: `scripts/balde_mao.gd`. O servidor compara `_agua` com `_baldes` e manda `_rpc_baldes(peers)`; nunca mexer no balde direto. Mão: `corpo_jogador.com_balde`.
 - Testes de rede em paralelo: copiar o projeto para uma pasta temporária e trocar `PORT` no network_manager da cópia.
+
+### Esconderijos da casa: posição e vista (Claude Code)
+- Cada marcador `esconderijo` tem as metas `olho` (Vector2: metros à frente do centro, altura do chão) e `saida` (onde a pessoa reaparece e o padre para; tem que ser chão livre).
+  `dentro` = olho - 1,6 m, então a posição do jogador escondido pode ficar abaixo do piso (normal, ele está sem colisor).
+- `esconderijos_mundo._mostrar_fresta`: fresta escura só para quem está escondido. O boneco some em `corpo_jogador` (`escondido_em`).
+- Teste: `tests/esconderijo_casa.gd` (com tela e `FOTOS=<pasta>` salva o que o escondido enxerga).
