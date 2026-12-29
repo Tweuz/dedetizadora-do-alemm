@@ -353,13 +353,25 @@ func _construir_principal() -> void:
 	var tit := _rotulo("DEDETIZADORA\nDO ALÉM", 54, COR_SANGUE_CLARO)
 	c.add_child(tit)
 	c.add_child(_espaco(34))
-	var b_solo := _botao("JOGAR SOLO")
+	var b_noite := _botao("NOVA NOITE (VIGÍLIA) SOLO")
+	b_noite.pressed.connect(func() -> void:
+		_modo_solo = true
+		Engine.set_meta("modo_noite", true)
+		_mostrar("dificuldade"))
+	var b_noite_g := _botao("NOVA NOITE (VIGÍLIA) EM GRUPO")
+	b_noite_g.pressed.connect(func() -> void:
+		_modo_solo = false
+		Engine.set_meta("modo_noite", true)
+		_mostrar("dificuldade"))
+	var b_solo := _botao("JOGAR SOLO (HISTÓRIA ANTIGA)")
 	b_solo.pressed.connect(func() -> void:
 		_modo_solo = true
+		Engine.set_meta("modo_noite", false)
 		_mostrar("dificuldade"))
-	var b_jogar := _botao("JOGAR EM GRUPO")
+	var b_jogar := _botao("JOGAR EM GRUPO (HISTÓRIA ANTIGA)")
 	b_jogar.pressed.connect(func() -> void:
 		_modo_solo = false
+		Engine.set_meta("modo_noite", false)
 		_mostrar("dificuldade"))
 	var b_convidar := _botao("CONVIDAR AMIGOS")
 	b_convidar.pressed.connect(_convidar_amigos)
@@ -369,7 +381,7 @@ func _construir_principal() -> void:
 	b_cred.pressed.connect(func() -> void: _mostrar("creditos"))
 	var b_sair := _botao("SAIR")
 	b_sair.pressed.connect(func() -> void: get_tree().quit())
-	for b in [b_solo, b_jogar, b_convidar, b_conf, b_cred, b_sair]:
+	for b in [b_noite, b_noite_g, b_solo, b_jogar, b_convidar, b_conf, b_cred, b_sair]:
 		c.add_child(b)
 		_botoes_acao.append(b)
 

@@ -574,6 +574,32 @@ func _fim_da_cena() -> void:
 		caixa.queue_free()
 		_opcoes_final())
 
+var _titulo_final: String = "FIM"
+
+# Vigília: chegou o amanhecer (chamado pelo nó Noite em todos os PCs)
+func amanheceu() -> void:
+	if _em_final:
+		return
+	_em_final = true
+	_ativo = false
+	if _tw:
+		_tw.kill()
+	_limpar()
+	_raiz.visible = true
+	_titulo_final = "AMANHECEU"
+	_travar_jogador(true)
+	if _fade == null or not is_instance_valid(_fade):
+		_fade = ColorRect.new()
+		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_raiz.add_child(_fade)
+	_fade.color = Color(0.95, 0.9, 0.8, 0.0)
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 3.0)
+	tw.tween_callback(func() -> void: _fade.color = Color(0, 0, 0, 1))
+	tw.tween_interval(0.8)
+	tw.tween_callback(_opcoes_final)
+
 func _opcoes_final() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	for f in _faixas:
@@ -587,7 +613,7 @@ func _opcoes_final() -> void:
 	c.add_theme_constant_override("separation", 6)
 	c.custom_minimum_size = Vector2(380, 0)
 	_raiz.add_child(c)
-	var tit := _rotulo("FIM", 64, COR_SANGUE_CLARO)
+	var tit := _rotulo(_titulo_final, 64, COR_SANGUE_CLARO)
 	tit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(tit)
 	var b1 := _botao("JOGAR DE NOVO", 24)

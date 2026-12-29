@@ -225,3 +225,13 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
 - Regras da noite: `nao_correr` (correr faz barulho que o padre ouve), `nao_sozinho` (só com 2+; sozinho 45 s chama o Observador).
 - Testes: `tests/noite_logica.gd`, `tests/noite_jogo.gd`, par `tests/mp_noite_host.gd` + `tests/mp_noite_client.gd` (rede).
 - Ainda NÃO feito: menu "Nova noite", efeito da `pressao` no padre, loja/dinheiro, chamados com a casa nova, vitória/derrota integradas ao fim da partida, voz do Observador.
+
+### Vigília jogável (casa na partida)
+- Menu principal: "NOVA NOITE (VIGÍLIA) SOLO / EM GRUPO" (liga `Engine.meta modo_noite`; `godot -- --noite` faz o mesmo). Os botões antigos viram "HISTÓRIA ANTIGA" e desligam o modo.
+- `Noite.iniciar()` com `monta_casa`: tela de carregamento, remove Cemiterio/Abertura/WorldEnvironment/DirectionalLight/VisualPolish, instancia `scenes/casa_velorio.tscn`, põe os `rota_cacador` no grupo `patrol_points` e cria o marcador `ghost_vigil` na cripta. Só depois os jogadores nascem (em `spawn_jogador`) e o padre dorme na cripta até a 1ª badalada (`Noite.preparar_padre`).
+- Cliente que entra: `Noite.preparar_cliente` manda montar a casa, espera `_rpc_mundo_pronto` e só então `network_manager._concluir_entrada` faz ele nascer.
+- Padre abre e destranca as portas da casa ao chegar perto (`Noite._tick_portas`); porta aberta não tem colisão (`porta_casa._aplicar`). Navegação da casa: raio 0,3 e células de 0,1 (com 0,4 o vão da escada do porão fecha; teste `tests/noite_casa.gd`).
+- Pilhas: 9/7/5 no início (casual/médio/pesadelo) e mais 2/1/1 a cada hora, nos `ponto_item`.
+- Amanhecer: `ui/tela_fim.gd.amanheceu()` (AMANHECEU + jogar de novo/menu/sair). Tela de morte é a de sempre.
+- Testes: `tests/noite_casa.gd`, par `tests/mp_casa_host.gd` + `tests/mp_casa_client.gd`.
+- Falta: efeito da `pressao` no padre, chamados que usam os marcadores `chamado_sino/espelhos/fusiveis/radio`, loja/dinheiro, voz do Observador, escolha entre o filtro velho e o novo (na casa só o novo liga).

@@ -645,10 +645,10 @@ func _assar_navegacao() -> void:
 	regiao = NavigationRegion3D.new()
 	regiao.name = "Navegacao"
 	var nm := NavigationMesh.new()
-	nm.cell_size = 0.25
-	nm.cell_height = 0.25
+	nm.cell_size = 0.1          # fino: o raio de 0,3 cabe nas portas de 1,07 m (raio 0,4 fecha o vão da escada do porão; 0,3 liga a casa toda: tests/noite_casa.gd)
+	nm.cell_height = 0.1
 	nm.agent_height = 1.75
-	nm.agent_radius = 0.25
+	nm.agent_radius = 0.3
 	nm.agent_max_climb = 0.3
 	nm.agent_max_slope = 40.0
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS

@@ -26,6 +26,8 @@ signal amanheceu
 signal pressao_mudou(nivel: int)
 signal luzes_piscaram
 signal evento_disparado(id: String, alvo: int)
+signal mundo_pronto_sinal
+signal cliente_pronto(peer: int)
 
 const HORAS := 6
 const PRIMEIRA_BADALADA := 60.0
@@ -35,6 +37,8 @@ const REZAR_TEMPO := 8.0
 const VEL_CORRENDO := 4.8                 # m/s (andar é 3,5; correr é 6)
 
 var ativa: bool = false
+var monta_casa: bool = false        # modo Vigília completo: troca o cemitério pela casa (menu "Nova noite")
+var mundo_pronto: bool = false
 var hora: int = 0
 var t_noite: float = 0.0
 var t_prox: float = PRIMEIRA_BADALADA
@@ -70,6 +74,7 @@ var _interativos: Dictionary = {}   # tipo -> Array de nós
 var _hud: Label = null
 var _hud_lista: Array = []          # [{nome, restante}]
 var _hud_hora: int = 0
+var _carregando: CanvasLayer = null
 
 func _ready() -> void:
 	_montar_hud()
@@ -77,10 +82,12 @@ func _ready() -> void:
 
 # Pedido por argumento de linha de comando: godot -- --noite
 static func modo_noite_pedido() -> bool:
-	return "--noite" in OS.get_cmdline_user_args() or "--noite" in OS.get_cmdline_args()
+	return "--noite" in OS.get_cmdline_user_args() or "--noite" in OS.get_cmdline_args() \
+		or (Engine.has_meta("modo_noite") and Engine.get_meta("modo_noite") == true)
 
 func _on_peer_connected(peer: int) -> void:
-	if ativa and multiplayer.is_server():
+	# Com a casa: quem recebe o estado é o preparar_cliente (depois de montar o mundo lá)
+	if ativa and multiplayer.is_server() and not monta_casa:
 		_rpc_estado.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
 
 # ==============================================================================
@@ -90,6 +97,10 @@ func _on_peer_connected(peer: int) -> void:
 func iniciar(sem: int, dif: int, modo_solo: bool) -> void:
 	if not multiplayer.is_server():
 		return
+	if monta_casa:
+		await _montar_mundo()
+		mundo_pronto = true
+		mundo_pronto_sinal.emit()
 	semente = sem if sem != 0 else randi() % 900000 + 100000
 	dificuldade = clampi(dif, 0, 2)
 	solo = modo_solo
@@ -109,7 +120,109 @@ func iniciar(sem: int, dif: int, modo_solo: bool) -> void:
 	obs = ObsLogica.new()
 	ativa = true
 	print("[NOITE] semente=%d dif=%d solo=%s regra=%s fila=%s" % [semente, dificuldade, solo, regra, _fila.slice(0, 6)])
+	if monta_casa:
+		_spawn_pilhas(PILHAS_INICIO[dificuldade])
 	_rpc_estado.rpc(semente, regra, dificuldade, 0, [])
+
+# ==============================================================================
+# MUNDO: a casa no lugar do cemitério (só no modo Vigília completo)
+# ==============================================================================
+
+const PILHAS_INICIO := [9, 7, 5]
+const PILHAS_POR_HORA := [2, 1, 1]
+
+func _montar_mundo() -> void:
+	_tela_carregando(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var main: Node = get_parent()
+	for nome in ["Cemiterio", "Abertura", "WorldEnvironment", "DirectionalLight3D", "VisualPolish"]:
+		var n: Node = main.get_node_or_null(nome)
+		if n:
+			main.remove_child(n)
+			n.free()
+	var casa: Node = load("res://scenes/casa_velorio.tscn").instantiate()
+	casa.name = "CasaVelorio"
+	main.add_child(casa)
+	# O padre patrulha pela rota da casa e dorme na cripta até a 1ª badalada
+	for m in get_tree().get_nodes_in_group("rota_cacador"):
+		m.add_to_group("patrol_points")
+	var vigia := Marker3D.new()
+	vigia.name = "VigiaPadre"
+	casa.add_child(vigia)
+	vigia.position = Vector3(-5.0, -2.8, -3.0)
+	vigia.add_to_group("ghost_vigil")
+	_tela_carregando(false)
+	print("[NOITE] casa montada.")
+
+func _tela_carregando(ligar: bool) -> void:
+	if not ligar:
+		if _carregando and is_instance_valid(_carregando):
+			_carregando.queue_free()
+		_carregando = null
+		return
+	_carregando = CanvasLayer.new()
+	_carregando.layer = 100
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 1)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_carregando.add_child(fundo)
+	var l := Label.new()
+	l.text = "Preparando a vigília..."
+	l.set_anchors_preset(Control.PRESET_CENTER)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.grow_vertical = Control.GROW_DIRECTION_BOTH
+	l.add_theme_font_size_override("font_size", 28)
+	l.add_theme_color_override("font_color", Color(0.7, 0.6, 0.5))
+	_carregando.add_child(l)
+	add_child(_carregando)
+
+# Depois que o servidor e o fantasma existem: o padre dorme na cripta até 1h
+func preparar_padre() -> void:
+	var g: Node = get_tree().get_first_node_in_group("ghost")
+	if g and g.has_method("_start_vigil"):
+		g.set("_gate_clock_started", true)
+		g._start_vigil()
+
+# Servidor: um cliente entrou. Manda montar a casa, espera ele ficar pronto e só então ele nasce.
+func preparar_cliente(peer: int) -> void:
+	if monta_casa and not mundo_pronto:
+		await mundo_pronto_sinal
+	if monta_casa:
+		_rpc_montar_mundo.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
+		while true:
+			var quem: int = await cliente_pronto
+			if quem == peer:
+				break
+	var nm: Node = get_parent()
+	if nm and nm.has_method("_concluir_entrada"):
+		nm._concluir_entrada(peer)
+	_rpc_estado.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_montar_mundo(sem: int, r: String, dif: int, h: int, lista: Array) -> void:
+	monta_casa = true
+	await _montar_mundo()
+	mundo_pronto = true
+	_rpc_mundo_pronto.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_mundo_pronto() -> void:
+	if multiplayer.is_server():
+		cliente_pronto.emit(multiplayer.get_remote_sender_id())
+
+# Pilhas da lanterna nos pontos de item da casa (sem pilha a lanterna morre)
+func _spawn_pilhas(qtd: int) -> void:
+	var pontos: Array = get_tree().get_nodes_in_group("ponto_item")
+	if pontos.is_empty():
+		return
+	var ordem: Array = pontos.duplicate()
+	Catalogo._embaralhar(ordem, _rng)
+	var nm: Node = get_parent()
+	for i in mini(qtd, ordem.size()):
+		var pos: Vector3 = (ordem[i] as Node3D).global_position + Vector3(0, 0.12, 0)
+		if nm and nm.has_method("spawn_item_in_world"):
+			nm.spawn_item_in_world("pilha", "Pilha", pos, Color(0.2, 0.7, 0.3))
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_estado(sem: int, r: String, dif: int, h: int, lista: Array) -> void:
@@ -157,6 +270,7 @@ func _avancar(delta: float) -> void:
 	_tick_regra(delta)
 	_tick_observador(delta)
 	_tick_agenda(delta)
+	_tick_portas()
 	_t_diretor += delta
 	if _t_diretor >= 0.5:
 		var passo: float = _t_diretor
@@ -187,6 +301,8 @@ func _badalada() -> void:
 		_novo_chamado(tipo)
 		feitos += 1
 	_rpc_hud.rpc(hora, _lista_hud())
+	if monta_casa:
+		_spawn_pilhas(PILHAS_POR_HORA[dificuldade])
 
 func _acordar_padre() -> void:
 	var g: Node = get_tree().get_first_node_in_group("ghost") if is_inside_tree() else null
@@ -212,6 +328,11 @@ func _rpc_amanheceu() -> void:
 	if _hud:
 		_hud.text = "06:00"
 	_aviso("Amanheceu. Vocês sobreviveram à vigília.", 10.0)
+	var tf: Node = get_tree().get_first_node_in_group("tela_fim") if is_inside_tree() else null
+	if tf and tf.has_method("amanheceu"):
+		get_tree().create_timer(4.0).timeout.connect(func() -> void:
+			if is_instance_valid(tf):
+				tf.amanheceu())
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_hud(h: int, lista: Array) -> void:
@@ -496,6 +617,22 @@ func _ruido(peer: int, raio: float) -> void:
 	var j: Node3D = _jogador(peer)
 	if g and j and g.has_method("hear_noise"):
 		g.hear_noise(j.global_position, raio)
+
+# O padre abre (e destranca) as portas da casa quando chega perto delas
+func _tick_portas() -> void:
+	if not monta_casa or not is_inside_tree():
+		return
+	var g: Node3D = get_tree().get_first_node_in_group("ghost") as Node3D
+	if g == null or g.get("current_phase") != 2:   # 2 = ACTIVE
+		return
+	for porta in get_tree().get_nodes_in_group("porta_casa"):
+		if not (porta is Node3D) or porta.get("aberta") == true:
+			continue
+		var larg: float = float(porta.get("largura"))
+		var centro: Vector3 = (porta as Node3D).global_position + (porta as Node3D).global_transform.basis.x * (larg * 0.5)
+		if centro.distance_to(g.global_position + Vector3(0, 1.0, 0)) < 3.2 and absf(centro.y - 1.0 - g.global_position.y) < 2.5:
+			porta.set("trancada", false)
+			porta.definir(true)
 
 # ==============================================================================
 # OBSERVADOR

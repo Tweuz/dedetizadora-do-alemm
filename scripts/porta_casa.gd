@@ -143,6 +143,11 @@ func _aplicar(v: bool) -> void:
 	if v == aberta:
 		return
 	aberta = v
+	# Aberta não bloqueia ninguém (a folha só gira por enfeite): senão o padre e os jogadores
+	# esbarram na folha aberta dentro do cômodo.
+	var corpo := _folha.get_node_or_null("Corpo") as CollisionObject3D
+	if corpo:
+		corpo.collision_layer = 0 if v else 1
 	_atualizar_prompt()
 	if _tw and _tw.is_valid():
 		_tw.kill()

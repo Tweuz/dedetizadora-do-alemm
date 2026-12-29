@@ -139,10 +139,15 @@ func _on_host_requested(p_name: String, p_dificuldade: int = 1, p_solo: bool = f
 	if hist_nova:
 		hist_nova.iniciar_partida(debug_seed, p_dificuldade, p_solo)
 	var noite_nova = get_node_or_null("Noite")
-	if noite_nova and noite_nova.modo_noite_pedido():
-		noite_nova.iniciar(debug_seed, p_dificuldade, p_solo)
+	var modo_noite: bool = noite_nova != null and noite_nova.modo_noite_pedido()
+	if modo_noite:
+		# Vigília: monta a casa (tela de carregamento) antes de qualquer jogador nascer
+		noite_nova.monta_casa = true
+		await noite_nova.iniciar(debug_seed, p_dificuldade, p_solo)
 	_spawn_player(1, _my_player_name)
 	_spawn_ghost()
+	if modo_noite:
+		noite_nova.preparar_padre()
 
 func _on_join_requested(ip: String, p_name: String) -> void:
 	_my_player_name = p_name
@@ -164,6 +169,15 @@ func _on_join_requested(ip: String, p_name: String) -> void:
 
 func _on_peer_connected(id: int) -> void:
 	print("[MULTIPLAYER] Novo peer conectado com ID: ", id)
+	if multiplayer.is_server():
+		var noite_c = get_node_or_null("Noite")
+		if noite_c and noite_c.monta_casa:
+			noite_c.preparar_cliente(id)   # monta a casa no cliente e chama _concluir_entrada quando ele estiver pronto
+			return
+		_concluir_entrada(id)
+
+# Parte do servidor depois que o cliente já pode nascer
+func _concluir_entrada(id: int) -> void:
 	if multiplayer.is_server():
 		_spawn_player(id)
 		var hist = get_node_or_null("Historia")
@@ -339,6 +353,16 @@ func _spawn_player(id: int, initial_name: String = "Jogador") -> void:
 		)
 
 	var spawn_pos: Vector3 = Vector3(0, 0.5, 85.0)
+	var noite_s = get_node_or_null("Noite")
+	var nascer: Array = get_tree().get_nodes_in_group("spawn_jogador") if noite_s and noite_s.monta_casa else []
+	if not nascer.is_empty():
+		spawn_pos = (nascer[_next_spawn_index % nascer.size()] as Node3D).global_position + Vector3(0, 0.3, 0)
+		_next_spawn_index += 1
+		spawn_pos_de[id] = spawn_pos
+		player.position = spawn_pos
+		players_container.add_child(player, true)
+		print("[MULTIPLAYER] Jogador %d nasceu na casa em %v" % [id, spawn_pos])
+		return
 	if spawn_points_container and spawn_points_container.get_child_count() > 0:
 		var points = spawn_points_container.get_children()
 		var selected_marker = points[_next_spawn_index % points.size()] as Node3D
