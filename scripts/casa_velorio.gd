@@ -678,7 +678,7 @@ func _marcadores() -> void:
 	_marcador(raiz, "chamado_fusiveis", Vector3(2.9, yp, -3.96), Vector3(2.0, yp, -3.96))
 	_marcador(raiz, "chamado_radio", Vector3(7.3, yc, 4.95), Vector3(7.22, yc, 5.7))
 	_marcador(raiz, "chamado_altar", Vector3(-5.0, yp, -4.75), Vector3(-5.0, yp, -5.6))
-	_marcador(raiz, "chamado_pocos", POCO + Vector3(0, 0, 1.25), POCO)
+	_marcador(raiz, "chamado_pocos", POCO + Vector3(0, 0, 1.25), POCO).add_to_group("chamado_poco")   # noite.gd usa o singular
 	# --- Observador: fim de corredor, janela, atrás de porta, alto da escada
 	var obs := [
 		[Vector3(0.0, yt, -5.5), Vector3(0, yt, 4)],            # fim do corredor (porta dos fundos)

@@ -32,14 +32,14 @@ func _process(_d: float) -> bool:
 		_ok(p.is_in_group("interactables") and p.get_node_or_null("InteractionArea") != null, "porta interagível (área filha direta)")
 		_ok((p.get_node("InteractionArea") as Area3D).collision_layer == 8, "área na camada 8")
 		p.usar(null)
-		t_porta = Time.get_ticks_msec()
 		_marcadores()
+		t_porta = Time.get_ticks_msec()   # conta depois das checagens (elas levam tempo e seguram os quadros)
 	if passo > 2 and passo < 100000 and t_porta > 0 and Time.get_ticks_msec() - t_porta > 1300:
 		t_porta = 0
 		passo = 100000
 		var p: Node = get_nodes_in_group("porta_casa")[0]
 		_ok(p.aberta, "porta abriu com usar()")
-		_ok(absf((p.get_node("Folha") as Node3D).rotation.y) > 1.5, "folha girou")
+		_ok(absf((p.get_node("Folha") as Node3D).rotation.y) > 1.5, "folha girou (%.2f)" % (p.get_node("Folha") as Node3D).rotation.y)
 		p.trancada = true
 		p.usar(null)
 	if passo == 100010:
@@ -93,6 +93,15 @@ func _marcadores() -> void:
 	for i in range(1, 7):
 		_ok(ResourceLoader.exists("res://audio/casa/badalada_%d.ogg" % i), "badalada %d" % i)
 	_ok(som.has_method("tocar_horas"), "tocar_horas()")
+	_ok(get_nodes_in_group("chamado_poco").size() == 1, "chamado_poco (nome do noite.gd)")
+	var l0: OmniLight3D = casa.get_node("Luzes").luzes[0]
+	var twn := l0.create_tween()
+	l0.set_meta("noite_tw", twn)
+	twn.tween_interval(5.0)
+	l0.light_energy = 0.123
+	casa.get_node("Luzes")._process(0.016)
+	_ok(is_equal_approx(l0.light_energy, 0.123), "tremor da vela não briga com o piscar da noite")
+	twn.kill()
 	# observador, chamados e esconderijos alcançáveis (perto da malha)
 	var longe := []
 	for g in ["ponto_observador", "chamado_velas", "chamado_sino", "chamado_espelhos", "chamado_fusiveis",

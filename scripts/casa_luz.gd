@@ -108,6 +108,11 @@ func _process(delta: float) -> void:
 		var l := luzes[i]
 		if not l.visible:
 			continue
+		# a lógica (noite.gd) pisca/apaga com um Tween em light_energy: não brigar com ele
+		if l.has_meta("noite_tw"):
+			var tw = l.get_meta("noite_tw")
+			if tw is Tween and (tw as Tween).is_running():
+				continue
 		var b := _base[i] * (l.get_meta("fator", 1.0) as float)
 		match _tipo[i]:
 			"chama":
