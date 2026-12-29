@@ -5,7 +5,7 @@ extends Node3D
 ##   Térreo (piso y 0, teto 3,2): hall (x -2..2, z 0..6), corredor (x -0,8..0,8, z -6..0),
 ##     sala (x -8..-2, z 0..6), cozinha (x -8..-2, z -6..0), capela com o caixão (x 2..8, z -6..6).
 ##     Escada para cima: x -2..-0,8, sobe de z 0 até z -5 (patamar em z -6..-5).
-##     Escada do porão: x 0,8..2, desce de z -6 (topo) até z -1 (y -3).
+##     Escada do porão: x 0,8..2, desce de z -5 (patamar em z -6..-5) até z -0,4 (y -3).
 ##   Andar de cima (piso y 3,4, teto 6,4): corredor (x -2..2), quarto do casal (x -8..-2, z 0..6),
 ##     rouparia (x -8..-2, z -6..0), quarto do falecido (x 2..8, z 0..6), banheiro (x 2..8, z -6..0).
 ##   Porão (piso y -3, teto -0,2): corredor (x -2..2), cripta (x -8..-2, z -6..0),
@@ -183,6 +183,7 @@ func _terreo() -> void:
 	_laje(Rect2(-0.8, -6, 1.6, 6), y0, "piso_madeira", "teto")
 	_laje(Rect2(-2, -6, 1.2, 6), y0, "piso_madeira", "teto")
 	_laje(Rect2(0.8, -1, 1.2, 1), y0, "piso_madeira", "teto")
+	_laje(Rect2(0.8, -6, 1.2, 1), y0, "piso_madeira", "teto")   # patamar no alto da escada do porão
 	# --- paredes externas (lado de fora = fachada)
 	# sul (frente): sala | hall | capela
 	_parede_dupla("x", 6, -8, -2, y0, y1, lam, "papel_sala", "lambri", "fachada", [[-6, -4, 0.9, 2.3]])
@@ -205,7 +206,7 @@ func _terreo() -> void:
 	_parede_int("z", 2, -6, 6, y0, y1, lam, ["papel_hall", "lambri"], ["reboco", "lambri"], [[2.8, 4.5, y0, ALT_PORTA]])
 	# --- escadas
 	_escada(-2, -0.8, 0.0, -5.0, Y_TERREO, Y_CIMA, "madeira_escura")
-	_escada(0.8, 2.0, -1.0, -6.0, Y_PORAO, Y_TERREO, "madeira_escura")
+	_escada(0.8, 2.0, -0.4, -5.0, Y_PORAO, Y_TERREO, "madeira_escura")
 	# guarda-corpo do buraco da escada do porão (entrada pelo lado norte, z -6..-4,8)
 	_guarda_corpo("z", 0.8, -4.8, -1.0, y0)
 	_guarda_corpo("x", -1.0, 0.8, 2.0, y0)
@@ -537,7 +538,8 @@ func _escada(x0: float, x1: float, z_baixo: float, z_alto: float, y_baixo: float
 		_caixa("madeira", Vector3(cx, topo - 0.015, zc - d * 0.5), Vector3(w, 0.03, 0.04), false)
 	var a := Vector3(cx, y_baixo, z_baixo)
 	var b := Vector3(cx, y_alto, z_alto)
-	_placa("", a, b, w, 0.1, true)
+	# a laje do patamar passa ESP/2 da borda: a rampa termina ali (senão sobra um degrau que prende o jogador)
+	_placa("", a, b - Vector3(0, 0, signf(d) * ESP * 0.5), w, 0.1, true)
 	# corrimão na parede
 	var off := 0.92
 	_placa("madeira_escura", a + Vector3(x0 - cx + 0.12, off, 0), b + Vector3(x0 - cx + 0.12, off, 0), 0.06, 0.06, false)
