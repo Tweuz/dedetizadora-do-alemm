@@ -714,9 +714,10 @@ func _piscar_luzes(centro: Vector3, raio: float, duracao: float) -> void:
 		var luz: Light3D = l
 		if raio > 0.0 and luz.global_position.distance_to(centro) > raio:
 			continue
-		var tw_antigo = luz.get_meta("noite_tw", null)
-		if tw_antigo is Tween and (tw_antigo as Tween).is_valid():
-			(tw_antigo as Tween).kill()
+		if luz.has_meta("noite_tw"):
+			var tw_antigo = luz.get_meta("noite_tw")
+			if tw_antigo is Tween and (tw_antigo as Tween).is_valid():
+				(tw_antigo as Tween).kill()
 		if not luz.has_meta("noite_e0"):
 			luz.set_meta("noite_e0", luz.light_energy)
 		var e0: float = float(luz.get_meta("noite_e0"))
