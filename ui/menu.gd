@@ -522,6 +522,8 @@ func _construir_configuracoes() -> void:
 	_linha(c, "Efeitos pesados (oclusão de ambiente)", _ui_efeitos)
 	_linha(c, "Visual retrô (PS1: pixelado, poucas cores)", _caixa_marcar(Config.retro, func(on: bool) -> void:
 		Config.retro = on; Config.aplicar(get_tree())))
+	_linha(c, "Granulado, vinheta e desfoque", _caixa_marcar(Config.pos_processo, func(on: bool) -> void:
+		Config.pos_processo = on; Config.aplicar(get_tree())))
 	_linha(c, "Brilho", _slider(0.7, 1.5, Config.brilho, 0.05, func(v: float) -> void:
 		Config.brilho = v; Config.aplicar(get_tree())))
 	_linha(c, "Tela cheia", _caixa_marcar(Config.tela_cheia, func(on: bool) -> void:

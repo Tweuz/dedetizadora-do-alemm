@@ -155,6 +155,11 @@ func _construir() -> void:
 	var luz := preload("res://scripts/casa_luz.gd").new()
 	luz.name = "Luzes"
 	add_child(luz)
+	# pós-processamento final (um shader só), se a cena ainda não tiver um filtro de tela
+	if not has_meta("sem_ambiente") and get_tree().get_nodes_in_group("tela_ps1").is_empty():
+		var pos := preload("res://scripts/pos_processo.gd").new()
+		pos.name = "PosProcesso"
+		add_child(pos)
 
 
 # ==============================================================================

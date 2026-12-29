@@ -19,6 +19,7 @@ static var efeitos: bool = false       # ambiente pesado: oclusão de ambiente (
 static var brilho: float = 1.0         # 0.7 a 1.5
 static var vol_geral: float = 0.8      # 0 a 1
 static var vol_musica: float = 0.7     # 0 a 1
+static var pos_processo: bool = true   # granulado, vinheta e desfoque nas bordas (scripts/pos_processo.gd)
 static var retro: bool = false         # filtro PS1 (pixelado, poucas cores, dither); desligado = imagem normal (padrão desde a rodada 10)
 const VISUAL_VERSAO := 2                # quem salvou antes da rodada 10 (retro = true por padrão) passa para o normal uma vez
 
@@ -57,6 +58,7 @@ static func carregar() -> void:
 	vol_geral = clampf(float(cfg.get_value("audio", "geral", 0.8)), 0.0, 1.0)
 	vol_musica = clampf(float(cfg.get_value("audio", "musica", 0.7)), 0.0, 1.0)
 	retro = bool(cfg.get_value("video", "retro", false))
+	pos_processo = bool(cfg.get_value("video", "pos_processo", true))
 	if int(cfg.get_value("video", "visual_versao", 1)) < VISUAL_VERSAO:
 		retro = false
 
@@ -70,6 +72,7 @@ static func salvar() -> void:
 	cfg.set_value("video", "efeitos", efeitos)
 	cfg.set_value("video", "brilho", brilho)
 	cfg.set_value("video", "retro", retro)
+	cfg.set_value("video", "pos_processo", pos_processo)
 	cfg.set_value("video", "visual_versao", VISUAL_VERSAO)
 	cfg.set_value("audio", "geral", vol_geral)
 	cfg.set_value("audio", "musica", vol_musica)
