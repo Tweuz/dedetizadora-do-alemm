@@ -10,6 +10,7 @@ var p: CharacterBody3D
 var parado_t := 0.0
 var parado_pos := Vector3.ZERO
 var travas: Array = []
+var desconfiado := 0.0
 var feitos: Dictionary = {}
 var amanheceu := false
 
@@ -23,15 +24,22 @@ func ok(c: bool, t: String) -> void:
 
 # padre parado mais de 10 s fora das paradas normais
 func _physics_process(dt: float) -> bool:
-	if g and is_instance_valid(g) and g.current_phase == 2 and not g._script_lock and not amanheceu:
+	if g and is_instance_valid(g) and g.current_phase == 2 and not g._script_lock and not amanheceu and not g._is_waiting_at_point and g.current_state != 3:
 		if g.global_position.distance_to(parado_pos) > 0.3:
 			parado_pos = g.global_position
 			parado_t = 0.0
 		else:
 			parado_t += dt
 			if parado_t > 10.0:
-				travas.append("%v estado=%d alvo=%v" % [g.global_position, g.current_state, g.nav_agent.target_position])
+				var bate := ""
+				for i in g.get_slide_collision_count():
+					var c: KinematicCollision3D = g.get_slide_collision(i)
+					bate += " [%s n=%v em %v]" % [c.get_collider().name, c.get_normal(), c.get_position()]
+				travas.append("%v estado=%d alvo=%v prox=%v bate=%s" % [g.global_position, g.current_state, g.nav_agent.target_position,
+					g.nav_agent.get_next_path_position(), bate])
 				parado_t = 0.0
+	if g and is_instance_valid(g) and g.current_state == 3 and not amanheceu:
+		desconfiado += dt
 	return false
 
 func _no(id: String) -> Node3D:
@@ -83,12 +91,13 @@ func _run() -> void:
 					await physics_frame
 	ok(amanheceu, "amanheceu (t=%.0f s)" % n.t_noite)
 	ok(feitos.size() == 3, "os três tipos cumpridos: %s" % [feitos])
+	print("padre parado escutando barulho: %.0f s da noite" % desconfiado)
 	ok(travas.is_empty(), "padre nunca parou > 10 s: %s" % [travas])
 	await create_timer(10.0).timeout
 	var tf: Node = get_first_node_in_group("tela_fim")
 	var bots: Array = tf.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not b.is_queued_for_deletion())
-	ok(bots.size() == 3, "tela AMANHECEU com os botões %s" % [bots.map(func(b): return b.text)])
-	if bots.size() == 3:
+	ok(bots.size() == 5, "tela AMANHECEU com os botões %s" % [bots.map(func(b): return b.text)])
+	if bots.size() > 0:
 		bots[0].pressed.emit()
 		await create_timer(12.0).timeout
 		var m2: Node = current_scene

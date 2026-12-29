@@ -150,7 +150,7 @@ func _montar_mundo() -> void:
 	var vigia := Marker3D.new()
 	vigia.name = "VigiaPadre"
 	casa.add_child(vigia)
-	vigia.position = Vector3(-5.0, -2.8, -3.0)
+	vigia.position = Vector3(-5.0, -3.2, -3.0)   # o padre nasce 0,2 acima do marcador: assim o pé fica no chão (-3,0)
 	vigia.add_to_group("ghost_vigil")
 	_tela_carregando(false)
 	print("[NOITE] casa montada.")
@@ -180,6 +180,19 @@ func _tela_carregando(ligar: bool) -> void:
 # Depois que o servidor e o fantasma existem: o padre dorme na cripta até 1h
 func preparar_padre() -> void:
 	var g: Node = get_tree().get_first_node_in_group("ghost")
+	if g and monta_casa:
+		# Corpo mais fino que o raio da navegação da casa (0,3): com 0,35 ele raspava nas quinas e travava
+		var cs := g.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if cs and cs.shape is CapsuleShape3D:
+			var fina := cs.shape.duplicate() as CapsuleShape3D
+			fina.radius = 0.26
+			fina.height = 1.7
+			cs.shape = fina
+			cs.position.y = 0.87
+		var ag := g.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+		if ag:
+			ag.path_desired_distance = 0.25   # com 0,6 ele pulava o ponto da quina e empurrava a parede
+		g.set("_chao_off", 0.0)   # pé no chão: flutuando, a cabeça batia na laje da escada e ele ficava preso
 	if g and g.has_method("_start_vigil"):
 		g.set("_gate_clock_started", true)
 		g._start_vigil()

@@ -283,7 +283,7 @@ func _porao() -> void:
 	_parede_int("x", 0, -8, -2, y0, y1, 0.0, ["pedra_porao", "pedra_porao"], ["tijolo", "tijolo"], [[-5.5, -4.4, y0, y0 + ALT_PORTA]])
 	_parede_int("z", 2, -6, 6, y0, y1, 0.0, ["pedra_porao", "pedra_porao"], ["tijolo", "tijolo"], [[2.0, 3.1, y0, y0 + ALT_PORTA]])
 	# lateral da escada (embaixo dela)
-	_parede_int("z", 0.8, -6, -1, y0, y1, 0.0, ["pedra_porao", "pedra_porao"], ["madeira_escura", "madeira_escura"], [])
+	_parede_int("z", 0.8, -6, -0.4, y0, y1, 0.0, ["pedra_porao", "pedra_porao"], ["madeira_escura", "madeira_escura"], [])
 	for b in [["z", -2, 3.0, 4.1], ["z", -2, -3.0, -1.9], ["x", 0, -5.5, -4.4], ["z", 2, 2.0, 3.1]]:
 		_batente(b[0], b[1], b[2], b[3], y0, y0 + ALT_PORTA)
 	# vigas do teto
@@ -651,7 +651,7 @@ func _assar_navegacao() -> void:
 	nm.cell_height = 0.1
 	nm.agent_height = 1.75
 	nm.agent_radius = 0.3
-	nm.agent_max_climb = 0.3
+	nm.agent_max_climb = 0.1    # ele não sobe degrau: com 0,3 o caminho passava por cima de móvel baixo (as escadas são rampas)
 	nm.agent_max_slope = 40.0
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = 1
