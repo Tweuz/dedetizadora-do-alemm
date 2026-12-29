@@ -242,3 +242,10 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
 - Na casa o padre usa cápsula 0,26 x 1,7, pé no chão (`_chao_off` 0) e `path_desired_distance` 0,25 (`Noite.preparar_padre`); a malha tem raio 0,3 e degrau 0,1.
 - Velocidade do jogador na noite: janelas de 0,25 s (`_atualizar_jogadores`). Nome do cliente: `network_manager._nomes`.
 - Pendente (docs/RELATORIO_RODADA_17.md): barulho de andar alto demais na casa, sem jaula nem esconderijo na casa, `tocar_horas` não é chamado.
+
+## Vigília: equilíbrio (rodada 18)
+- Padre ouve ~60% menos na casa (`casa_ouvido` 0.4: andar ≈5,6 m, correr ≈11 m); `aplicar_pressao(n)` (chamado falho) deixa ele mais rápido e com ouvido mais afiado.
+- Folga de 25 s (`FOLGA_PADRE`) depois da 1ª badalada antes do padre acordar; badalada toca as horas (`Som.tocar_horas`).
+- Jogadores não se bloqueiam (collision_mask = 1 em modo noite).
+- Na casa: 4 jaulas no porão (varredura física em `Noite._montar_jaulas`), 4 pés de cabra, esconderijos (`EsconderijosMundo.modo_casa`). `Historia.jaula_livre` ignora a trava `porta_subsolo_aberta` em modo noite.
+- Testes: noite_casa, noite_captura (captura → jaula do porão), mp_casa e mp_noite (host+cliente).

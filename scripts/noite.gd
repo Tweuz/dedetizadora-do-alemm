@@ -68,6 +68,8 @@ var _barulho_cd: Dictionary = {}
 var _sozinho_t: Dictionary = {}
 var _vela_acesa: Dictionary = {}
 var _ghost_provocado: bool = false
+var _acordar_em: float = -1.0
+const FOLGA_PADRE := 25.0           # segundos entre a 1ª badalada e o padre acordar
 
 # Só cliente/visual
 var _obs_no: Node3D = null
@@ -136,12 +138,14 @@ func iniciar(sem: int, dif: int, modo_solo: bool) -> void:
 	print("[NOITE] semente=%d dif=%d solo=%s regra=%s fila=%s" % [semente, dificuldade, solo, regra, _fila.slice(0, 6)])
 	if monta_casa:
 		_spawn_pilhas(PILHAS_INICIO[dificuldade])
+		_spawn_pes_de_cabra()
 	_rpc_estado.rpc(semente, regra, dificuldade, 0, [])
 
 # ==============================================================================
 # MUNDO: a casa no lugar do cemitério (só no modo Vigília completo)
 # ==============================================================================
 
+const CASA_OUVIDO := 0.4          # andar ~5,6 m, correr ~11 m (no cemitério era 14 e 28)
 const PILHAS_INICIO := [9, 7, 5]
 const PILHAS_POR_HORA := [2, 1, 1]
 
@@ -166,8 +170,112 @@ func _montar_mundo() -> void:
 	casa.add_child(vigia)
 	vigia.position = Vector3(-5.0, -3.2, -3.0)   # o padre nasce 0,2 acima do marcador: assim o pé fica no chão (-3,0)
 	vigia.add_to_group("ghost_vigil")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_montar_jaulas(main)
+	var esc := Node3D.new()
+	esc.set_script(preload("res://scripts/esconderijos_mundo.gd"))
+	esc.set("modo_casa", true)
+	main.add_child(esc)
 	_tela_carregando(false)
 	print("[NOITE] casa montada.")
+
+# 4 jaulas no porão, encostadas em parede, em lugar livre e LONGE dos pontos de patrulha
+# (senão o padre tenta andar para dentro delas) e do pé da escada. Varre por física.
+func _montar_jaulas(main: Node) -> void:
+	var espaco: PhysicsDirectSpaceState3D = get_viewport().world_3d.direct_space_state
+	var rota: Array = get_tree().get_nodes_in_group("rota_cacador")
+	var cand: Array[Dictionary] = []
+	var dirs := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+	var x := -9.0
+	while x <= 9.0:
+		var z := -7.0
+		while z <= 7.0:
+			var c := Vector3(x, -3.0, z)
+			z += 0.5
+			if not _caixa_livre(espaco, c + Vector3(0, 1.15, 0), Vector3(1.8, 2.1, 1.8)):
+				continue
+			# tem chão firme embaixo e laje por cima (é dentro do porão, não terra ao lado)
+			var chao := PhysicsRayQueryParameters3D.create(c + Vector3(0, 0.4, 0), c + Vector3(0, -0.3, 0), 1)
+			var r_chao: Dictionary = espaco.intersect_ray(chao)
+			if r_chao.is_empty() or r_chao["normal"].y < 0.9:
+				continue
+			var teto := PhysicsRayQueryParameters3D.create(c + Vector3(0, 0.5, 0), c + Vector3(0, 3.6, 0), 1)
+			if espaco.intersect_ray(teto).is_empty():
+				continue
+			var longe := 99.0
+			for r in rota:
+				var rp: Vector3 = (r as Node3D).global_position
+				if absf(rp.y - c.y) < 1.5:
+					longe = minf(longe, Vector2(rp.x, rp.z).distance_to(Vector2(c.x, c.z)))
+			if longe < 1.8 or Vector2(c.x - 1.4, c.z + 0.5).length() < 4.0:
+				continue
+			var perto_porta := false
+			for porta in get_tree().get_nodes_in_group("porta_casa"):
+				var pn := porta as Node3D
+				var pc: Vector3 = pn.global_position + pn.global_transform.basis.x * (float(porta.get("largura")) * 0.5)
+				if absf(pc.y - c.y) < 1.5 and Vector2(pc.x, pc.z).distance_to(Vector2(c.x, c.z)) < 2.0:
+					perto_porta = true
+			if perto_porta:
+				continue
+			for d in dirs:
+				var q := PhysicsRayQueryParameters3D.create(c + Vector3(0, 1.0, 0), c + Vector3(0, 1.0, 0) + d * 1.3, 1)
+				if espaco.intersect_ray(q).is_empty():
+					continue
+				var f: Vector3 = -d
+				if _caixa_livre(espaco, c + f * 1.5 + Vector3(0, 1.0, 0), Vector3(1.1, 1.8, 1.1)):
+					cand.append({"pos": c, "frente": f, "nota": longe})
+					break
+		x += 0.5
+	cand.sort_custom(func(a, b): return a["nota"] > b["nota"])
+	var lugares: Array[Dictionary] = []
+	for c in cand:
+		var longe_dos_outros := true
+		for l in lugares:
+			if (l["pos"] as Vector3).distance_to(c["pos"]) < 4.0:
+				longe_dos_outros = false
+		if longe_dos_outros:
+			lugares.append({"pos": c["pos"], "frente": c["frente"]})
+		if lugares.size() >= 4:
+			break
+	if lugares.size() < 4:   # segunda passada: aceita jaulas mais juntas
+		for c in cand:
+			var ok_c := true
+			for l in lugares:
+				if (l["pos"] as Vector3).distance_to(c["pos"]) < 2.6:
+					ok_c = false
+			if ok_c:
+				lugares.append({"pos": c["pos"], "frente": c["frente"]})
+			if lugares.size() >= 4:
+				break
+	print("[NOITE] jaulas em: ", lugares.map(func(l): return l["pos"]))
+	var fallback := [Vector3(-7.5, -3, 4.5), Vector3(-7.5, -3, -5), Vector3(7.5, -3, 4.5), Vector3(7.5, -3, -5)]
+	while lugares.size() < 4:
+		lugares.append({"pos": fallback[lugares.size()], "frente": Vector3(1, 0, 0) if fallback[lugares.size()].x < 0 else Vector3(-1, 0, 0)})
+		print("[NOITE] aviso: jaula sem lugar ideal, usando ", fallback[lugares.size() - 1])
+	var j := Node3D.new()
+	j.set_script(preload("res://scripts/jaulas_mundo.gd"))
+	j.set("lugares_casa", lugares)
+	main.add_child(j)
+
+func _caixa_livre(espaco: PhysicsDirectSpaceState3D, centro: Vector3, tam: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := BoxShape3D.new()
+	b.size = tam
+	q.shape = b
+	q.transform = Transform3D(Basis.IDENTITY, centro)
+	q.collision_mask = 1
+	return espaco.intersect_shape(q, 1).is_empty()
+
+func _spawn_pes_de_cabra() -> void:
+	var pontos: Array = get_tree().get_nodes_in_group("ponto_item")
+	var nm: Node = get_parent()
+	if pontos.is_empty() or nm == null or not nm.has_method("spawn_item_in_world"):
+		return
+	var ordem: Array = pontos.duplicate()
+	Catalogo._embaralhar(ordem, _rng)
+	for i in mini(4, ordem.size()):
+		nm.spawn_item_in_world("pe_de_cabra", "Pé de Cabra", (ordem[i] as Node3D).global_position + Vector3(0, 0.12, 0), Color(0.56, 0.58, 0.63))
 
 func _tela_carregando(ligar: bool) -> void:
 	if not ligar:
@@ -209,6 +317,7 @@ func preparar_padre() -> void:
 		g.set("_chao_off", 0.0)   # pé no chão: flutuando, a cabeça batia na laje da escada e ele ficava preso
 	if g and g.has_method("_start_vigil"):
 		g.set("_gate_clock_started", true)
+		g.set("casa_ouvido", CASA_OUVIDO)
 		g._start_vigil()
 
 # Servidor: um cliente entrou. Manda montar a casa, espera ele ficar pronto e só então ele nasce.
@@ -275,7 +384,16 @@ func _rpc_estado(sem: int, r: String, dif: int, h: int, lista: Array) -> void:
 # RELÓGIO
 # ==============================================================================
 
+var _t_colisao: float = 0.0
+
 func _process(delta: float) -> void:
+	if monta_casa:
+		_t_colisao -= delta
+		if _t_colisao <= 0.0:
+			_t_colisao = 1.0
+			for p in get_tree().get_nodes_in_group("players"):
+				if p is CollisionObject3D:
+					(p as CollisionObject3D).collision_mask = 1   # jogadores não se bloqueiam nas portas
 	if ativa and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_avancar(delta * escala_tempo)
 	# Cliente: contagem regressiva do HUD
@@ -306,6 +424,10 @@ func _avancar(delta: float) -> void:
 	_tick_observador(delta)
 	_tick_agenda(delta)
 	_tick_portas()
+	if _acordar_em > 0.0:
+		_acordar_em -= delta
+		if _acordar_em <= 0.0:
+			_acordar_padre()
 	_t_diretor += delta
 	if _t_diretor >= 0.5:
 		var passo: float = _t_diretor
@@ -320,7 +442,7 @@ func _badalada() -> void:
 	hora_mudou.emit(hora)
 	_rpc_badalada.rpc(hora)
 	if hora == 1:
-		_acordar_padre()
+		_acordar_em = FOLGA_PADRE
 	if hora >= HORAS:
 		_amanhecer()
 		return
@@ -365,7 +487,11 @@ func _amanhecer() -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_badalada(h: int) -> void:
 	_hud_hora = h
-	_tocar_som("res://audio/efeitos/sino.ogg", Vector3.ZERO, -2.0, false)
+	var som: Node = get_tree().root.find_child("Som", true, false) if is_inside_tree() else null
+	if som and som.has_method("tocar_horas"):
+		som.tocar_horas(h)
+	else:
+		_tocar_som("res://audio/efeitos/sino.ogg", Vector3.ZERO, -2.0, false)
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_amanheceu() -> void:
@@ -523,6 +649,9 @@ func _falhar(tipo: String) -> void:
 		return
 	_limpar_chamado(tipo)
 	pressao += 1
+	var gp: Node = get_tree().get_first_node_in_group("ghost") if is_inside_tree() else null
+	if gp and gp.has_method("aplicar_pressao"):
+		gp.aplicar_pressao(pressao)
 	print("[NOITE] chamado FALHOU: %s (pressão %d)" % [tipo, pressao])
 	chamado_falhou.emit(tipo)
 	pressao_mudou.emit(pressao)

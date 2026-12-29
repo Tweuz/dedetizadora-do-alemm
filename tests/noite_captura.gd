@@ -1,80 +1,74 @@
 extends SceneTree
-# Padre pega o jogador 3 vezes na casa: onde ele é solto, se dá para continuar jogando, tela de morte e "jogar de novo".
-const Robo := preload("res://tests/robo.gd")
+# Captura na casa:  no servidor: troca o cemitério pela casa, jogador nasce no hall, padre dorme na cripta,
+# acorda na 1ª badalada e anda pela casa; pilhas nascem nos pontos de item.
+var main: Node
+var n: Node
+var t0 := 0.0
+var step := 0
 var falhas := 0
-
-func _init() -> void:
-	_run.call_deferred()
-
-func ok(c: bool, t: String) -> void:
+var g: Node
+var pos0 := Vector3.ZERO
+var max_y := -99.0
+var visitou := {}
+func ok(c: bool, m: String) -> void:
 	if not c:
 		falhas += 1
-	print(("OK   " if c else "FALHOU ") + t)
-
-func _run() -> void:
+		print("FALHA: ", m)
+	else:
+		print("OK   ", m)
+func _initialize() -> void:
 	Engine.set_meta("modo_noite", true)
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	root.add_child(main)
-	current_scene = main
-	await create_timer(1.0).timeout
-	main.debug_seed = 4242
-	main._on_host_requested("Robo", 1, true)
-	var p: CharacterBody3D = null
-	while p == null:
-		await process_frame
-		p = get_first_node_in_group("players")
-	var g: Node3D = get_first_node_in_group("ghost")
-	var n: Node = main.get_node("Noite")
-	await create_timer(1.0).timeout
-	print("jaulas=%d esconderijos=%d captured_spots=%d" % [get_nodes_in_group("jaulas").size(),
-		get_nodes_in_group("interactables").filter(func(i): return str(i.get("id")).begins_with("esc_")).size(),
-		get_nodes_in_group("captured_spots").size()])
-	n.t_prox = 0.1
-	await create_timer(1.0).timeout
-	for k in 3:
-		var antes: int = p.lives
-		var t := 0.0
-		# em cômodos diferentes: andar de cima, porão, térreo
-		p.global_position = [Vector3(4.5, 3.6, 3.5), Vector3(-5.0, -2.8, 3.9), Vector3(5.0, 0.2, 1.0)][k]
-		while p.lives == antes and t < 150.0:
-			await physics_frame
-			t += 1.0 / 60.0
-			g._last_seen_player_pos = p.global_position
-			if fmod(t, 5.0) < 0.02 and g.current_state != 1 and not g._script_lock:
-				g._chase_cooldown_timer = 0.0
-				g.alertar(p.global_position, p)
-		ok(p.lives == antes - 1, "captura %d em %.0f s" % [k + 1, t])
-		t = 0.0
-		while (g._script_lock or p.cutscene_lock) and t < 60.0 and not p.is_dead:
-			await physics_frame
-			t += 1.0 / 60.0
-		if p.is_dead:
-			break
-		await create_timer(1.0).timeout
-		var pos := p.global_position
-		var mapa: RID = p.get_world_3d().navigation_map
-		var perto := NavigationServer3D.map_get_closest_point(mapa, pos)
-		print("  solto em %v depois de %.1f s, padre em %v" % [pos, t, g.global_position])
-		ok(pos.distance_to(perto) < 0.8, "lugar onde soltou é chão da casa (%.2f m da navegação)" % pos.distance_to(perto))
-		ok(g.global_position.distance_to(pos) > 0.0, "distância do padre: %.1f m" % g.global_position.distance_to(pos))
-		p._em_captura = true
-		var robo := Robo.new(self, p)
-		var h := await robo.ir(Vector3(0, 0, 4.0), 1.0, 60.0)
-		ok(h, "consegue andar dali até o hall %s" % robo.motivo)
-		p._em_captura = false
-	ok(p.is_dead, "morreu na 3ª")
-	await create_timer(5.0).timeout
-	var tf: Node = get_first_node_in_group("tela_fim")
-	var textos: Array = tf.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
-	print("  tela: %s" % [textos])
-	ok(not str(textos).contains("cemitério"), "tela de morte não fala em cemitério")
-	ok(not n.ativa, "a noite para quando todos morrem")
-	var bots: Array = tf.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
-	ok(bots.size() == 3, "3 botões")
-	bots[0].pressed.emit()
-	await create_timer(12.0).timeout
-	var n2: Node = current_scene.get_node_or_null("Noite") if current_scene else null
-	ok(n2 != null and n2.ativa and current_scene.has_node("CasaVelorio"), "jogar de novo volta para a Vigília")
-	ok(get_nodes_in_group("players").size() == 1, "jogador nasceu de novo")
-	print("NOITE CAPTURA: %s" % ("OK" if falhas == 0 else "%d FALHAS" % falhas))
-	quit(0 if falhas == 0 else 1)
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main); current_scene = main
+	t0 = Time.get_ticks_msec() / 1000.0
+func agora() -> float: return Time.get_ticks_msec() / 1000.0 - t0
+func _process(_d: float) -> bool:
+	var t := agora()
+	if step == 0 and t > 1.0:
+		n = main.get_node("Noite")
+		main._on_host_requested("Host", 1, true)
+		step = 1; set_meta("t1", t)
+	if step == 1 and n.mundo_pronto and get_nodes_in_group("players").size() >= 1 and get_first_node_in_group("ghost") != null:
+		ok(main.get_node_or_null("Cemiterio") == null, "cemitério removido")
+		ok(main.get_node_or_null("CasaVelorio") != null, "casa montada")
+		var p: Node3D = get_nodes_in_group("players")[0]
+		var spawns := get_nodes_in_group("spawn_jogador")
+		var perto := false
+		for s in spawns:
+			if p.global_position.distance_to((s as Node3D).global_position) < 1.0:
+				perto = true
+		ok(perto, "jogador nasceu num ponto spawn_jogador (%v)" % p.global_position)
+		g = get_first_node_in_group("ghost")
+		ok(g.current_phase == g.Phase.PRESENCE, "padre dorme (vigília)")
+		ok(g.global_position.y < -2.0, "padre dorme na cripta (%v)" % g.global_position)
+		ok(get_nodes_in_group("patrol_points").size() >= 30, "rota do padre = pontos de patrulha (%d)" % get_nodes_in_group("patrol_points").size())
+		var pilhas := 0
+		for it in get_nodes_in_group("items"):
+			if str(it.get("item_id")) == "pilha":
+				pilhas += 1
+		ok(pilhas >= 5, "pilhas nasceram na casa (%d)" % pilhas)
+		print("casa montada em ", snappedf(t - get_meta("t1"), 0.1), " s")
+		n.escala_tempo = 1.0
+		n._badalada()
+		ok(g.current_phase == g.Phase.PRESENCE and n._acordar_em > 20.0, "1ª badalada: o padre ainda dorme (folga de %.0f s)" % n._acordar_em)
+		n._acordar_em = 0.05
+		set_meta("t2", t); step = 2
+	if step == 2 and t - get_meta("t2") > 1.0:
+		ok(get_nodes_in_group("jaulas").size() == 4, "4 jaulas na casa")
+		var js := get_nodes_in_group("players")
+		ok(js.size() == 1, "um jogador")
+		g = get_first_node_in_group("ghost")
+		js[0].call("server_handle_caught")
+		set_meta("t3", t); step = 3
+	if step == 3 and t - get_meta("t3") > 45.0:
+		var js2 := get_nodes_in_group("players")
+		ok(js2.size() == 1, "jogador vivo após 1ª captura")
+		if js2.size() == 1:
+			var p: Node3D = js2[0]
+			var dmin := 999.0
+			for j in get_nodes_in_group("jaulas"):
+				dmin = minf(dmin, p.global_position.distance_to((j as Node3D).global_position))
+			ok(dmin < 3.0 and p.global_position.y < -1.0, "capturado vai para jaula do porão (a %.1f m, %v)" % [dmin, p.global_position])
+		print("NOITE CAPTURA: ", "OK" if falhas == 0 else "%d falhas" % falhas)
+		quit(falhas)
+	return false

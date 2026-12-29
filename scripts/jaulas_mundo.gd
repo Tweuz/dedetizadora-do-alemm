@@ -17,7 +17,7 @@ const LARG := 1.6
 const ALT := 2.2
 
 # pos = centro no chão; frente = direção da porta (de onde se interage)
-const LUGARES: Array[Dictionary] = [
+const LUGARES_CEMITERIO: Array[Dictionary] = [
 	{"pos": Vector3(19.3, 0.0, 8.3), "frente": Vector3(-1, 0, 0)},
 	{"pos": Vector3(-28.7, 0.0, 8.3), "frente": Vector3(1, 0, 0)},
 	{"pos": Vector3(12.5, -3.5, -25.5), "frente": Vector3(1, 0, 0)},
@@ -29,6 +29,11 @@ const PES_DE_CABRA_SUBSOLO: Array[Vector3] = [
 	Vector3(14.5, -3.3, -16.25),
 	Vector3(24.5, -3.3, -22.5),
 ]
+
+# Vigília: o Noite define os 4 lugares da casa (antes de entrar na árvore)
+var lugares_casa: Array[Dictionary] = []
+func _lugares() -> Array[Dictionary]:
+	return lugares_casa if not lugares_casa.is_empty() else LUGARES_CEMITERIO
 
 const SONS := {
 	"abre": preload("res://audio/jaula/grade_abre.ogg"),
@@ -80,11 +85,11 @@ func _ready() -> void:
 	_preto = StandardMaterial3D.new()
 	_preto.albedo_color = Color(0.02, 0.02, 0.02)
 	_preto.roughness = 1.0
-	for i in range(LUGARES.size()):
+	for i in range(_lugares().size()):
 		_construir(i, predios)
 
 func _construir(i: int, pai: Node) -> void:
-	var lugar: Dictionary = LUGARES[i]
+	var lugar: Dictionary = _lugares()[i]
 	var frente: Vector3 = lugar["frente"]
 	var raiz := Node3D.new()
 	raiz.name = "Jaula_%d" % i

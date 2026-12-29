@@ -179,6 +179,8 @@ var _scan_base_yaw: float = 0.0
 # Audição / desconfiança
 var _suspicion_timer: float = 0.0
 var _hear_mult: float = 1.0
+var casa_ouvido: float = 1.0       # Vigília: a casa é pequena, o padre ouve menos (noite.gd)
+var _pressao_base: Dictionary = {}
 
 # Casual (0) / Médio (1, valores originais) / Pesadelo (2). Vem do Historia.
 func _aplicar_dificuldade() -> void:
@@ -1826,10 +1828,20 @@ func _quem_esta_olhando(preso: Node) -> CharacterBody3D:
 # ==============================================================================
 
 # Chamado no servidor por quem faz barulho (corrida, item, etc.)
+# Vigília: cada chamado que falha deixa o padre mais rápido e de ouvido mais fino
+func aplicar_pressao(nivel: int) -> void:
+	if _pressao_base.is_empty():
+		_pressao_base = {"p": patrol_speed, "c": chase_speed, "s": search_speed, "o": casa_ouvido}
+	var f: float = 1.0 + 0.05 * nivel
+	patrol_speed = _pressao_base["p"] * f
+	chase_speed = _pressao_base["c"] * f
+	search_speed = _pressao_base["s"] * f
+	casa_ouvido = _pressao_base["o"] * (1.0 + 0.2 * nivel)
+
 func hear_noise(pos: Vector3, radius: float) -> void:
 	if not multiplayer.is_server():
 		return
-	radius *= _hear_mult
+	radius *= _hear_mult * casa_ouvido
 	if current_phase != Phase.ACTIVE:
 		return
 	if _wake_timer > 0.0 or _script_lock:

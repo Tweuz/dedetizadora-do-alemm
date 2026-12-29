@@ -50,9 +50,18 @@ func _process(_d: float) -> bool:
 		print("casa montada em ", snappedf(t - get_meta("t1"), 0.1), " s")
 		n.escala_tempo = 1.0
 		n._badalada()
+		ok(g.current_phase == g.Phase.PRESENCE and n._acordar_em > 20.0, "1ª badalada: o padre ainda dorme (folga de %.0f s)" % n._acordar_em)
+		n._acordar_em = 0.05
 		set_meta("t2", t); step = 2
 	if step == 2 and t - get_meta("t2") > 1.0:
-		ok(g.current_phase == g.Phase.ACTIVE, "1ª badalada acorda o padre")
+		ok(g.current_phase == g.Phase.ACTIVE, "depois da folga o padre acorda")
+		ok(get_nodes_in_group("jaulas").size() == 4, "4 jaulas na casa (%d)" % get_nodes_in_group("jaulas").size())
+		ok(g.casa_ouvido <= 0.41, "padre ouve menos na casa (x%.2f)" % g.casa_ouvido)
+		var pk := 0
+		for it in get_nodes_in_group("items"):
+			if str(it.get("item_id")) == "pe_de_cabra":
+				pk += 1
+		ok(pk == 4, "4 pés de cabra na casa (%d)" % pk)
 		pos0 = g.global_position
 		set_meta("t3", t); step = 3
 	if step == 3:
@@ -66,6 +75,8 @@ func _process(_d: float) -> bool:
 		ok(g.global_position.y > -10.0 and g.global_position.y < 8.0 and absf(g.global_position.x) < 20.0 and g.global_position.z > -30.0 and g.global_position.z < 20.0, "padre continua dentro da casa (%v)" % g.global_position)
 		ok(n.hora >= 1, "passou da 1h (hora=%d)" % n.hora)
 		ok(n.chamados.size() >= 1, "nasceu um chamado (%s)" % str(n.chamados.keys()))
+		var em: Node = main.find_child("EsconderijosMundo", true, false)
+		ok(em != null and em.lugares.size() >= 4, "esconderijos na casa (%d)" % (em.lugares.size() if em else -1))
 		print("NOITE CASA: ", "OK" if falhas == 0 else "%d falhas" % falhas)
 		quit(falhas)
 	return false

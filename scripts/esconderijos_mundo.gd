@@ -8,14 +8,15 @@ extends Node3D
 # Visual/placa/som de porta: Claude Code pode trocar o modelo (função _construir).
 # ==============================================================================
 const Interagivel := preload("res://scripts/interagivel.gd")
-const CAMADAS_Y: Array[float] = [0.2, -3.5, -7.0]
-const X0 := -70.0
-const X1 := 75.0
-const Z0 := -115.0
-const Z1 := 42.0
-const PASSO := 2.5
-const MAX_ESC := 10
-const DIST_MIN := 6.0
+var CAMADAS_Y: Array[float] = [0.2, -3.5, -7.0]
+var X0 := -70.0
+var X1 := 75.0
+var Z0 := -115.0
+var Z1 := 42.0
+var PASSO := 2.5
+var MAX_ESC := 10
+var DIST_MIN := 6.0
+var modo_casa := false   # Vigília: varre só a casa (andares 0,2 / 3,6 / -2,8)
 const POR_FRAME := 350
 
 var lugares: Array[Dictionary] = []   # {pos, frente, yaw, id}
@@ -29,6 +30,10 @@ var _porta_mat: StandardMaterial3D
 
 func _ready() -> void:
 	name = "EsconderijosMundo"
+	if modo_casa:
+		CAMADAS_Y = [0.2, 3.6, -2.8]
+		X0 = -9.5; X1 = 9.5; Z0 = -13.5; Z1 = 9.5
+		PASSO = 0.75; MAX_ESC = 9; DIST_MIN = 3.5
 	_madeira = StandardMaterial3D.new()
 	_madeira.albedo_color = Color(0.42, 0.3, 0.22)
 	_madeira.roughness = 0.9

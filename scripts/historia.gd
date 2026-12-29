@@ -882,7 +882,7 @@ func jaula_livre(perto_de: Vector3 = Vector3.ZERO) -> int:
 		if _arrombando.has(i) or preso_na_jaula(i) != null:
 			continue
 		# Jaula no subsolo só vale com a grade da escada aberta (senão ninguém chega lá para soltar)
-		if jm.centro(i).y < -2.0 and not tem("porta_subsolo_aberta"):
+		if jm.centro(i).y < -2.0 and not tem("porta_subsolo_aberta") and not Engine.get_meta("modo_noite", false):
 			continue
 		var d: float = jm.centro(i).distance_to(perto_de)
 		if d < melhor_d:
