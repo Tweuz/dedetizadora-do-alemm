@@ -49,7 +49,29 @@ func _ready() -> void:
 	for c in CAMADAS_Y:
 		_cand.append([])
 
+# Vigília: usa os marcadores "esconderijo" da casa (já fora da passagem), sem varrer a casa
+func _montar_dos_marcadores() -> void:
+	var k := 0
+	for m in get_tree().get_nodes_in_group("esconderijo"):
+		if not (m is Node3D):
+			continue
+		var mk := m as Node3D
+		var f: Vector3 = -mk.global_transform.basis.z
+		f.y = 0.0
+		f = f.normalized()
+		var lug := {"pos": mk.global_position, "frente": f, "yaw": atan2(-f.x, -f.z), "id": "esc_%d" % k}
+		k += 1
+		lugares.append(lug)
+		_construir(lug)
+	print("[ESCONDERIJOS] %d lugares (marcadores da casa)" % lugares.size())
+	_fase = 2
+
 func _process(dt: float) -> void:
+	if _fase == 0 and modo_casa:
+		_t -= dt
+		if _t <= 0.0:
+			_montar_dos_marcadores()
+		return
 	if _fase == 0:
 		_t -= dt
 		if _t <= 0.0:

@@ -76,7 +76,24 @@ func _process(_d: float) -> bool:
 		ok(n.hora >= 1, "passou da 1h (hora=%d)" % n.hora)
 		ok(n.chamados.size() >= 1, "nasceu um chamado (%s)" % str(n.chamados.keys()))
 		var em: Node = main.find_child("EsconderijosMundo", true, false)
-		ok(em != null and em.lugares.size() >= 4, "esconderijos na casa (%d)" % (em.lugares.size() if em else -1))
+		ok(em != null and em.lugares.size() == 9, "9 esconderijos nos marcadores da casa (%d)" % (em.lugares.size() if em else -1))
+		var marc := get_nodes_in_group("esconderijo")
+		var casam := 0
+		if em:
+			for l in em.lugares:
+				for m in marc:
+					if (m as Node3D).global_position.distance_to(l.pos) < 0.05:
+						casam += 1
+						break
+		ok(casam == 9, "cada esconderijo está num marcador (%d)" % casam)
+		var itens_pos: Array = []
+		var sobre := 0
+		for it in get_nodes_in_group("items"):
+			for q in itens_pos:
+				if (q as Vector3).distance_to((it as Node3D).global_position) < 0.4:
+					sobre += 1
+			itens_pos.append((it as Node3D).global_position)
+		ok(sobre == 0, "nenhum item em cima de outro (%d)" % sobre)
 		print("NOITE CASA: ", "OK" if falhas == 0 else "%d falhas" % falhas)
 		quit(falhas)
 	return false

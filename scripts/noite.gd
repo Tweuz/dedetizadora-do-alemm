@@ -217,6 +217,13 @@ func _montar_jaulas(main: Node) -> void:
 					longe = minf(longe, Vector2(rp.x, rp.z).distance_to(Vector2(c.x, c.z)))
 			if longe < 1.8 or Vector2(c.x - 1.4, c.z + 0.5).length() < 4.0:
 				continue
+			var perto_esc := false
+			for em in get_tree().get_nodes_in_group("esconderijo"):
+				var en := em as Node3D
+				if absf(en.global_position.y - c.y) < 1.5 and Vector2(en.global_position.x, en.global_position.z).distance_to(Vector2(c.x, c.z)) < 2.2:
+					perto_esc = true
+			if perto_esc:
+				continue
 			var perto_porta := false
 			for porta in get_tree().get_nodes_in_group("porta_casa"):
 				var pn := porta as Node3D
@@ -279,7 +286,10 @@ func _spawn_pes_de_cabra() -> void:
 	var nm: Node = get_parent()
 	if pontos.is_empty() or nm == null or not nm.has_method("spawn_item_in_world"):
 		return
-	var ordem: Array = pontos.duplicate()
+	# ponto que já tem item (pilha) não recebe pé de cabra por cima
+	var itens: Array = get_tree().get_nodes_in_group("items")
+	var ordem: Array = pontos.filter(func(m: Node3D) -> bool:
+		return itens.all(func(i) -> bool: return not (i is Node3D) or i.global_position.distance_to(m.global_position) > 0.6))
 	Catalogo._embaralhar(ordem, _rng)
 	for i in mini(4, ordem.size()):
 		nm.spawn_item_in_world("pe_de_cabra", "Pé de Cabra", (ordem[i] as Node3D).global_position + Vector3(0, 0.12, 0), Color(0.56, 0.58, 0.63))
