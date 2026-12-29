@@ -50,6 +50,25 @@ Normal maps (`assets/texturas/normal/*_n.png`): derivados por script das mesmas 
 Pixel art feita para o jogo (gerada por script, arte original do projeto, sem licença de terceiros): vitrais (santo, cruz,
 cálice, pomba), rosácea, toalha do altar, quadros da Via-Sacra, teia, rachadura e mancha.
 
+## Casa de velório: móveis e objetos (`assets/casa/modelos/`) — rodada 16
+Modelos do **Poly Haven** (https://polyhaven.com/models), licença **CC0 1.0** (domínio público; sem crédito obrigatório,
+mas os autores estão listados em cada página do Poly Haven). Baixados em glTF 1k e convertidos no Blender para .glb
+(menos polígonos conforme o tamanho e texturas de 256 a 1024 px). As texturas `.webp` ao lado de cada .glb são as
+mesmas do modelo, separadas pelo importador do Godot. Lista: ArmChair_01, ClassicConsole_01, ClassicNightstand_01,
+Chandelier_01, GothicBed_01, GothicCabinet_01, GothicCommode_01, Rockingchair_01, Sofa_01, WoodenChair_01,
+WoodenTable_01, antique_ceramic_vase_01, barrel_stove, book_encyclopedia_set_01, brass_candleholders, brass_pot_01,
+ceramic_vase_02, dead_tree_trunk, dining_chair_02, dining_table, drawer_cabinet, fancy_picture_frame_01/02,
+gothic_coffee_table, gothic_statue, hanging_picture_frame_01/02/03, jug_01, large_iron_gate, mantel_clock_01,
+marble_bust_01, old_bed_frame, old_military_crate, ornate_mirror_01, painted_wooden_cabinet, pot_enamel_01,
+power_box_01, rusted_spade_01, scandinavian_masonry_heater, side_table_01, spinning_wheel_01,
+standing_picture_frame_01/02, tea_set_01, tree_stump_01, vintage_cabinet_01, vintage_crutches_01, vintage_day_bed,
+vintage_grandfather_clock_01, vintage_oil_lamp, vintage_radio_transceiver, vintage_suitcase, vintage_wooden_drawer_01,
+wall_clock, wheelchair_01, wicker_basket_01, wine_barrel_01, wine_bottles_01, wooden_bookshelf_worn, wooden_bowl_01,
+wooden_broom, wooden_bucket_01, wooden_candlestick, wooden_crate_01/02, wooden_cutting_board,
+wooden_display_shelves_01, wooden_ladder, wooden_lantern_01, wooden_stool_01, worn_metal_rack.
+Paredes, caixão, altar, coroas, flores secas, teias (textura desenhada por código), poço, caldeira e móveis cobertos com
+lençol: feitos por código em `scripts/casa_velorio.gd`, sem material de terceiros.
+
 ## Modelos dos itens
 Feitos por código (`scripts/item_modelos.gd`), arte original do projeto, sem material de terceiros além das texturas
 CC0 acima (ferro, madeira).
