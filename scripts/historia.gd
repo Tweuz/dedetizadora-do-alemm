@@ -1134,6 +1134,9 @@ func _atualiza_dicas(delta: float) -> void:
 	var d: int = dificuldade()
 	if d >= 2 or tem("final") or not estado.has("semente"):
 		return
+	var noite: Node = get_parent().get_node_or_null("Noite") if get_parent() else null
+	if noite and noite.get("monta_casa") == true:
+		return   # na Vigília não existe grade, cofre nem pentagrama: a dica mandava procurar coisa que não está lá
 	_dica_tempo += delta
 	var intervalo: float = 70.0 if d == 0 else 200.0
 	if _dica_tempo >= intervalo and _meu_jogador() != null:
