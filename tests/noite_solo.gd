@@ -35,6 +35,10 @@ func _physics_process(dt: float) -> bool:
 				for i in g.get_slide_collision_count():
 					var c: KinematicCollision3D = g.get_slide_collision(i)
 					bate += " [%s n=%v em %v]" % [c.get_collider().name, c.get_normal(), c.get_position()]
+				# ele alcançou o robô, que neste teste não pode ser pego: ficar parado ao lado dele é o esperado
+				if p._em_captura and g.global_position.distance_to(p.global_position) < 1.6:
+					parado_t = 0.0
+					return false
 				travas.append("%v estado=%d alvo=%v prox=%v bate=%s" % [g.global_position, g.current_state, g.nav_agent.target_position,
 					g.nav_agent.get_next_path_position(), bate])
 				parado_t = 0.0
