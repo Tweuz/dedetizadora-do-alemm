@@ -125,7 +125,7 @@ func _run() -> void:
 		n._novo_chamado("velas")
 		await esperar(0.5)
 		cmd.faz.rpc_id(ids[0], "pedir", ["ch_vela_0"])
-		await esperar(0.5)
+		await esperar(2.0)
 		ok(n.chamados.velas.acesas == 1, "depois de falhar, a vela 0 acende de novo")
 	n._limpar_chamado("velas")
 	# água: cliente anda com a água pela rede e entrega; outro corre e derrama
@@ -195,5 +195,17 @@ func _run() -> void:
 	for id in ids:
 		e = await perguntar(id, "estado")
 		ok(e.tela == "VOCÊ MORREU" and not e.ativa, "tela de morte no cliente %d" % id)
+	# jogar de novo: todos voltam para a Vigília sozinhos
+	main.recomecar_partida()
+	t = 0.0
+	while t < 40.0:
+		await esperar(0.5)
+		t += 0.5
+		if t > 3.0 and get_nodes_in_group("players").size() == ids.size() + 1:
+			break
+	await esperar(2.0)
+	var m2: Node = current_scene
+	ok(m2 != null and m2.has_node("CasaVelorio") and m2.get_node("Noite").ativa and get_nodes_in_group("players").size() == ids.size() + 1,
+		"jogar de novo: %d de volta na casa em %.0f s, nomes %s" % [get_nodes_in_group("players").size(), t, get_nodes_in_group("players").map(func(j): return j.player_name)])
 	print("GRUPO %d: %s" % [total, "OK" if falhas == 0 else "%d FALHAS" % falhas])
 	quit(0 if falhas == 0 else 1)

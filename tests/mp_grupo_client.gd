@@ -49,7 +49,14 @@ func _run() -> void:
 	current_scene = main
 	await create_timer(1.0).timeout
 	t0 = Time.get_ticks_msec()
-	main._on_join_requested("127.0.0.1", nome)
+	if a.size() > 2:   # porta de um proxy UDP que simula internet ruim
+		main._my_player_name = nome
+		main._ultimo_ip = "127.0.0.1"
+		var par := ENetMultiplayerPeer.new()
+		par.create_client("127.0.0.1", int(a[2]))
+		root.multiplayer.multiplayer_peer = par
+	else:
+		main._on_join_requested("127.0.0.1", nome)
 	while eu() == null:
 		await process_frame
 		if Time.get_ticks_msec() - t0 > 60000:
