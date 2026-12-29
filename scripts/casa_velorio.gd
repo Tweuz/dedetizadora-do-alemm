@@ -48,6 +48,7 @@ const CALDEIRA := Rect2(2, -6, 6, 12)
 const CORREDOR_PORAO := Rect2(-2, -6, 4, 12)
 const QUINTAL := Rect2(-9.5, -14, 19, 8)
 const POCO := Vector3(3.5, 0, -10.5)
+const SINO := Vector3(6.6, 0, -7.6)      # sineta do quintal (chamado do sino)
 
 # material: [textura PBR em assets/casa/texturas (vazio = nenhuma), tipo de texturas.gd (reserva),
 #            ladrilho em metros, tom, aspereza]
@@ -143,6 +144,12 @@ func _construir() -> void:
 		f.call()
 		if OS.has_environment("CASA_TEMPO"):
 			print("[CASA] ", f.get_method(), " ", Time.get_ticks_msec() - t, " ms")
+	_marcadores()
+	# a navegação é assada antes das portas entrarem (porta fechada não corta a malha; a lógica abre)
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		_assar_navegacao()
+	if OS.has_environment("CASA_TEMPO"):
+		print("[CASA] navegação ", Time.get_ticks_msec() - t, " ms")
 	add_child(_portas)
 	_criar_portas()
 
@@ -230,7 +237,7 @@ func _andar_cima() -> void:
 	_parede_int("z", 2, -6, 0, y0, y1, 1.4, ["papel_hall", "papel_hall"], ["reboco", "azulejo"], [[-3.2, -2.1, y0, y0 + ALT_PORTA]])
 	_parede_int("x", 0, 2, 8, y0, y1, 1.4, ["reboco", "azulejo"], ["papel_sala", "papel_sala"], [])
 	# guarda-corpo do buraco da escada (saída pelo patamar, z -6..-5)
-	_guarda_corpo("z", -0.8, -5.0, -1.6, y0)
+	_guarda_corpo("z", -0.8, -4.55, -1.6, y0)
 	_guarda_corpo("x", -1.6, -2.0, -0.8, y0)
 	for b in [["z", -2, 3.0, 4.1], ["z", -2, -1.45, -0.35], ["z", 2, 3.0, 4.1], ["z", 2, -3.2, -2.1]]:
 		_batente(b[0], b[1], b[2], b[3], y0, y0 + ALT_PORTA)
@@ -243,8 +250,8 @@ func _andar_cima() -> void:
 		["z", -8, -4, -2.6, y0 + 1.0, y0 + 2.1, -1, true], ["z", -8, 2, 4, y0 + 0.9, y0 + 2.2, -1, false],
 		["z", 8, -4, -3, y0 + 1.2, y0 + 2.1, 1, false], ["z", 8, 2, 4, y0 + 0.9, y0 + 2.2, 1, true],
 	], y0)
-	# teto do andar de cima
-	_caixa("teto", Vector3(0, y1 + 0.1, 0), Vector3(16.2, 0.2, 12.2))
+	# teto do andar de cima (sem colisão: ninguém sobe ali e a navegação não cria ilha em cima dele)
+	_caixa("teto", Vector3(0, y1 + 0.1, 0), Vector3(16.2, 0.2, 12.2), false)
 
 
 func _porao() -> void:
@@ -558,6 +565,147 @@ func _guarda_corpo(eixo: String, fixo: float, a0: float, a1: float, y0: float) -
 
 
 # ==============================================================================
+# MARCADORES (contrato da seção 20 do plano: a lógica acha tudo por grupo)
+# ==============================================================================
+
+## Navegação do caçador (só no servidor). Agente fino (0,25 m) para passar nas portas de 1,1 m.
+var regiao: NavigationRegion3D
+
+func _assar_navegacao() -> void:
+	regiao = NavigationRegion3D.new()
+	regiao.name = "Navegacao"
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.25
+	nm.cell_height = 0.25
+	nm.agent_height = 1.75
+	nm.agent_radius = 0.25
+	nm.agent_max_climb = 0.3
+	nm.agent_max_slope = 40.0
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_collision_mask = 1
+	nm.filter_baking_aabb = AABB(Vector3(-9.6, -3.4, -14.2), Vector3(19.2, 9.5, 24.4))
+	var fonte := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, fonte, self)
+	NavigationServer3D.bake_from_source_geometry_data(nm, fonte)
+	regiao.navigation_mesh = nm
+	add_child(regiao)
+
+
+func _marcadores() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "Marcadores"
+	add_child(raiz)
+	var yt := Y_TERREO
+	var yc := Y_CIMA
+	var yp := Y_PORAO
+	# --- nascimento (hall, de frente para dentro da casa)
+	for p: Vector3 in [Vector3(-0.8, yt, 4.8), Vector3(0.8, yt, 4.8), Vector3(-0.8, yt, 3.6), Vector3(0.8, yt, 3.6)]:
+		_marcador(raiz, "spawn_jogador", p, p + Vector3(0, 0, -1))
+	# --- chamados (onde a tarefa acontece; o marcador olha para o objeto)
+	_marcador(raiz, "chamado_velas", Vector3(5.0, yt, -4.75), Vector3(5.0, yt, -5.6))
+	_marcador(raiz, "chamado_sino", SINO + Vector3(0, 0, 0.9), SINO)
+	_marcador(raiz, "chamado_espelhos", Vector3(4.7, yc, -1.0), Vector3(4.7, yc, 0))
+	_marcador(raiz, "chamado_fusiveis", Vector3(2.9, yp, -3.96), Vector3(2.0, yp, -3.96))
+	_marcador(raiz, "chamado_radio", Vector3(7.3, yc, 4.95), Vector3(7.22, yc, 5.7))
+	_marcador(raiz, "chamado_altar", Vector3(-5.0, yp, -4.75), Vector3(-5.0, yp, -5.6))
+	_marcador(raiz, "chamado_pocos", POCO + Vector3(0, 0, 1.25), POCO)
+	# --- Observador: fim de corredor, janela, atrás de porta, alto da escada
+	var obs := [
+		[Vector3(0.0, yt, -5.5), Vector3(0, yt, 4)],            # fim do corredor (porta dos fundos)
+		[Vector3(-1.5, yt, 2.5), Vector3(0.5, yt, 5)],          # hall, ao lado da porta da sala
+		[Vector3(-5.05, yt, -0.6), Vector3(-5, yt, 4)],         # vão da cozinha, olhando a sala
+		[Vector3(7.3, yt, -4.6), Vector3(4, yt, -2)],           # capela, atrás da coroa
+		[Vector3(7.4, yt, 3.6), Vector3(4, yt, 0)],             # capela, fundo das cadeiras
+		[Vector3(-1.4, yc, -5.5), Vector3(-1.4, yt, 1)],        # alto da escada, olhando para baixo
+		[Vector3(0.0, yc, 5.4), Vector3(0, yc, -4)],            # corredor de cima, janela do fim
+		[Vector3(-7.4, yc, 0.6), Vector3(-4, yc, 4)],           # quarto do casal, canto
+		[Vector3(7.4, yc, 2.6), Vector3(3, yc, 3)],             # quarto do falecido, junto da janela
+		[Vector3(3.0, yc, -4.2), Vector3(7, yc, -2)],           # banheiro, canto
+		[Vector3(-5.5, yc, -3.8), Vector3(-2, yc, -1)],         # rouparia, entre os lençóis
+		[Vector3(0.0, yp, 5.4), Vector3(0, yp, -3)],            # fim do corredor do porão
+		[Vector3(-6.6, yp, -3.6), Vector3(-2, yp, -2.4)],       # cripta, atrás do sarcófago
+		[Vector3(7.4, yp, 1.0), Vector3(3, yp, 2.5)],           # caldeira, canto escuro
+		[Vector3(-5.0, yt, 6.9), Vector3(-5, yt, 3)],           # do lado de fora da janela da sala
+		[Vector3(-6.2, yt, -8.0), Vector3(-5, yt, -5)],         # quintal, atrás do lençol do varal
+	]
+	for o: Array in obs:
+		_marcador(raiz, "ponto_observador", o[0], o[1])
+	# --- esconderijos (centro do móvel/vão; olham para fora)
+	var esc := [
+		[Vector3(-2.67, yc, 1.2), Vector3(-5, yc, 1.2)],        # guarda-roupa do casal
+		[Vector3(-2.45, yt, -4.4), Vector3(-5, yt, -4.4)],      # cristaleira da cozinha
+		[Vector3(-4.0, yc, -5.25), Vector3(-4, yc, -3)],        # móvel coberto na rouparia
+		[Vector3(5.0, yt, -2.6), Vector3(5, yt, 0)],            # debaixo da essa do caixão
+		[Vector3(7.45, yc, -1.75), Vector3(5, yc, -1.75)],      # banheira
+		[Vector3(-7.4, yp, 2.2), Vector3(-5, yp, 2.2)],         # caixote militar do depósito
+		[Vector3(7.1, yp, -2.4), Vector3(4, yp, -2.4)],         # atrás da caldeira
+		[Vector3(6.5, yc, 1.1), Vector3(6.5, yc, 3)],           # debaixo da cama do falecido
+		[Vector3(-7.0, yp, 5.0), Vector3(-5, yp, 3)],           # entre os barris
+	]
+	for e: Array in esc:
+		_marcador(raiz, "esconderijo", e[0], e[1])
+	# --- pontos de item (em cima de móveis ou no chão)
+	var itens := [
+		Vector3(1.62, yt + 0.95, 0.9), Vector3(-2.42, yt + 1.21, 1.15), Vector3(-5.3, yt + 0.41, 3.6),
+		Vector3(-5.5, yt + 0.79, -3.0), Vector3(-4.1, yt + 0.91, -5.55), Vector3(5.8, yt + 1.02, -5.55),
+		Vector3(3.4, yt, -4.3), Vector3(-3.62, yc + 0.7, 0.35), Vector3(-3.02, yc + 1.09, 5.45),
+		Vector3(2.42, yc + 1.21, 1.5), Vector3(6.5, yc + 0.55, 1.5), Vector3(4.86, yc + 0.93, -0.4),
+		Vector3(-3.68, yc + 1.18, -0.42), Vector3(1.62, yc + 0.55, 4.8), Vector3(-1.62, yp + 0.95, 5.16),
+		Vector3(-4.4, yp + 1.02, -5.55), Vector3(7.2, yp + 0.46, 2.4), Vector3(-4.8, yp + 0.44, 2.8),
+		Vector3(2.0, yt + 0.04, 7.6), Vector3(-6.3, yt, -9.5),
+	]
+	for p: Vector3 in itens:
+		_marcador(raiz, "ponto_item", p, p + Vector3(0, 0, 1))
+	# --- rota do caçador (nesta ordem; a navegação liga cada um ao seguinte)
+	var rota := [
+		Vector3(0, yt, 4.5), Vector3(-3.0, yt, 3.7), Vector3(-6.1, yt, 3.7), Vector3(-5.0, yt, 0.9),
+		Vector3(-5.0, yt, -1.0), Vector3(-6.9, yt, -4.4), Vector3(-6.1, yt, -7.2), Vector3(-3.0, yt, -9.0),
+		Vector3(1.5, yt, -8.5), Vector3(9.0, yt, -4.8), Vector3(8.85, yt, 3.0), Vector3(5.0, yt, 8.4),
+		Vector3(0, yt, 7.6), Vector3(0, yt, 3.0), Vector3(5.0, yt, 3.6), Vector3(5.0, yt, 1.0),
+		Vector3(7.0, yt, -4.8), Vector3(0, yt, -7.0), Vector3(0, yt, -3.0), Vector3(-1.4, yt, 0.8),
+		Vector3(-1.4, yc, -5.5), Vector3(0.5, yc, -4.0), Vector3(4.5, yc, -3.0), Vector3(0.5, yc, 2.0),
+		Vector3(4.5, yc, 3.5), Vector3(-4.5, yc, 3.8), Vector3(-4.8, yc, -1.3), Vector3(0.0, yc, -5.3),
+		Vector3(1.4, yt, -5.4), Vector3(1.4, yp, 0.3), Vector3(0, yp, 3.5), Vector3(-5.0, yp, 3.9),
+		Vector3(-5.0, yp, -1.2), Vector3(0, yp, -3.5), Vector3(5.0, yp, 3.0), Vector3(4.0, yp, -4.5),
+		Vector3(1.4, yp, 1.5),
+	]
+	for i in rota.size():
+		var m := _marcador(raiz, "rota_cacador", rota[i], rota[(i + 1) % rota.size()])
+		m.set_meta("ordem", i)
+
+
+var _cont_marc: Dictionary = {}
+
+func _marcador(pai: Node3D, grupo: String, pos: Vector3, olhar: Vector3) -> Marker3D:
+	var m := Marker3D.new()
+	var n: int = _cont_marc.get(grupo, 0)
+	_cont_marc[grupo] = n + 1
+	m.name = "%s_%d" % [grupo, n]
+	m.position = pos
+	var d := olhar - pos
+	if Vector2(d.x, d.z).length() > 0.01:
+		m.rotation.y = atan2(-d.x, -d.z)
+	m.gizmo_extents = 0.4
+	pai.add_child(m)
+	m.add_to_group(grupo)
+	return m
+
+
+## Sineta do quintal num cavalete de madeira (o chamado do sino).
+func _sineta(c: Vector3) -> void:
+	for s: int in [-1, 1]:
+		_caixa("madeira_escura", c + Vector3(s * 0.6, 1.25, 0), Vector3(0.14, 2.5, 0.14))
+		_caixa("madeira_escura", c + Vector3(s * 0.6, 0.6, 0.35), Vector3(0.08, 1.4, 0.08), false, Basis(Vector3.RIGHT, 0.45))
+	_caixa("madeira_escura", c + Vector3(0, 2.45, 0), Vector3(1.5, 0.16, 0.18), false)
+	_placa("telhado", c + Vector3(0, 2.6, 0.45), c + Vector3(0, 2.9, 0), 1.7, 0.05, false)
+	_placa("telhado", c + Vector3(0, 2.6, -0.45), c + Vector3(0, 2.9, 0), 1.7, 0.05, false)
+	_prisma("latao", c + Vector3(0, 2.1, 0), 0.24, 0.42, 12, Basis(), 0.1)
+	_prisma("latao", c + Vector3(0, 1.88, 0), 0.26, 0.04, 12)
+	_prisma("ferro", c + Vector3(0, 1.8, 0), 0.04, 0.12, 6)
+	_caixa("lencol", c + Vector3(0.05, 1.2, 0.0), Vector3(0.015, 1.2, 0.015), false)
+
+
+# ==============================================================================
 # PORTAS
 # ==============================================================================
 
@@ -680,13 +828,13 @@ func _mobiliar_terreo() -> void:
 	for vx: float in [4.66, 5.0, 5.34]:
 		_vela_pura(Vector3(vx, cy + 1.0 + 0.6, -5.6))
 	_caixao(Vector3(5.0, cy, -2.6))
-	for c in [Vector3(3.6, cy, -3.5), Vector3(6.4, cy, -3.5), Vector3(3.6, cy, -1.7), Vector3(6.4, cy, -1.7)]:
+	for c: Vector3 in [Vector3(3.55, cy, -3.4), Vector3(6.45, cy, -3.4), Vector3(3.55, cy, -1.8), Vector3(6.45, cy, -1.8)]:
 		_castical_alto(c)
 	_coroa(Vector3(3.05, cy, -4.6), 35)
-	_coroa(Vector3(6.95, cy, -4.6), -35)
-	_retrato_morto(Vector3(7.25, cy, -2.4), -110)
-	_mv("gothic_statue", Vector3(2.95, cy, -5.2), 40, 0.75)
-	_mv("WoodenChair_01", Vector3(7.4, cy, -5.3), -40)
+	_coroa(Vector3(7.35, cy, -3.3), -60)
+	_retrato_morto(Vector3(7.3, cy, -1.4), -100)
+	_mv("gothic_statue", Vector3(2.75, cy, -5.35), 40, 0.6)
+	_mv("WoodenChair_01", Vector3(2.6, cy, -0.8), 60)
 	var fileiras := [0.0, 1.15, 2.3]
 	for i in fileiras.size():
 		for x: float in [3.0, 3.75, 6.25, 7.0]:
@@ -855,7 +1003,7 @@ func _detalhes_gerais() -> void:
 	_teia_canto(Vector3(-7.9, ALT_TERREO, -5.9), Vector3(1, 0, 0), Vector3(0, 0, 1))
 	_teia_canto(Vector3(-1.9, ALT_TERREO, -0.1), Vector3(1, 0, 0), Vector3(0, 0, -1))
 	_teia_canto(Vector3(0.7, ALT_TERREO, -5.9), Vector3(-1, 0, 0), Vector3(0, 0, 1))
-	# pratos/quadros tortos e manchas de umidade são feitos na etapa de materiais
+	_sineta(SINO)
 
 
 # ------------------------------------------------------------------------------
@@ -954,7 +1102,7 @@ func _castical_alto(p: Vector3) -> void:
 	_prisma("ferro", p + Vector3(0, 0.65, 0), 0.025, 1.25, 6)
 	_prisma("latao", p + Vector3(0, 1.28, 0), 0.08, 0.03, 8)
 	_vela_pura(p + Vector3(0, 1.3, 0), 0.3)
-	_col_caixa(p + Vector3(0, 0.6, 0), Vector3(0.3, 1.2, 0.3))
+	pass   # sem colisão: haste fina (não fecha a passagem do caçador em volta do caixão)
 
 
 func _vela(topo: Vector3) -> void:
@@ -986,7 +1134,7 @@ func _coroa(p: Vector3, ang: float) -> void:
 	for s: int in [-1, 1]:
 		_caixa("madeira_escura", p + b * Vector3(s * 0.28, 0.7, 0.0), Vector3(0.04, 1.4, 0.04), false, b * Basis(Vector3.BACK, s * 0.12))
 	_caixa("madeira_escura", p + b * Vector3(0, 0.7, -0.35), Vector3(0.04, 1.4, 0.04), false, b * Basis(Vector3.RIGHT, -0.25))
-	_col_caixa(p + Vector3(0, 0.7, 0), Vector3(0.7, 1.4, 0.4))
+	# (sem colisão: cavalete leve)
 	# anel de folhas secas e flores
 	var centro := p + b * Vector3(0, 1.25, 0.05)
 	var n := 16
@@ -1008,7 +1156,6 @@ func _retrato_morto(p: Vector3, ang: float) -> void:
 		_caixa("madeira_escura", p + b * Vector3(s * 0.25, 0.8, 0), Vector3(0.04, 1.6, 0.04), false, b * Basis(Vector3.BACK, s * 0.08))
 	_caixa("madeira_escura", p + b * Vector3(0, 0.75, -0.35), Vector3(0.04, 1.5, 0.04), false, b * Basis(Vector3.RIGHT, -0.25))
 	_caixa("madeira_escura", p + b * Vector3(0, 0.98, 0.03), Vector3(0.6, 0.04, 0.08), false, b)
-	_col_caixa(p + Vector3(0, 0.8, 0), Vector3(0.6, 1.6, 0.4))
 	var q := _mv("fancy_picture_frame_02", p + b * Vector3(0, 1.4, 0.06), ang, 0.85, false)
 	if q:
 		q.rotation.x = deg_to_rad(-8)

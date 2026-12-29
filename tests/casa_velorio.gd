@@ -33,6 +33,7 @@ func _process(_d: float) -> bool:
 		_ok((p.get_node("InteractionArea") as Area3D).collision_layer == 8, "área na camada 8")
 		p.usar(null)
 		t_porta = Time.get_ticks_msec()
+		_marcadores()
 	if passo > 2 and passo < 100000 and t_porta > 0 and Time.get_ticks_msec() - t_porta > 1300:
 		t_porta = 0
 		passo = 100000
@@ -48,3 +49,48 @@ func _process(_d: float) -> bool:
 		quit(1 if falhas > 0 else 0)
 		return true
 	return false
+
+
+func _marcadores() -> void:
+	var minimo := {"spawn_jogador": 4, "chamado_velas": 1, "chamado_sino": 1, "chamado_espelhos": 1,
+		"chamado_fusiveis": 1, "chamado_radio": 1, "chamado_altar": 1, "chamado_pocos": 1,
+		"ponto_observador": 12, "esconderijo": 8, "ponto_item": 15, "rota_cacador": 20}
+	for g in minimo:
+		var n := get_nodes_in_group(g).size()
+		_ok(n >= minimo[g], "%s: %d (mínimo %d)" % [g, n, minimo[g]])
+	# rota: cada ponto ligado ao próximo pela navegação
+	var mapa: RID = casa.get_world_3d().navigation_map
+	NavigationServer3D.map_force_update(mapa)
+	var rota: Array = get_nodes_in_group("rota_cacador")
+	rota.sort_custom(func(a, b): return a.get_meta("ordem") < b.get_meta("ordem"))
+	var ruins := []
+	for i in rota.size():
+		var a: Vector3 = rota[i].global_position
+		var b: Vector3 = rota[(i + 1) % rota.size()].global_position
+		var pa := NavigationServer3D.map_get_closest_point(mapa, a)
+		var pb := NavigationServer3D.map_get_closest_point(mapa, b)
+		var cam := NavigationServer3D.map_get_path(mapa, pa, pb, true)
+		var ok := pa.distance_to(a) < 0.6 and pb.distance_to(b) < 0.6 and cam.size() > 0 and cam[cam.size() - 1].distance_to(pb) < 0.3
+		if not ok:
+			ruins.append("%d->%d (%.2f, %.2f, fim %s)" % [i, (i + 1) % rota.size(), pa.distance_to(a), pb.distance_to(b), str(cam[cam.size() - 1]) if cam.size() > 0 else "-"])
+	_ok(ruins.is_empty(), "rota do caçador ligada pela navegação " + str(ruins))
+	# observador, chamados e esconderijos alcançáveis (perto da malha)
+	var longe := []
+	for g in ["ponto_observador", "chamado_velas", "chamado_sino", "chamado_espelhos", "chamado_fusiveis",
+			"chamado_radio", "chamado_altar", "chamado_pocos", "spawn_jogador"]:
+		for m in get_nodes_in_group(g):
+			var p: Vector3 = m.global_position
+			if NavigationServer3D.map_get_closest_point(mapa, p).distance_to(p) > 0.6:
+				longe.append(m.name)
+	_ok(longe.is_empty(), "marcadores perto da navegação " + str(longe))
+	# pontos de item têm superfície embaixo (até 25 cm)
+	var espaco := casa.get_world_3d().direct_space_state
+	var soltos := []
+	for m in get_nodes_in_group("ponto_item"):
+		var p: Vector3 = m.global_position
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.15, 0), p - Vector3(0, 0.25, 0), 1)
+		q.hit_from_inside = true
+		var r := espaco.intersect_ray(q)
+		if r.is_empty():
+			soltos.append("%s %s" % [m.name, str(p)])
+	_ok(soltos.is_empty(), "pontos de item apoiados " + str(soltos))
