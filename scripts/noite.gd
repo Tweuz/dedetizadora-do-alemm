@@ -442,34 +442,43 @@ func _rpc_montar_chamado(tipo: String, centro: Vector3, extra: Vector3) -> void:
 		"velas":
 			var offs := [Vector3(-1.3, 0, 0), Vector3(0, 0, 1.1), Vector3(1.3, 0, 0)]
 			for i in 3:
-				nos.append(_criar_inter("ch_vela_%d" % i, "Acender a vela", centro + offs[i], Color(0.9, 0.85, 0.7), 0.35))
+				var v := _criar_inter("ch_vela_%d" % i, "Acender a vela", centro + offs[i])
+				_malha(v, 0.09, 0.11, 0.05, 0.0, Color(0.3, 0.24, 0.13))   # pratinho
+				_malha(v, 0.035, 0.042, 0.3, 0.05, Color(0.86, 0.8, 0.66))  # vela
+				_malha(v, 0.004, 0.004, 0.03, 0.35, Color(0.05, 0.04, 0.03))  # pavio
+				nos.append(v)
 		"rezar":
-			nos.append(_criar_inter("ch_rezar", "Rezar", centro, Color(0.45, 0.4, 0.35), 1.0))
+			nos.append(_criar_inter("ch_rezar", "Rezar", centro))   # o altar já está lá: só a área
 		"agua":
-			nos.append(_criar_inter("ch_poco", "Pegar a água benta", centro, Color(0.2, 0.3, 0.4), 0.8))
-			nos.append(_criar_inter("ch_agua_altar", "Entregar a água benta", extra, Color(0.45, 0.4, 0.35), 1.0))
+			nos.append(_criar_inter("ch_poco", "Pegar a água benta", centro))
+			nos.append(_criar_inter("ch_agua_altar", "Entregar a água benta", extra))
 	_interativos[tipo] = nos
 
-func _criar_inter(id: String, texto: String, pos: Vector3, cor: Color, altura: float) -> Node3D:
+func _criar_inter(id: String, texto: String, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.set_script(Interagivel)
 	n.set("id", id)
 	n.set("prompt_text", texto)
 	n.position = pos
+	add_child(n)
+	return n
+
+func _malha(pai: Node3D, r_topo: float, r_base: float, altura: float, y: float, cor: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cil := CylinderMesh.new()
-	cil.top_radius = 0.12
-	cil.bottom_radius = 0.16
+	cil.top_radius = r_topo
+	cil.bottom_radius = r_base
 	cil.height = altura
+	cil.radial_segments = 12
+	cil.rings = 1
 	mi.mesh = cil
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = cor
 	mat.roughness = 0.9
 	mi.material_override = mat
-	mi.position = Vector3(0, altura * 0.5, 0)
-	n.add_child(mi)
-	add_child(n)
-	return n
+	mi.position = Vector3(0, y + altura * 0.5, 0)
+	pai.add_child(mi)
+	return mi
 
 func _limpar_nos(tipo: String) -> void:
 	for n in _interativos.get(tipo, []):
@@ -572,6 +581,11 @@ func _rpc_vela(i: int) -> void:
 		luz.omni_range = 6.0
 		luz.position = Vector3(0, 0.5, 0)
 		nos[i].add_child(luz)
+		var chama := _malha(nos[i], 0.002, 0.014, 0.07, 0.36, Color(1.0, 0.75, 0.35))
+		var m := chama.material_override as StandardMaterial3D
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.8, 0.45)
+		chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		nos[i].set("enabled", false)
 
 func _pedido_rezar(peer: int, jogador: Node3D) -> void:
