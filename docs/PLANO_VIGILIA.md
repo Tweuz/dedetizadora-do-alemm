@@ -126,7 +126,7 @@ Fase 3 — polimento: menu, tela de morte/final novo, desempenho em PC fraco, lo
 Fase 4 — Steam: licenças, declaração de IA, trailer, página.
 Teste a cada fase: relatório automático (diretor, tempo, bugs) e sessão com 2-3 amigos.
 
-## 16. Decisões que preciso do Mateus
+## 16. Decisões (respondidas pelo Mateus em 29/12)
 1. Estilo visual: realista sujo ou retrô PS1?
 2. Mapa: 1 casa só (térreo+andar+porão) como acima, ou manter algo do cemitério?
 3. Observador: gostou da ideia de encarar e sumir se olhar? Alguma mudança?
@@ -139,3 +139,25 @@ Teste a cada fase: relatório automático (diretor, tempo, bugs) e sessão com 2
 - Visual não sair como o Mateus quer: testar luz e o monstro CEDO (primeira semana).
 - Monstro IA ainda ficar feio: reservar tempo pra trocar de modelo/animação.
 - Rede: chamados simultâneos no servidor precisam de testes (eu faço).
+
+## 18. Decisões tomadas
+1. Visual: realista sujo primeiro. O estilo PS1 fica como teste depois (por isso o visual deve ser feito com um shader/filtro final que dê pra ligar e desligar, não misturado nos materiais).
+2. Mapa: casa de velório com quintal (térreo, andar de cima, porão, quintal pequeno). Não é mais o cemitério grande.
+3. Observador: encara, some DEVAGAR (vai ficando transparente/escuro), e só quando some por completo as luzes piscam. Ou seja, a pessoa está olhando, nada pisca, ele some, e aí piscam. (Isso evita o jogador achar que o susto foi só a luz.)
+4. Voz: o monstro fala pouquíssimo, com as vozes que já temos. Não buscar vozes novas agora.
+5. História antiga: ver seção 19 (proposta).
+6. Tem que haver um MOTIVO para a noite. Ver seção 19.
+
+## 19. Motivo da partida (história) — proposta para o Mateus aprovar
+Premissa: vocês são VELADORES contratados por uma família para fazer a vigília de um defunto numa casa de velório. A regra antiga é: o corpo nunca pode ficar sem alguém acordado até o amanhecer, senão "ele se levanta".
+- O sino toca a cada hora porque o morto "chama" e vocês precisam fazer o rito daquela hora (os chamados). Cada chamado é um rito para manter o espírito em paz.
+- O Observador é o próprio morto, que quer ser visto e velado; se ninguém olha, ele chega mais perto. Por isso ele some quando você o encara.
+- O Caçador é o padre que falhou no rito décadas atrás e ficou preso na casa. Ele quer completar o rito com um vivo. (Reaproveita o padre/pentagrama atuais.)
+- Por que voltar noite após noite: a família paga bem e a cada noite vocês acham um pedaço da verdade (bilhete, foto, gravação) sobre quem era o morto e o que o padre fez. Na 5ª noite (a "semana de vigília") o final revela tudo e vocês escolhem: quebrar o ciclo (como o final atual) ou fugir com o dinheiro.
+- Resposta ao ponto 5: a história antiga NÃO vira modo separado, ela é absorvida. Os bilhetes e a cutscene final viram as "pistas" das noites. Os puzzles viram chamados. O diário e o pentagrama viram o final da semana. Assim nada se perde.
+- Cada noite sorteada tem: o morto (nome/foto diferente), 1 pista nova, 1 regra da noite.
+
+## 20. Contrato entre mim e o Claude Code (para não conflitar)
+O CC constrói a CASA como cena nova (scenes/casa_velorio.tscn) e marca lugares com Marker3D nos grupos abaixo; eu leio esses grupos pela lógica da noite:
+- spawn_jogador (4), chamado_<tipo> (ex.: chamado_velas, chamado_fusiveis, chamado_radio...), ponto_observador (vários, com boa linha de visão), esconderijo (armários/camas), ponto_item (pilhas, chaves), rota_cacador (pontos de patrulha), luz_piscar (grupo das luzes que piscam).
+- O CC NÃO mexe em historia.gd, ghost.gd, player.gd nem na rede. Eu NÃO mexo em visual.
