@@ -103,6 +103,11 @@ Síntese própria (`tools/gerar_sons_casa.py`, numpy/scipy), sem material de ter
 de madeira, goteiras, tique-taque do relógio, 6 badaladas do sino das horas (parciais de sino de bronze com eco
 diferente em cada uma), porta abrindo e fechando. Uso livre no jogo.
 
+## Observador (Vigília) — rodada 16
+
+`scenes/observador.tscn` usa o mesmo modelo do padre (`assets/padre/padre.glb`, Stable Fast 3D, ver a seção do padre)
+com um shader próprio de pele de defunto. Nada novo de terceiros.
+
 ## Modelos dos itens
 Feitos por código (`scripts/item_modelos.gd`), arte original do projeto, sem material de terceiros além das texturas
 CC0 acima (ferro, madeira).
