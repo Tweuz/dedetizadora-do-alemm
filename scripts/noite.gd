@@ -1037,7 +1037,8 @@ func _montar_hud() -> void:
 	_hud = Label.new()
 	_hud.anchor_left = 1.0
 	_hud.anchor_right = 1.0
-	_hud.offset_left = -360.0
+	_hud.offset_left = -560.0
+	_hud.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # nome comprido cresce para a esquerda (saía da tela pela direita)
 	_hud.offset_right = -16.0
 	_hud.offset_top = 14.0
 	_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
