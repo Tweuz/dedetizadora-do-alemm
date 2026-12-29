@@ -62,6 +62,7 @@ var _rezar: Dictionary = {}
 var _agua: Dictionary = {}          # peer -> tempo correndo com a água (-1 = sem água)
 var _pos_ant: Dictionary = {}
 var _vel: Dictionary = {}
+var _vel_t: Dictionary = {}
 var _correndo_t: Dictionary = {}
 var _barulho_cd: Dictionary = {}
 var _sozinho_t: Dictionary = {}
@@ -295,7 +296,7 @@ func _avancar(delta: float) -> void:
 			chamados[tipo]["restante"] = float(chamados[tipo]["restante"]) - delta
 			if float(chamados[tipo]["restante"]) <= 0.0:
 				_falhar(tipo)
-	_atualizar_jogadores(delta)
+	_atualizar_jogadores(delta / maxf(escala_tempo, 0.001))   # velocidade é no tempo real, não no acelerado dos testes
 	_tick_rezar(delta)
 	_tick_agua(delta)
 	_tick_regra(delta)
@@ -605,6 +606,8 @@ func _pedido_poco(peer: int) -> void:
 	if not chamados.has("agua"):
 		return
 	_agua[peer] = 0.0
+	_vel[peer] = 0.0        # chegou correndo ao poço: a corrida de antes não derrama a água de agora
+	_pos_ant.erase(peer)
 	_aviso_peer(peer, "Você pegou a água benta. Não corra.", 3.0)
 
 func _pedido_agua_altar(peer: int) -> void:
@@ -949,14 +952,21 @@ func _atualizar_jogadores(delta: float) -> void:
 	for p in _jogadores_vivos():
 		var peer: int = int(str(p.name))
 		var pos: Vector3 = (p as Node3D).global_position
-		if _pos_ant.has(peer) and delta > 0.0:
-			var d: Vector3 = pos - _pos_ant[peer]
-			d.y = 0.0
-			var v: float = d.length() / delta
-			if v > 15.0:
-				v = 0.0   # teletransporte (renascer, esconderijo): não é correr
-			_vel[peer] = lerpf(float(_vel.get(peer, 0.0)), v, 0.4)
+		if not _pos_ant.has(peer):
+			_pos_ant[peer] = pos
+			_vel_t[peer] = 0.0
+			continue
+		# Mede em janelas de 0,25 s: a posição do cliente chega aos pulos, e quadro a quadro
+		# o pulo parecia teletransporte (correr não contava) ou corrida (andar derramava a água)
+		_vel_t[peer] = float(_vel_t.get(peer, 0.0)) + delta
+		if float(_vel_t[peer]) < 0.25:
+			continue
+		var d: Vector3 = pos - _pos_ant[peer]
+		d.y = 0.0
+		var v: float = d.length() / float(_vel_t[peer])
+		_vel[peer] = 0.0 if v > 15.0 else v   # teletransporte (renascer, captura): não é correr
 		_pos_ant[peer] = pos
+		_vel_t[peer] = 0.0
 
 func _jogadores_info() -> Array:
 	if not info_teste.is_empty():
