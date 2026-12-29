@@ -79,6 +79,7 @@ var _carregando: CanvasLayer = null
 func _ready() -> void:
 	_montar_hud()
 	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(func(id: int) -> void: cliente_pronto.emit(id))   # caiu carregando: solta a espera
 
 # Pedido por argumento de linha de comando: godot -- --noite
 static func modo_noite_pedido() -> bool:
@@ -213,12 +214,16 @@ func preparar_padre() -> void:
 func preparar_cliente(peer: int) -> void:
 	if monta_casa and not mundo_pronto:
 		await mundo_pronto_sinal
+	if peer not in multiplayer.get_peers():
+		return   # desistiu enquanto a casa do anfitrião montava
 	if monta_casa:
 		_rpc_montar_mundo.rpc_id(peer, semente, regra, dificuldade, hora, _lista_hud())
 		while true:
 			var quem: int = await cliente_pronto
 			if quem == peer:
 				break
+	if not is_inside_tree() or peer not in multiplayer.get_peers():
+		return   # caiu enquanto montava a casa: não nasce um jogador sem dono
 	var nm: Node = get_parent()
 	if nm and nm.has_method("_concluir_entrada"):
 		nm._concluir_entrada(peer)
