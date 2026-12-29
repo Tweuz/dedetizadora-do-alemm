@@ -221,3 +221,7 @@ Todos editados (tom mais grave, reverb, volume igualado; sussurros = voz com a f
 - **Steam:** declarar no formulário de IA ("Pre-Generated": voz do monstro) e mencionar na página da loja. Não há geração ao vivo.
 - Gerar de novo: `tools/gerar_vozes.py` (pip install kokoro-onnx soundfile; baixar kokoro-v1.0.onnx e voices-v1.0.bin da release
   model-files-v1.0 do repositório thewh1teagle/kokoro-onnx; precisa de ffmpeg).
+
+## Chamados da Vigília (rodada 18)
+- `audio/chamados/*.ogg` (`radio_estatica`, `radio_desliga`, `fusivel_liga`, `fusivel_estalo`, `pano`): síntese própria do projeto
+  (`tools/gerar_sons_chamados.py`), sem material de terceiros. A "voz" do rádio é sintetizada, não é gravação nem IA.

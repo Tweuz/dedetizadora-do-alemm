@@ -39,6 +39,7 @@ var _tipo: Array[String] = []
 var _fase: Array[float] = []
 var _rng := RandomNumberGenerator.new()
 var _chamas: Array[MeshInstance3D] = []
+var _bulbo: StandardMaterial3D
 var _queda: Array[float] = []    # lâmpada: tempo restante de uma falha
 
 
@@ -172,6 +173,15 @@ func velas_do_comodo(comodo: String, area: Rect2, acesas: bool) -> void:
 			c.visible = acesas
 
 
+## Lâmpada do porão (o chamado dos fusíveis apaga, chamados_visual.gd).
+func lampada(acesa: bool) -> void:
+	for l in luzes:
+		if l.name == "porao_lampada":
+			l.visible = acesa
+	_bulbo.emission_enabled = acesa
+	_bulbo.albedo_color = Color(1.0, 0.9, 0.7) if acesa else Color(0.12, 0.11, 0.1)
+
+
 ## Uma chama igual às da casa, para pôr em outro nó.
 func nova_chama() -> MeshInstance3D:
 	return _chamas[0].duplicate() as MeshInstance3D
@@ -221,6 +231,7 @@ func _lampada_fio() -> void:
 	em.emission = LAMPADA
 	em.emission_energy_multiplier = 3.0
 	bulbo.material_override = em
+	_bulbo = em
 	bulbo.position = p
 	bulbo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bulbo)

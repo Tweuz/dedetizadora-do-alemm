@@ -266,3 +266,12 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
 - Agora 7 chamados: velas, rezar, agua + `sino` (sineta do quintal, faz muito barulho: 40 m), `espelhos` (cobrir 2, quarto de cima), `fusiveis` (3 na ordem sorteada, mostrada no aviso; errar recomeça e faz barulho; porão), `radio` (desligar; estalo 22 m atrai o padre).
 - Ids: ch_sino, ch_esp_0/1, ch_fus_0..2, ch_radio. Lógica em `Noite._pedido_*`; objetos criados em `_rpc_montar_chamado` nos marcadores chamado_sino/espelhos/fusiveis/radio (são só áreas de interação; visuais ficam com o Claude Code).
 - Teste: tests/noite_chamados_novos.gd (lógica) e noite_solo (robô cumpre todos os tipos).
+
+### Visual e som dos chamados novos (Claude Code)
+- `scripts/chamados_visual.gd` (nó "Chamados" da casa): só escuta. Os objetos `ch_*` que o `noite.gd` cria emitem `ajustado(ligado)` (interagivel.gd) quando o `enabled` é
+  escrito, em todas as máquinas: `ch_esp_*` desligado = pano; `ch_fus_*` desligado = alavanca em cima/verde, religado = caiu + estalo; `ch_radio` existe = estática. Trocar o visual não mexe no noite.gd.
+- Posições: `casa_velorio.ESPELHOS`, `QUADRO`, `RADIO`, `SINO`. O marcador do chamado fica JUNTO do objeto (o dos fusíveis, dentro da parede), porque de dentro da área a mira não pega.
+  Os 2 espelhos ficam no quarto do falecido, a 1,6 m um do outro (igual ao noite.gd: ±0,8).
+- Fusíveis abertos = lâmpada do porão apagada (`casa_luz.lampada`), luz vermelha no quadro. `casa_som.tocar_horas` no meio de outra batida soma as badaladas; `badalou` balança a sineta.
+- Sons: `tools/gerar_sons_chamados.py` -> `audio/chamados/`. Teste: `tests/chamados_visual.gd` (`--fixed-fps 60`).
+- Pendente: o padre às vezes fica > 10 s preso em (-0.9, 3.36, -4.8) e (0.1, -3, -4.8), perto das escadas; `noite_solo` falha de vez em quando por isso.

@@ -9,6 +9,7 @@ extends Node3D
 ## Tudo é local (cada máquina sorteia o seu); o sino das horas a lógica chama em todos (rpc dela).
 
 signal horas_terminaram
+signal badalou            # cada batida: a sineta balança (chamados_visual.gd)
 
 const DIR := "res://audio/casa/"
 const VENTO := [Vector3(-8.3, 1.8, 3.0), Vector3(8.3, 1.6, 0.0), Vector3(-3.0, 4.8, 6.3), Vector3(3.0, 4.6, -6.3)]
@@ -24,6 +25,7 @@ var _relogio: AudioStreamPlayer3D
 var _t_goteira := 0.0
 var _t_rangido := 0.0
 var _tocando_horas := false
+var _faltam := 0
 
 
 func _ready() -> void:
@@ -72,11 +74,17 @@ func _process(delta: float) -> void:
 ## Sino das horas: n badaladas (1..12), cada uma com uma das 6 variações, ~3,2 s entre elas.
 func tocar_horas(n: int = 6) -> void:
 	if _tocando_horas:
+		_faltam = mini(_faltam + n, 12)   # tocaram a sineta no meio das horas: soma, não ignora
 		return
 	_tocando_horas = true
-	for i in clampi(n, 1, 12):
+	_faltam = clampi(n, 1, 12)
+	var i := -1
+	while _faltam > 0:
+		_faltam -= 1
+		i += 1
 		if not is_inside_tree():
 			return
+		badalou.emit()
 		_sino.stream = load(DIR + "badalada_%d.ogg" % (i % 6 + 1))
 		_sino.play()
 		await get_tree().create_timer(3.2).timeout

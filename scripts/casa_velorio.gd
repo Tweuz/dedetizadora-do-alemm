@@ -50,6 +50,9 @@ const CORREDOR_PORAO := Rect2(-2, -6, 4, 12)
 const QUINTAL := Rect2(-9.5, -14, 19, 8)
 const POCO := Vector3(3.5, 0, -10.5)
 const SINO := Vector3(6.6, 0, -7.6)      # sineta do quintal (chamado do sino)
+const ESPELHOS := [Vector3(3.2, Y_CIMA + 1.45, 0.13), Vector3(4.8, Y_CIMA + 1.45, 0.13)]   # quarto do falecido (1,6 m entre eles, como no noite.gd)
+const QUADRO := Vector3(2.1, Y_PORAO + 1.3, -3.96)   # chaves dos fusíveis na caldeira
+const RADIO := Vector3(7.22, Y_CIMA + 0.66, 5.66)
 
 # material: [textura PBR em assets/casa/texturas (vazio = nenhuma), tipo de texturas.gd (reserva),
 #            ladrilho em metros, tom, aspereza]
@@ -160,6 +163,9 @@ func _construir() -> void:
 	var som := preload("res://scripts/casa_som.gd").new()
 	som.name = "Som"
 	add_child(som)
+	var ch := preload("res://scripts/chamados_visual.gd").new()
+	ch.name = "Chamados"
+	add_child(ch)
 	# pós-processamento final (um shader só), se a cena ainda não tiver um filtro de tela
 	if not has_meta("sem_ambiente") and get_tree().get_nodes_in_group("tela_ps1").is_empty():
 		var pos := preload("res://scripts/pos_processo.gd").new()
@@ -673,12 +679,12 @@ func _marcadores() -> void:
 	# --- nascimento (hall, de frente para dentro da casa)
 	for p: Vector3 in [Vector3(-0.8, yt, 4.8), Vector3(0.8, yt, 4.8), Vector3(-0.8, yt, 3.6), Vector3(0.8, yt, 3.6)]:
 		_marcador(raiz, "spawn_jogador", p, p + Vector3(0, 0, -1))
-	# --- chamados (onde a tarefa acontece; o marcador olha para o objeto)
+	# --- chamados (o marcador fica JUNTO do objeto: noite.gd põe a área em volta dele, e de dentro da área a mira não pega)
 	_marcador(raiz, "chamado_velas", Vector3(5.0, yt, -1.2), Vector3(5.0, yt, -1.8))
-	_marcador(raiz, "chamado_sino", SINO + Vector3(0, 0, 0.9), SINO)
-	_marcador(raiz, "chamado_espelhos", Vector3(4.7, yc, -1.0), Vector3(4.7, yc, 0))
-	_marcador(raiz, "chamado_fusiveis", Vector3(2.9, yp, -3.96), Vector3(2.0, yp, -3.96))
-	_marcador(raiz, "chamado_radio", Vector3(7.3, yc, 4.95), Vector3(7.22, yc, 5.7))
+	_marcador(raiz, "chamado_sino", SINO + Vector3(0.45, 0, 0.1), SINO)
+	_marcador(raiz, "chamado_espelhos", Vector3(4.0, yc, 0.4), Vector3(4.0, yc, 0))
+	_marcador(raiz, "chamado_fusiveis", Vector3(1.9, yp, -3.96), Vector3(1.8, yp, -3.96))   # rente à parede: mais para fora, uma chave tapa a mira da outra
+	_marcador(raiz, "chamado_radio", Vector3(7.22, yc, 5.35), Vector3(7.22, yc, 5.7))
 	_marcador(raiz, "chamado_altar", Vector3(-5.0, yp, -4.75), Vector3(-5.0, yp, -5.6))
 	_marcador(raiz, "chamado_pocos", POCO + Vector3(0, 0, 1.25), POCO).add_to_group("chamado_poco")   # noite.gd usa o singular
 	# --- Observador: fim de corredor, janela, atrás de porta, alto da escada
@@ -774,10 +780,7 @@ func _sineta(c: Vector3) -> void:
 	_caixa("madeira_escura", c + Vector3(0, 2.45, 0), Vector3(1.5, 0.16, 0.18), false)
 	_placa("telhado", c + Vector3(0, 2.6, 0.45), c + Vector3(0, 2.9, 0), 1.7, 0.05, false)
 	_placa("telhado", c + Vector3(0, 2.6, -0.45), c + Vector3(0, 2.9, 0), 1.7, 0.05, false)
-	_prisma("latao", c + Vector3(0, 2.1, 0), 0.24, 0.42, 12, Basis(), 0.1)
-	_prisma("latao", c + Vector3(0, 1.88, 0), 0.26, 0.04, 12)
-	_prisma("ferro", c + Vector3(0, 1.8, 0), 0.04, 0.12, 6)
-	_caixa("lencol", c + Vector3(0.05, 1.2, 0.0), Vector3(0.015, 1.2, 0.015), false)
+	# o sino e a corda balançam: são do chamados_visual.gd
 
 
 # ==============================================================================
@@ -954,10 +957,12 @@ func _mobiliar_cima() -> void:
 	_encostar("ClassicNightstand_01", Q_FALECIDO, "N", 0.55, y)
 	_mv("jug_01", _pt(Q_FALECIDO, "N", 0.53, y + 0.7, 0.2), 40, 1.0, false)
 	_mv("wine_bottles_01", _pt(Q_FALECIDO, "N", 0.5, y + 0.7, 0.12), 15, 0.6, false)
-	_mv("wheelchair_01", Vector3(4.6, y, 1.9), 35)
+	_mv("wheelchair_01", Vector3(3.3, y, 5.2), 35)        # longe dos espelhos do chamado
+	_encostar("ornate_mirror_01", Q_FALECIDO, "N", 0.2, y + 1.45, 2.0, false)
+	_encostar("ornate_mirror_01", Q_FALECIDO, "N", 2.8 / 6.0, y + 1.45, 2.0, false)
 	_encostar("GothicCommode_01", Q_FALECIDO, "O", 0.2, y)
 	_mv("vintage_oil_lamp", _pt(Q_FALECIDO, "O", 0.27, y + 1.21, 0.3), 0, 0.6, false)
-	_mv("Rockingchair_01", Vector3(6.6, y, 4.3), -140)
+	_mv("Rockingchair_01", Vector3(5.2, y, 5.0), -160)    # fora da frente do rádio
 	_encostar("side_table_01", Q_FALECIDO, "S", 0.87, y)
 	_mv("vintage_radio_transceiver", _pt(Q_FALECIDO, "S", 0.87, y + 0.55, 0.22), 180, 0.75, false)
 	_crucifixo(_pt(Q_FALECIDO, "N", 0.75, y + 1.75, 0.03), 0.0)
@@ -1036,7 +1041,7 @@ func _mobiliar_porao() -> void:
 	_caldeira(Vector3(5.8, y, -2.4))
 	_mv("barrel_stove", Vector3(7.3, y, 4.8), 0)
 	_carvao(Vector3(6.8, y, -5.0))
-	_encostar("power_box_01", CALDEIRA, "O", 0.17, y + 1.55, 1.0, false)
+	_encostar("power_box_01", CALDEIRA, "O", 0.17, y + 2.1, 1.0, false)   # as chaves ficam embaixo (chamados_visual.gd)
 	_encostar("worn_metal_rack", CALDEIRA, "S", 0.3, y)
 	_mv("wooden_crate_02", Vector3(7.2, y, 2.4), 0)
 	_mv("wooden_bucket_01", Vector3(5.0, y, -5.3), 0, 0.9)

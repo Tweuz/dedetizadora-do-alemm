@@ -6,12 +6,15 @@ extends Node3D
 # O jogador olha pra ele (raio de interação, camada 8) e aparece "[E] <texto>".
 # Ao apertar E, o pedido vai pro servidor (nó "Historia"), que decide o que acontece.
 
+signal ajustado(ligado: bool)   # o servidor mexeu no `enabled` (mesmo para o mesmo valor): o visual escuta
+
 @export var id: String = ""
 @export var prompt_text: String = "Interagir"
 @export var enabled: bool = true:
 	set(v):
 		enabled = v
 		_update_area()
+		ajustado.emit(v)
 @export var area_size: Vector3 = Vector3(1.6, 1.6, 1.6)
 
 var _area: Area3D = null
