@@ -707,7 +707,7 @@ func _marcadores() -> void:
 		[Vector3(-2.67, yc, 1.2), Vector3(-5, yc, 1.2)],        # guarda-roupa do casal
 		[Vector3(-2.45, yt, -4.4), Vector3(-5, yt, -4.4)],      # cristaleira da cozinha
 		[Vector3(-4.0, yc, -5.25), Vector3(-4, yc, -3)],        # móvel coberto na rouparia
-		[Vector3(5.0, yt, -2.6), Vector3(5, yt, 0)],            # debaixo da essa do caixão
+		[Vector3(5.0, yt, -2.6), Vector3(5, yt, -5)],           # debaixo da essa do caixão (entra pelo pé/fundo, longe das velas da frente)
 		[Vector3(7.45, yc, -1.75), Vector3(5, yc, -1.75)],      # banheira
 		[Vector3(-7.4, yp, 2.2), Vector3(-5, yp, 2.2)],         # caixote militar do depósito
 		[Vector3(7.1, yp, -2.4), Vector3(4, yp, -2.4)],         # atrás da caldeira

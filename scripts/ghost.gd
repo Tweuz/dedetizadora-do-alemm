@@ -166,6 +166,8 @@ var _blackout_check_timer: float = 0.0
 
 # Variáveis para verificação de travamento
 var _stuck_timer: float = 0.0
+var _travadas_seguidas: int = 0
+var _ultimo_travou: Vector3 = Vector3(1e6, 1e6, 1e6)
 var _last_stuck_check_pos: Vector3 = Vector3.ZERO
 
 var _patrol_points: Array[Node] = []
@@ -1117,6 +1119,32 @@ func _check_stuck(delta: float) -> void:
 		if moved_dist < stuck_dist_threshold:
 			print("[FANTASMA] travado, trocando de ponto")
 			_stuck_timer = 0.0
+			# travou de novo quase no mesmo lugar: recoloca no ponto navegável mais próximo e
+			# manda para um destino no mesmo andar (não o ponto que o fez bater na quina)
+			if _ultimo_travou.distance_to(global_position) < 1.5:
+				_travadas_seguidas += 1
+			else:
+				_travadas_seguidas = 1
+			_ultimo_travou = global_position
+			if _travadas_seguidas >= 2 and Engine.get_meta("modo_noite", false):
+				_travadas_seguidas = 0
+				var nm: RID = nav_agent.get_navigation_map()
+				var perto: Vector3 = NavigationServer3D.map_get_closest_point(nm, global_position)
+				if perto.distance_to(global_position) < 2.0:
+					global_position = perto + Vector3(0, 0.05, 0)
+				var mesmo_andar: Array = []
+				for pp in get_tree().get_nodes_in_group("patrol_points"):
+					var n3 := pp as Node3D
+					if n3 and absf(n3.global_position.y - global_position.y) < 1.5 and n3.global_position.distance_to(global_position) > 3.0:
+						mesmo_andar.append(n3)
+				if not mesmo_andar.is_empty():
+					var alvo_n: Node3D = mesmo_andar.pick_random()
+					current_state = State.PATROL
+					_current_patrol_marker = alvo_n
+					nav_agent.target_position = alvo_n.global_position
+					_is_waiting_at_point = false
+					_last_stuck_check_pos = global_position
+					return
 			_last_stuck_check_pos = global_position
 			if current_state == State.CHASE:
 				_enter_search()

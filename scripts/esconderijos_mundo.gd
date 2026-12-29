@@ -202,6 +202,27 @@ func _construir(l: Dictionary) -> void:
 	# frente do armário aponta pra -Z local: gira pra yaw
 	raiz.rotation.y = l.yaw
 	add_child(raiz)
+	if modo_casa:
+		# a casa já tem o móvel (guarda-roupa, caixão, banheira...): só o interagível, sem malha nem colisor novos
+		raiz.set_meta("portas", [])
+		var som0 := AudioStreamPlayer3D.new()
+		som0.name = "SomPorta"
+		som0.unit_size = 4.0
+		som0.max_distance = 28.0
+		som0.position = Vector3(0, 1.0, -0.45)
+		raiz.add_child(som0)
+		raiz.set_meta("som", som0)
+		_raizes.append(raiz)
+		var inter0: Node3D = Interagivel.new()
+		inter0.set("id", l.id)
+		inter0.set("prompt_text", "Esconder-se")
+		inter0.set("area_size", Vector3(1.2, 1.8, 0.9))
+		inter0.position = Vector3(0, 1.0, -0.8)
+		inter0.set_meta("dentro", (l.pos as Vector3) + Vector3(0, 0.05, 0))
+		inter0.set_meta("frente_pos", (l.pos as Vector3) + (l.frente as Vector3) * 1.1)
+		inter0.set_meta("yaw", l.yaw)
+		raiz.add_child(inter0)
+		return
 	var corpo := StaticBody3D.new()
 	corpo.collision_layer = 1
 	raiz.add_child(corpo)
@@ -348,6 +369,8 @@ func _portas(k: int, ang: float, dur: float, volta_depois: float = -1.0) -> void
 	if _tw.has(r) and is_instance_valid(_tw[r]):
 		(_tw[r] as Tween).kill()
 	var ps: Array = r.get_meta("portas")
+	if ps.size() < 2:
+		return
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(ps[0], "rotation:y", ang, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(ps[1], "rotation:y", -ang, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
