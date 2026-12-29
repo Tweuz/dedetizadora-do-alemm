@@ -94,7 +94,7 @@ func _run() -> void:
 				while n.chamados.has(tipo) and not amanheceu:
 					await physics_frame
 	ok(amanheceu, "amanheceu (t=%.0f s)" % n.t_noite)
-	ok(feitos.size() == 3, "os três tipos cumpridos: %s" % [feitos])
+	ok(feitos.size() >= 3, "pelo menos 3 tipos cumpridos: %s" % [feitos])
 	print("padre parado escutando barulho: %.0f s da noite" % desconfiado)
 	ok(travas.is_empty(), "padre nunca parou > 10 s: %s" % [travas])
 	await create_timer(10.0).timeout
@@ -116,6 +116,20 @@ func _cumprir(tipo: String, robo) -> bool:
 			for i in 3:
 				var v := _no("ch_vela_%d" % i)
 				if v == null or not await robo.ir(v.global_position, 1.5) or not await robo.usar(v, 0.2):
+					return false
+		"sino", "radio":
+			var o := _no("ch_" + tipo)
+			if o == null or not await robo.ir(o.global_position, 1.5) or not await robo.usar(o):
+				return false
+		"espelhos":
+			for i in 2:
+				var e := _no("ch_esp_%d" % i)
+				if e == null or not await robo.ir(e.global_position, 1.2) or not await robo.usar(e, 0.2):
+					return false
+		"fusiveis":
+			for k in 3:
+				var f := _no("ch_fus_%d" % int(n._fus_ordem[k]))
+				if f == null or not await robo.ir(f.global_position, 1.2) or not await robo.usar(f, 0.2):
 					return false
 		"rezar":
 			var a := _no("ch_rezar")

@@ -28,6 +28,34 @@ const CHAMADOS := {
 		"dica": "Pegue a água benta no poço do quintal e leve ao altar da cripta, no porão, sem correr.",
 		"pronto": true,
 	},
+	"sino": {
+		"nome": "Tocar a sineta do quintal",
+		"grupo": "chamado_sino",
+		"limite": 150.0,
+		"dica": "Toque a sineta no fundo do quintal. O som vai longe: o padre vai ouvir.",
+		"pronto": true,
+	},
+	"espelhos": {
+		"nome": "Cobrir os espelhos do quarto",
+		"grupo": "chamado_espelhos",
+		"limite": 140.0,
+		"dica": "Suba ao quarto e cubra os dois espelhos com o pano.",
+		"pronto": true,
+	},
+	"fusiveis": {
+		"nome": "Religar os fusíveis do porão",
+		"grupo": "chamado_fusiveis",
+		"limite": 160.0,
+		"dica": "Desça ao porão e religue os três fusíveis na ordem certa. Errou, recomeça.",
+		"pronto": true,
+	},
+	"radio": {
+		"nome": "Desligar o rádio do quarto",
+		"grupo": "chamado_radio",
+		"limite": 130.0,
+		"dica": "O rádio do quarto ligou sozinho. Desligue antes que algo responda.",
+		"pronto": true,
+	},
 }
 
 # Regras da noite (cartaz na entrada). "multi": só vale com 2+ jogadores.

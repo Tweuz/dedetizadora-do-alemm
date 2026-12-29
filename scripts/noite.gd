@@ -71,6 +71,9 @@ var _correndo_t: Dictionary = {}
 var _barulho_cd: Dictionary = {}
 var _sozinho_t: Dictionary = {}
 var _vela_acesa: Dictionary = {}
+var _fus_ordem: Array = []         # ordem certa dos fusíveis (0..2)
+var _fus_prox := 0
+var _esp_feitos: Dictionary = {}
 var _ghost_provocado: bool = false
 var _acordar_em: float = -1.0
 const FOLGA_PADRE := 25.0           # segundos entre a 1ª badalada e o padre acordar
@@ -106,6 +109,12 @@ func _enviar_chamados(peer: int) -> void:
 		if tipo == "velas":
 			for i in _vela_acesa:
 				_rpc_vela.rpc_id(peer, i)
+		if tipo == "espelhos":
+			for i in _esp_feitos:
+				_rpc_inter_off.rpc_id(peer, "espelhos", i)
+		if tipo == "fusiveis":
+			for k in _fus_prox:
+				_rpc_inter_off.rpc_id(peer, "fusiveis", int(_fus_ordem[k]))
 	if _capela_apagada:
 		_rpc_capela.rpc_id(peer, false)
 	_rpc_baldes.rpc_id(peer, _baldes)
@@ -548,10 +557,20 @@ func _novo_chamado(tipo: String) -> void:
 	if tipo == "velas":
 		_capela_apagada = true
 		_rpc_capela.rpc(false)
+	if tipo == "fusiveis":
+		_fus_ordem = [0, 1, 2]
+		Catalogo._embaralhar(_fus_ordem, _rng)
+		_fus_prox = 0
+	if tipo == "espelhos":
+		_esp_feitos.clear()
 	print("[NOITE] chamado novo: %s em %v" % [tipo, lugar["centro"]])
 	chamado_novo.emit(tipo)
 	_rpc_montar_chamado.rpc(tipo, lugar["centro"], lugar["extra"])
 	_rpc_aviso.rpc("Chamado: %s\n%s" % [def["nome"], def["dica"]], 6.0)
+	if tipo == "fusiveis":
+		get_tree().create_timer(6.5).timeout.connect(func() -> void:
+			if chamados.has("fusiveis"):
+				_rpc_aviso.rpc("Ordem dos fusíveis: %d, %d, %d" % [_fus_ordem[0] + 1, _fus_ordem[1] + 1, _fus_ordem[2] + 1], 8.0))
 
 # Onde fica o chamado: marcador do grupo (se a casa já tiver) ou um lugar perto de um jogador
 func _lugar_do_chamado(tipo: String) -> Dictionary:
@@ -602,6 +621,16 @@ func _rpc_montar_chamado(tipo: String, centro: Vector3, extra: Vector3) -> void:
 				_malha(v, 0.035, 0.042, 0.3, 0.05, Color(0.86, 0.8, 0.66))  # vela
 				_malha(v, 0.004, 0.004, 0.03, 0.35, Color(0.05, 0.04, 0.03))  # pavio
 				nos.append(v)
+		"sino":
+			nos.append(_criar_inter("ch_sino", "Tocar a sineta", centro, Vector3(2.2, 2.0, 2.2), 1.0))
+		"espelhos":
+			for i in 2:
+				nos.append(_criar_inter("ch_esp_%d" % i, "Cobrir o espelho", centro + Vector3(-0.8 + 1.6 * i, 0, 0), Vector3(1.4, 2.0, 1.4), 1.0))
+		"fusiveis":
+			for i in 3:
+				nos.append(_criar_inter("ch_fus_%d" % i, "Fusível %d" % (i + 1), centro + Vector3(0, 0, -0.6 + 0.6 * i), Vector3(1.0, 1.4, 0.6), 1.2))
+		"radio":
+			nos.append(_criar_inter("ch_radio", "Desligar o rádio", centro, Vector3(1.6, 1.8, 1.6), 0.9))
 		"rezar":
 			nos.append(_criar_inter("ch_rezar", "Rezar", centro))   # o altar já está lá: só a área
 		"agua":
@@ -679,6 +708,10 @@ func _limpar_chamado(tipo: String) -> void:
 		_vela_acesa.clear()   # falhou com vela acesa: na próxima vez essa vela não acendia e o chamado ficava impossível
 	if tipo == "rezar":
 		_rezar.clear()
+	if tipo == "fusiveis":
+		_fus_prox = 0
+	if tipo == "espelhos":
+		_esp_feitos.clear()
 	if tipo == "agua":
 		_agua.clear()
 		_mostrar_baldes()
@@ -730,6 +763,14 @@ func processar(id: String, peer: int) -> void:
 		return
 	if id.begins_with("ch_vela_"):
 		_pedido_vela(id, peer)
+	elif id == "ch_sino":
+		_pedido_sino(peer)
+	elif id.begins_with("ch_esp_"):
+		_pedido_espelho(id, peer)
+	elif id.begins_with("ch_fus_"):
+		_pedido_fusivel(id, peer)
+	elif id == "ch_radio":
+		_pedido_radio(peer)
 	elif id == "ch_rezar":
 		_pedido_rezar(peer, jogador)
 	elif id == "ch_poco":
@@ -787,6 +828,76 @@ func _rpc_vela(i: int) -> void:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = Color(1.0, 0.8, 0.45)
 		chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_inter_off(tipo: String, i: int) -> void:
+	var nos: Array = _interativos.get(tipo, [])
+	if i < nos.size() and is_instance_valid(nos[i]):
+		nos[i].set("enabled", false)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sineta() -> void:
+	var som: Node = get_tree().root.find_child("Som", true, false) if is_inside_tree() else null
+	if som and som.has_method("tocar_horas"):
+		som.tocar_horas(3)
+
+func _pedido_sino(peer: int) -> void:
+	if not chamados.has("sino"):
+		return
+	_rpc_sineta.rpc()
+	_ruido(peer, 40.0)    # sineta é alta: o padre vem
+	_concluir("sino")
+
+func _pedido_espelho(id: String, peer: int) -> void:
+	if not chamados.has("espelhos"):
+		return
+	var partes: PackedStringArray = id.split("_")
+	if partes.size() != 3 or not partes[2].is_valid_int():
+		return
+	var i: int = partes[2].to_int()
+	if i < 0 or i > 1 or _esp_feitos.has(i):
+		return
+	_esp_feitos[i] = true
+	_rpc_inter_off.rpc("espelhos", i)
+	_ruido(peer, 4.0)
+	if _esp_feitos.size() >= 2:
+		_concluir("espelhos")
+
+func _pedido_fusivel(id: String, peer: int) -> void:
+	if not chamados.has("fusiveis"):
+		return
+	var partes: PackedStringArray = id.split("_")
+	if partes.size() != 3 or not partes[2].is_valid_int():
+		return
+	var i: int = partes[2].to_int()
+	if i < 0 or i > 2 or _fus_ordem.size() < 3:
+		return
+	if i == int(_fus_ordem[_fus_prox]):
+		_rpc_inter_off.rpc("fusiveis", i)
+		_fus_prox += 1
+		_ruido(peer, 6.0)
+		if _fus_prox >= 3:
+			_concluir("fusiveis")
+	else:
+		# errou: tudo desliga e recomeça (com estalo e um pisco)
+		for k in 3:
+			_rpc_inter_on.rpc("fusiveis", k)
+		_fus_prox = 0
+		_aviso_peer(peer, "Fusível errado. Recomece.", 3.0)
+		_ruido(peer, 18.0)
+		_rpc_piscar.rpc(Vector3.ZERO, 0.0, 1.5)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_inter_on(tipo: String, i: int) -> void:
+	var nos: Array = _interativos.get(tipo, [])
+	if i < nos.size() and is_instance_valid(nos[i]):
+		nos[i].set("enabled", true)
+
+func _pedido_radio(peer: int) -> void:
+	if not chamados.has("radio"):
+		return
+	_ruido(peer, 22.0)   # o estalo do botão atrai quem está perto
+	_concluir("radio")
 
 func _pedido_rezar(peer: int, jogador: Node3D) -> void:
 	if not chamados.has("rezar") or _rezar.has(peer):

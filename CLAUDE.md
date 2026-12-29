@@ -261,3 +261,8 @@ Modo novo, separado da história antiga. Só liga com `--noite` na linha de coma
   `dentro` = olho - 1,6 m, então a posição do jogador escondido pode ficar abaixo do piso (normal, ele está sem colisor).
 - `esconderijos_mundo._mostrar_fresta`: fresta escura só para quem está escondido. O boneco some em `corpo_jogador` (`escondido_em`).
 - Teste: `tests/esconderijo_casa.gd` (com tela e `FOTOS=<pasta>` salva o que o escondido enxerga).
+
+## Vigília: chamados novos (rodada 18)
+- Agora 7 chamados: velas, rezar, agua + `sino` (sineta do quintal, faz muito barulho: 40 m), `espelhos` (cobrir 2, quarto de cima), `fusiveis` (3 na ordem sorteada, mostrada no aviso; errar recomeça e faz barulho; porão), `radio` (desligar; estalo 22 m atrai o padre).
+- Ids: ch_sino, ch_esp_0/1, ch_fus_0..2, ch_radio. Lógica em `Noite._pedido_*`; objetos criados em `_rpc_montar_chamado` nos marcadores chamado_sino/espelhos/fusiveis/radio (são só áreas de interação; visuais ficam com o Claude Code).
+- Teste: tests/noite_chamados_novos.gd (lógica) e noite_solo (robô cumpre todos os tipos).

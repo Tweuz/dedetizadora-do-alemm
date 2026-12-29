@@ -34,8 +34,9 @@ func _initialize() -> void:
 	ok(a.size() == 12, "sorteia a quantidade pedida")
 	for i in range(1, a.size()):
 		ok(a[i] != a[i - 1], "não repete o mesmo chamado seguido (posição %d)" % i)
-	for i in 3:
-		ok(a.slice(0, 3).has(Catalogo.chamados_prontos()[i]), "os 3 primeiros usam todos os chamados")
+	var np: int = Catalogo.chamados_prontos().size()
+	for i in np:
+		ok(a.slice(0, np).has(Catalogo.chamados_prontos()[i]), "os %d primeiros usam todos os chamados" % np)
 	ok(Catalogo.sortear_regra(5, 1) == "nao_correr", "no solo a regra 'nao_sozinho' não vale")
 	var regras := {}
 	for s in 40:
