@@ -74,6 +74,14 @@ func _marcadores() -> void:
 		if not ok:
 			ruins.append("%d->%d (%.2f, %.2f, fim %s)" % [i, (i + 1) % rota.size(), pa.distance_to(a), pb.distance_to(b), str(cam[cam.size() - 1]) if cam.size() > 0 else "-"])
 	_ok(ruins.is_empty(), "rota do caçador ligada pela navegação " + str(ruins))
+	# luzes principais de cada cômodo (a lógica pisca essas)
+	var piscar := get_nodes_in_group("luz_piscar")
+	_ok(piscar.size() >= 8, "luz_piscar: %d" % piscar.size())
+	var com_sombra := 0
+	for l in casa.get_node("Luzes").luzes:
+		if l.get_meta("sombra_base"):
+			com_sombra += 1
+	_ok(com_sombra <= 7, "luzes com sombra (qualidade atual): %d" % com_sombra)
 	# observador, chamados e esconderijos alcançáveis (perto da malha)
 	var longe := []
 	for g in ["ponto_observador", "chamado_velas", "chamado_sino", "chamado_espelhos", "chamado_fusiveis",

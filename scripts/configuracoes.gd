@@ -123,6 +123,8 @@ static func aplicar_ao_vivo(arvore: SceneTree) -> void:
 		var m := (r as CanvasItem).material as ShaderMaterial
 		if m:
 			m.set_shader_parameter("ps1", retro)
+	# casa de velório (Vigília): sombras das luzes por qualidade
+	arvore.call_group("qualidade_ao_vivo", "aplicar_qualidade")
 
 # O que pesa vai por qualidade (Baixo corta tudo):
 #   sombra suave (filtro), oclusão (SSAO, média no Alto), reescala FSR, anti-serrilhado FXAA.

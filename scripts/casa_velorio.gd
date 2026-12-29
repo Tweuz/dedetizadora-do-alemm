@@ -152,6 +152,9 @@ func _construir() -> void:
 		print("[CASA] navegação ", Time.get_ticks_msec() - t, " ms")
 	add_child(_portas)
 	_criar_portas()
+	var luz := preload("res://scripts/casa_luz.gd").new()
+	luz.name = "Luzes"
+	add_child(luz)
 
 
 # ==============================================================================
@@ -796,7 +799,8 @@ func _mobiliar_terreo() -> void:
 	_mv("ArmChair_01", Vector3(-3.5, y, 2.3), -150)
 	_mv("Rockingchair_01", Vector3(-7.1, y, 4.6), 70)
 	_mv("gothic_coffee_table", Vector3(-5.0, y, 3.75), 0, 0.72)
-	_mv("tea_set_01", Vector3(-5.0, y + 0.41, 3.75), 20, 0.55, false)
+	_mv("tea_set_01", Vector3(-5.2, y + 0.41, 3.6), 20, 0.5, false)
+	_mv("vintage_oil_lamp", Vector3(-4.7, y + 0.41, 3.95), 0, 0.6, false)
 	_encostar("spinning_wheel_01", SALA, "S", 0.88, y)
 	_encostar("fancy_picture_frame_01", SALA, "O", 0.83, y + 1.7, 1.0, false)
 	_mv("Chandelier_01", Vector3(-5.0, y + ALT_TERREO, 3.4), 0, 1.0, false)
@@ -809,7 +813,9 @@ func _mobiliar_terreo() -> void:
 	_mv("dining_chair_02", Vector3(-4.2, y, -1.95), 170)
 	_mv("dining_chair_02", Vector3(-4.6, y, -3.55), 10)
 	_mv_torto("dining_chair_02", Vector3(-6.4, y + 0.22, -3.1), Vector3(0, 75, 90))
-	_mv("pot_enamel_01", Vector3(-5.2, y + 0.79, -2.6), 15, 1.0, false)
+	_mv("pot_enamel_01", Vector3(-5.4, y + 0.79, -2.8), 15, 1.0, false)
+	_mv("wooden_candlestick", Vector3(-5.0, y + 0.79, -2.45), 0, 0.85, false)
+	_vela_pura(Vector3(-5.0, y + 0.79 + 0.17, -2.45), 0.0)
 	_mv("wooden_cutting_board", Vector3(-4.4, y + 0.79, -2.9), -20, 1.0, false)
 	_mv("jug_01", Vector3(-4.0, y + 0.79, -2.45), 60, 1.0, false)
 	_mv("wooden_bowl_01", Vector3(-5.7, y + 0.79, -2.85), 0, 1.0, false)
@@ -930,6 +936,8 @@ func _mobiliar_porao() -> void:
 	_sarcofago(Vector3(-4.6, y, -3.2))
 	_altar(Vector3(-5.0, y, -5.55))
 	_crucifixo(Vector3(-5.0, y + 1.9, -5.87), 0.0)
+	for vx: float in [-5.55, -5.3, -4.5]:
+		_vela_pura(Vector3(vx, y + 1.01, -5.5), _rng.randf_range(0.12, 0.3))
 	_mv("marble_bust_01", Vector3(-2.7, y + 1.0, -5.4), -30, 1.0, false)
 	_caixa("pedra", Vector3(-2.7, y + 0.5, -5.4), Vector3(0.45, 1.0, 0.45))
 	for p in [Vector3(-5.6, y, -1.5), Vector3(-3.6, y, -4.9), Vector3(-6.0, y, -4.8)]:
