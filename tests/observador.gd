@@ -28,6 +28,11 @@ func _process(_d: float) -> bool:
 		var la := obs.find_children("*", "LookAtModifier3D", true, false)
 		_ok(la.size() == 1 and la[0].bone_name == "cabeca", "LookAtModifier3D na cabeça")
 		_ok(obs.is_in_group("observador"), "grupo observador")
+		obs.encarar(Vector3(5, 0, 0))
+		_ok(absf(wrapf(obs.rotation.y - atan2(-5.0, 0.0), -PI, PI)) < 0.01, "encarar(): corpo de frente para o ponto")
+		obs.rotation.y = 0.0
+		obs._dir_atual = Vector3.FORWARD
+		obs._pos_encarar = Vector3.INF
 		_ok(not obs.olhando, "longe (40 m): não olha")
 		cam.global_position = Vector3(3, 1.7, -6)
 	if k == 10:

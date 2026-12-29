@@ -8,6 +8,8 @@ extends Node3D
 ##     (LookAtModifier3D no osso "cabeca", limite de 65 graus).
 ##   - desvanecer(duracao): some devagar (some com tremidas no fim) e emite "sumiu".
 ##   - aparecer(): volta (para reaproveitar o nó).
+##   - encarar(pos_alvo): contrato com a lógica (noite.gd): vira o CORPO de frente para o ponto (o jogador
+##     alvo, na hora em que aparece). A cabeça segue o jogador local se ele estiver a < 25 m; senão olha o ponto.
 
 signal sumiu
 
@@ -18,6 +20,7 @@ const VEL_VIRAR := 0.45          # rad/s de giro do alvo da cabeça (devagar)
 
 var olhando := false            # true quando o jogador local está a menos de 25 m
 var alvo: Node3D = null         # opcional: quem ele encara (sem isso, a câmera local = jogador local)
+var _pos_encarar := Vector3.INF
 var _modelo: Node3D
 var _alvo: Node3D
 var _olhar: LookAtModifier3D
@@ -81,7 +84,12 @@ func _process(delta: float) -> void:
 		if d.length() < ALCANCE_OLHAR:
 			quer_influencia = 1.0
 			dir_alvo = d.normalized()
-	olhando = quer_influencia > 0.5
+	olhando = quer_influencia > 0.5     # só o jogador local a < 25 m conta
+	if quer_influencia == 0.0 and _pos_encarar != Vector3.INF and not _sumindo:
+		var d2 := _pos_encarar + Vector3(0, 1.6, 0) - cabeca
+		if d2.length() > 0.2:
+			quer_influencia = 1.0
+			dir_alvo = d2.normalized()
 	# gira a direção do olhar devagar (sem estalo), e liga a influência devagar também
 	var ang := _dir_atual.angle_to(dir_alvo)
 	if ang > 0.0001:
@@ -89,6 +97,16 @@ func _process(delta: float) -> void:
 		_dir_atual = _dir_atual.slerp(dir_alvo, passo).normalized()
 	_alvo.global_position = cabeca + _dir_atual * 3.0
 	_olhar.influence = move_toward(_olhar.influence, quer_influencia, delta * 0.4)
+
+
+## Contrato com noite.gd: vira o corpo de frente para o ponto (frente = -Z) e guarda o ponto para a cabeça.
+func encarar(pos_alvo: Vector3) -> void:
+	_pos_encarar = pos_alvo
+	var d := pos_alvo - global_position if is_inside_tree() else pos_alvo - position
+	d.y = 0.0
+	if d.length() > 0.1:
+		rotation.y = atan2(-d.x, -d.z)
+		_dir_atual = -Basis(Vector3.UP, rotation.y).z
 
 
 ## Some devagar em `duracao` segundos (no fim tremula, como imagem falhando) e emite "sumiu".

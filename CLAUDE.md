@@ -214,3 +214,14 @@ Em modo `--headless` os frames passam rápido: alguns testes de tempo ficam mais
 - Luz `scripts/casa_luz.gd` (sombra: Baixo 0 / Médio 3 / Alto 7; SSAO da casa só no Alto, meta `ssao_so_alto`), som `scripts/casa_som.gd`
   (`tocar_horas(n)`), pós `scripts/pos_processo.gd` (`Config.pos_processo`; também faz o PS1). Observador: `scenes/observador.tscn`
   (`desvanecer(d)` -> `sumiu`). Relatório e FPS: docs/RELATORIO_RODADA_16.md.
+
+## Vigília: lógica da noite (rodada 16, Claude do navegador)
+Modo novo, separado da história antiga. Só liga com `--noite` na linha de comando (`godot -- --noite`) ou chamando `Noite.iniciar(semente, dif, solo)` no host. Sem isso o nó "Noite" não faz nada e o jogo antigo segue igual.
+- `scripts/noite.gd` (nó "Noite", ao lado do "Historia"): servidor decide, clientes mostram. Relógio: badalada em 60 s e depois a cada 210/180/150 s (casual/médio/pesadelo); 1h..5h nascem chamados (2 com 3+ jogadores), 6h amanhece. Chamado estourado: `pressao` +1 (sinal `pressao_mudou`, ainda sem efeito no padre) e as luzes caem.
+- Chamados prontos (`scripts/noite_catalogo.gd`): `velas` (3 velas), `rezar` (8 s parado, olhar pra trás chama o Observador), `agua` (poço -> altar sem correr). Ids de pedido: `ch_vela_N`, `ch_rezar`, `ch_poco`, `ch_agua_altar` (passam por `Historia.pedir` e vão para `Noite.processar`). Para criar outro: entrada em CHAMADOS, `_rpc_montar_chamado`, `processar` e teste.
+- Marcadores da casa (grupos): `chamado_velas`, `chamado_altar`, `chamado_poco`, `ponto_observador`, `luz_piscar` (sem a casa, usa posição perto do jogador e os postes `street_lights`).
+- `scripts/diretor_medo.gd`: tensão por jogador, respiro depois de ~25 s muito tenso, grandes espaçados (180/150/110 s), nada no 1º minuto, silêncio longo às vezes. Eventos em `Catalogo.EVENTOS` (sons procedurais + luz piscando + Observador).
+- `scripts/observador_logica.gd` + `scenes/observador.tscn`/`scripts/observador.gd` (visual, do CC): encara; olhar direto 1,5 s -> some em 3,5 s -> SÓ ENTÃO as luzes piscam; ninguém olha por 25 s -> some sem piscar e a tensão sobe.
+- Regras da noite: `nao_correr` (correr faz barulho que o padre ouve), `nao_sozinho` (só com 2+; sozinho 45 s chama o Observador).
+- Testes: `tests/noite_logica.gd`, `tests/noite_jogo.gd`, par `tests/mp_noite_host.gd` + `tests/mp_noite_client.gd` (rede).
+- Ainda NÃO feito: menu "Nova noite", efeito da `pressao` no padre, loja/dinheiro, chamados com a casa nova, vitória/derrota integradas ao fim da partida, voz do Observador.

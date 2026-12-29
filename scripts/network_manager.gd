@@ -78,6 +78,11 @@ func _ready() -> void:
 	historia.set_script(preload("res://scripts/historia.gd"))
 	historia.name = "Historia"
 	add_child(historia)
+	# Modo noite (Vigília): nó separado, sem efeito até a partida ser iniciada em modo noite
+	var noite := Node.new()
+	noite.set_script(preload("res://scripts/noite.gd"))
+	noite.name = "Noite"
+	add_child(noite)
 	# "Jogar de novo": a cena foi recarregada e a partida recomeça sozinha
 	_auto_recomecar.call_deferred()
 
@@ -133,6 +138,9 @@ func _on_host_requested(p_name: String, p_dificuldade: int = 1, p_solo: bool = f
 	var hist_nova = get_node_or_null("Historia")
 	if hist_nova:
 		hist_nova.iniciar_partida(debug_seed, p_dificuldade, p_solo)
+	var noite_nova = get_node_or_null("Noite")
+	if noite_nova and noite_nova.modo_noite_pedido():
+		noite_nova.iniciar(debug_seed, p_dificuldade, p_solo)
 	_spawn_player(1, _my_player_name)
 	_spawn_ghost()
 
