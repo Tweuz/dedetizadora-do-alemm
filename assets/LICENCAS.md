@@ -69,6 +69,34 @@ wooden_display_shelves_01, wooden_ladder, wooden_lantern_01, wooden_stool_01, wo
 Paredes, caixão, altar, coroas, flores secas, teias (textura desenhada por código), poço, caldeira e móveis cobertos com
 lençol: feitos por código em `scripts/casa_velorio.gd`, sem material de terceiros.
 
+## Casa de velório: texturas PBR (`assets/casa/texturas/`) — rodada 16
+
+Poly Haven (https://polyhaven.com/textures), licença **CC0** (domínio público, sem crédito obrigatório).
+Baixadas em 1k; cor (`_diff`), normal OpenGL (`_nor`) e AO/aspereza/metal (`_arm`). Reduzidas e regravadas em JPG.
+- `damaged_concrete_floor` — https://polyhaven.com/a/damaged_concrete_floor
+- `dark_paneled_wood` — https://polyhaven.com/a/dark_paneled_wood
+- `dark_wooden_planks` — https://polyhaven.com/a/dark_wooden_planks
+- `decrepit_wallpaper` — https://polyhaven.com/a/decrepit_wallpaper
+- `dirty_carpet` — https://polyhaven.com/a/dirty_carpet
+- `forest_floor` — https://polyhaven.com/a/forest_floor
+- `herringbone_parquet` — https://polyhaven.com/a/herringbone_parquet
+- `medieval_blocks_03` — https://polyhaven.com/a/medieval_blocks_03
+- `mossy_brick` — https://polyhaven.com/a/mossy_brick
+- `old_stone_wall` — https://polyhaven.com/a/old_stone_wall
+- `old_wood_floor` — https://polyhaven.com/a/old_wood_floor
+- `peeling_painted_wall` — https://polyhaven.com/a/peeling_painted_wall
+- `plastered_stone_wall` — https://polyhaven.com/a/plastered_stone_wall
+- `roof_planks` — https://polyhaven.com/a/roof_planks
+- `roof_tiles_14` — https://polyhaven.com/a/roof_tiles_14
+- `rough_pine_door` — https://polyhaven.com/a/rough_pine_door
+- `stone_tiles` — https://polyhaven.com/a/stone_tiles
+- `velour_velvet` — https://polyhaven.com/a/velour_velvet
+- `weathered_plank_siding` — https://polyhaven.com/a/weathered_plank_siding
+- `worn_cracked_plaster` — https://polyhaven.com/a/worn_cracked_plaster
+- `worn_tile_floor` — https://polyhaven.com/a/worn_tile_floor
+
+Manchas de sujeira (Decal) e chamas: geradas por código (`casa_velorio._textura_mancha`, `casa_luz._textura_chama`).
+
 ## Modelos dos itens
 Feitos por código (`scripts/item_modelos.gd`), arte original do projeto, sem material de terceiros além das texturas
 CC0 acima (ferro, madeira).

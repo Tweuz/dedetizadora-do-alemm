@@ -10,7 +10,7 @@ const VISTAS := [
 	["01_frente", Vector3(0, 1.6, 9.2), Vector3(0, 2.0, 5)],
 	["02_hall", Vector3(0.2, 1.6, 5.4), Vector3(0, 1.3, 0)],
 	["03_sala", Vector3(-2.6, 1.6, 5.4), Vector3(-6, 1.0, 1.5)],
-	["04_sala_b", Vector3(-7.4, 1.6, 0.8), Vector3(-3.5, 1.0, 5)],
+	["04_sala_b", Vector3(-3.0, 1.6, 1.2), Vector3(-6.5, 1.0, 4.5)],
 	["05_cozinha", Vector3(-2.7, 1.6, -0.6), Vector3(-6, 0.9, -4.5)],
 	["06_capela", Vector3(2.8, 1.6, 4.8), Vector3(5.0, 1.0, -3)],
 	["07_caixao", Vector3(6.6, 1.5, -0.2), Vector3(5.0, 0.9, -3)],

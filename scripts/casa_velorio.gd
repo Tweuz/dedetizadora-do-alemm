@@ -19,6 +19,7 @@ extends Node3D
 
 const PortaCasa := preload("res://scripts/porta_casa.gd")
 const Texturas := preload("res://scripts/texturas.gd")
+const Config := preload("res://scripts/configuracoes.gd")
 const MODELOS := "res://assets/casa/modelos/"
 const PBR := "res://assets/casa/texturas/"
 
@@ -53,33 +54,33 @@ const SINO := Vector3(6.6, 0, -7.6)      # sineta do quintal (chamado do sino)
 # material: [textura PBR em assets/casa/texturas (vazio = nenhuma), tipo de texturas.gd (reserva),
 #            ladrilho em metros, tom, aspereza]
 const MATS := {
-	"fachada": ["", "casa_parede", 3.0, Color(0.62, 0.6, 0.56), 0.95],
-	"papel_sala": ["", "reboco_interno", 2.2, Color(0.52, 0.42, 0.34), 0.9],
-	"papel_hall": ["", "reboco_interno", 2.2, Color(0.46, 0.45, 0.38), 0.9],
-	"papel_quarto": ["", "reboco_interno", 2.2, Color(0.5, 0.4, 0.4), 0.9],
-	"reboco": ["", "reboco_interno", 2.5, Color(0.6, 0.58, 0.52), 0.95],
-	"lambri": ["", "lambri", 1.6, Color(0.42, 0.3, 0.22), 0.7],
-	"azulejo": ["", "sub_pent_piso", 1.2, Color(0.75, 0.75, 0.7), 0.5],
-	"pedra_porao": ["", "sub_salao_parede", 2.0, Color(0.55, 0.53, 0.5), 0.95],
-	"tijolo": ["", "sub_leste_parede", 2.0, Color(0.6, 0.5, 0.45), 0.95],
-	"piso_madeira": ["", "teto_madeira", 2.0, Color(0.55, 0.45, 0.38), 0.8],
-	"piso_capela": ["", "piso_capela", 2.5, Color(0.6, 0.58, 0.55), 0.85],
-	"piso_cozinha": ["", "sub_pent_piso", 1.5, Color(0.6, 0.55, 0.5), 0.7],
-	"piso_porao": ["", "sub_salao_piso", 2.0, Color(0.5, 0.48, 0.45), 0.95],
-	"teto": ["", "teto_madeira", 2.0, Color(0.4, 0.34, 0.3), 0.9],
-	"madeira": ["", "madeira", 1.5, Color(0.5, 0.4, 0.32), 0.85],
-	"madeira_escura": ["", "madeira", 1.5, Color(0.26, 0.19, 0.14), 0.7],
-	"porta": ["", "madeira", 1.2, Color(0.34, 0.25, 0.18), 0.75],
-	"telhado": ["", "ardosia", 2.0, Color(0.5, 0.5, 0.52), 0.9],
-	"terra": ["", "terra", 3.0, Color(0.6, 0.55, 0.5), 1.0],
-	"muro": ["", "sub_leste_parede", 2.0, Color(0.5, 0.42, 0.38), 0.95],
-	"pedra": ["", "pedra", 1.5, Color(0.6, 0.6, 0.58), 0.95],
+	"fachada": ["weathered_plank_siding", "casa_parede", 2.4, Color(0.62, 0.6, 0.56), 0.95],
+	"papel_sala": ["decrepit_wallpaper", "reboco_interno", 2.0, Color(0.66, 0.58, 0.5), 0.9],
+	"papel_hall": ["peeling_painted_wall", "reboco_interno", 2.2, Color(0.55, 0.6, 0.56), 0.9],
+	"papel_quarto": ["decrepit_wallpaper", "reboco_interno", 2.0, Color(0.62, 0.52, 0.52), 0.9],
+	"reboco": ["worn_cracked_plaster", "reboco_interno", 2.5, Color(0.62, 0.62, 0.6), 0.95],
+	"lambri": ["dark_paneled_wood", "lambri", 1.4, Color(0.85, 0.75, 0.66), 0.7],
+	"azulejo": ["worn_tile_floor", "sub_pent_piso", 1.4, Color(0.95, 0.95, 0.9), 0.5],
+	"pedra_porao": ["old_stone_wall", "sub_salao_parede", 2.2, Color(0.75, 0.73, 0.7), 0.95],
+	"tijolo": ["mossy_brick", "sub_leste_parede", 2.0, Color(0.8, 0.72, 0.68), 0.95],
+	"piso_madeira": ["old_wood_floor", "teto_madeira", 2.0, Color(0.8, 0.72, 0.66), 0.8],
+	"piso_capela": ["herringbone_parquet", "piso_capela", 1.8, Color(0.62, 0.52, 0.46), 0.85],
+	"piso_cozinha": ["stone_tiles", "sub_pent_piso", 1.6, Color(0.8, 0.76, 0.7), 0.7],
+	"piso_porao": ["damaged_concrete_floor", "sub_salao_piso", 2.5, Color(0.7, 0.68, 0.65), 0.95],
+	"teto": ["roof_planks", "teto_madeira", 2.0, Color(0.42, 0.37, 0.34), 0.9],
+	"madeira": ["dark_wooden_planks", "madeira", 1.5, Color(0.9, 0.8, 0.7), 0.85],
+	"madeira_escura": ["dark_wooden_planks", "madeira", 1.5, Color(0.5, 0.42, 0.36), 0.7],
+	"porta": ["rough_pine_door", "madeira", 1.2, Color(0.55, 0.45, 0.38), 0.75],
+	"telhado": ["roof_tiles_14", "ardosia", 2.0, Color(0.6, 0.6, 0.62), 0.9],
+	"terra": ["forest_floor", "terra", 3.0, Color(0.7, 0.66, 0.6), 1.0],
+	"muro": ["medieval_blocks_03", "sub_leste_parede", 2.2, Color(0.7, 0.66, 0.62), 0.95],
+	"pedra": ["plastered_stone_wall", "pedra", 1.5, Color(0.75, 0.74, 0.72), 0.95],
 	"ferro": ["", "ferro", 1.0, Color(0.35, 0.3, 0.28), 0.6],
 	"casca": ["", "casca", 1.5, Color(0.45, 0.4, 0.36), 1.0],
-	"tapete": ["", "", 1.0, Color(0.22, 0.07, 0.06), 1.0],
-	"tapete_azul": ["", "", 1.0, Color(0.08, 0.1, 0.16), 1.0],
-	"cortina": ["", "", 1.0, Color(0.2, 0.04, 0.05), 0.9],
-	"veludo_preto": ["", "", 1.0, Color(0.03, 0.03, 0.035), 0.85],
+	"tapete": ["dirty_carpet", "", 1.2, Color(0.6, 0.22, 0.2), 1.0],
+	"tapete_azul": ["dirty_carpet", "", 1.2, Color(0.25, 0.3, 0.42), 1.0],
+	"cortina": ["velour_velvet", "", 0.8, Color(0.5, 0.1, 0.12), 0.9],
+	"veludo_preto": ["velour_velvet", "", 0.6, Color(0.08, 0.08, 0.09), 0.85],
 	"lencol": ["", "", 1.0, Color(0.62, 0.6, 0.55), 0.95],
 	"colchao": ["", "", 1.0, Color(0.5, 0.44, 0.34), 0.95],
 	"esmalte": ["", "", 1.0, Color(0.78, 0.77, 0.72), 0.25],
@@ -572,6 +573,63 @@ func _guarda_corpo(eixo: String, fixo: float, a0: float, a1: float, y0: float) -
 	_col_caixa(cc, tc)
 
 
+## Sujeira: manchas de umidade/fuligem (Decal) nas paredes e no chão. Poucas (custo baixo), só do Médio pra cima.
+func _manchas() -> void:
+	if Config.qualidade < 1:
+		return
+	var tex := _textura_mancha()
+	var lista := [
+		# [posição, tamanho, normal da superfície]
+		[Vector3(-7.95, 0.5, 2.5), Vector3(1.6, 1.0, 0.3), Vector3.RIGHT],
+		[Vector3(7.95, 2.6, -1.0), Vector3(2.2, 1.2, 0.3), Vector3.LEFT],
+		[Vector3(-4.0, 3.1, -3.0), Vector3(2.5, 0.3, 2.0), Vector3.DOWN],
+		[Vector3(4.0, 6.3, 2.5), Vector3(3.0, 0.3, 2.2), Vector3.DOWN],
+		[Vector3(-7.95, 3.9, 4.0), Vector3(1.8, 1.0, 0.3), Vector3.RIGHT],
+		[Vector3(5.0, 3.42, -1.5), Vector3(1.5, 0.3, 1.2), Vector3.UP],
+		[Vector3(0.0, -2.98, 3.0), Vector3(2.0, 0.3, 1.6), Vector3.UP],
+		[Vector3(-6.0, -2.98, -2.0), Vector3(2.4, 0.3, 2.0), Vector3.UP],
+		[Vector3(7.95, -2.4, 3.0), Vector3(2.5, 1.4, 0.3), Vector3.LEFT],
+		[Vector3(-1.95, -2.5, 4.0), Vector3(2.0, 1.0, 0.3), Vector3.LEFT],
+		[Vector3(-5.0, 0.02, -3.5), Vector3(1.4, 0.3, 1.2), Vector3.UP],
+		[Vector3(0.0, 0.02, -2.0), Vector3(0.8, 0.3, 1.8), Vector3.UP],
+	]
+	for i in lista.size():
+		var d: Array = lista[i]
+		var dc := Decal.new()
+		dc.texture_albedo = tex
+		dc.modulate = Color(0.16, 0.14, 0.1, 0.75)
+		dc.size = d[1]
+		dc.upper_fade = 0.3
+		dc.lower_fade = 0.3
+		dc.distance_fade_enabled = true
+		dc.distance_fade_begin = 18.0
+		dc.position = d[0]
+		var n: Vector3 = d[2]
+		if n == Vector3.RIGHT or n == Vector3.LEFT:
+			dc.rotation = Vector3(0, 0, -PI / 2.0 * n.x)
+		elif n == Vector3.DOWN:
+			dc.rotation = Vector3(PI, 0, 0)
+		dc.rotate_object_local(Vector3.UP, float(i) * 1.3)
+		add_child(dc)
+
+
+func _textura_mancha() -> Texture2D:
+	var w := 128
+	var img := Image.create(w, w, false, Image.FORMAT_RGBA8)
+	var r := FastNoiseLite.new()
+	r.seed = 404
+	r.frequency = 0.03
+	r.fractal_octaves = 4
+	for y in w:
+		for x in w:
+			var c := Vector2(x - w * 0.5, y - w * 0.5).length() / (w * 0.5)
+			var n := r.get_noise_2d(x, y) * 0.5 + 0.5
+			var a := clampf((n * 1.3 - 0.25) * (1.0 - c * c) * 1.6, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 # ==============================================================================
 # MARCADORES (contrato da seção 20 do plano: a lógica acha tudo por grupo)
 # ==============================================================================
@@ -1008,6 +1066,7 @@ func _mobiliar_exterior() -> void:
 
 
 func _detalhes_gerais() -> void:
+	_manchas()
 	# teias nos cantos de cima do térreo
 	_teia_canto(Vector3(-7.9, ALT_TERREO, 0.1), Vector3(1, 0, 0), Vector3(0, 0, 1))
 	_teia_canto(Vector3(-2.1, ALT_TERREO, 5.9), Vector3(-1, 0, 0), Vector3(0, 0, -1))
@@ -1549,7 +1608,7 @@ func _mat(chave: String) -> Material:
 	var pbr: String = d[0]
 	if pbr != "" and ResourceLoader.exists(PBR + pbr + "_diff.jpg"):
 		m.albedo_texture = load(PBR + pbr + "_diff.jpg")
-		if ResourceLoader.exists(PBR + pbr + "_nor.jpg"):
+		if ResourceLoader.exists(PBR + pbr + "_nor.jpg") and Config.qualidade >= 1:
 			m.normal_enabled = true
 			m.normal_texture = load(PBR + pbr + "_nor.jpg")
 		if ResourceLoader.exists(PBR + pbr + "_arm.jpg"):
